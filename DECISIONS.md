@@ -184,25 +184,33 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Existing copies keep working; moving them to foreign ids (option B) is optional and per copy.
 - Source: "[Issues] Decision plan review"
 
-## D-075: App interface in several languages
+## D-075: App interface in several languages, with a user menu
 
-- Status: Evaluating
-- Date: 2026-11-22
+- Status: Accepted (2026-11-28): option A (translation library) with custom wording; widened to a user menu and preferences page, and preferences remembered per account. Not built yet.
+- Date: 2026-11-22 (revised 2026-11-28)
 - Issue: #12 (with D-074)
-- Decision: Make the app's own text (buttons, labels, messages, page titles) translatable, starting with **English and French**, with a language switch next to the theme toggle. The first visit follows the browser's language when it is supported, otherwise English; the choice is remembered on the device. `<html lang>` follows the chosen language. Card data is not translated by this decision (that is D-074).
-
-  To settle in fine-tuning:
-  - A. A translation library (react-i18next or similar): standard, handles plurals and formatting, a new dependency (approval needed).
-  - B. A small own solution: a React context like `ThemeContext` with one dictionary file per language. No dependency, a good way to learn the concept, but plurals and interpolation are hand-made.
-
-  Numbers, dates and prices use the browser's `Intl` formatting for the chosen language in both options.
-- Why: The issue title is French ("Versions autres langues"); French-speaking users should be able to use the app in French.
-- Alternatives considered: Browser auto-translation (unreliable for card terms, breaks on dynamic content). Translating only some pages (mixed-language UI).
+- Decision: Make the app's own text (buttons, labels, messages, page titles) translatable, and gather the personal settings on one **user preferences page** reached from a new last item in the navbar. Card data is not translated by this decision (that is D-074).
+  - **Languages at first:** English, French, Dutch and German. The first visit follows the browser's language when it is one of them, otherwise English. `<html lang>` follows the chosen language. Numbers, dates and prices use the browser's `Intl` formatting for the chosen language.
+  - **Translation library (option A):** `i18next` with `react-i18next` (new dependencies; exact packages and versions confirmed when building, per AGENTS.md). One file per language and area under `src/locales/<lang>/` (e.g. `common.json`, `binder.json`), loaded with the page code so a language costs nothing until used. The library provides plurals, interpolation (`{{count}} cards`) and fallback to English for a missing key.
+  - **Custom wording:** certain words and idioms are not translated literally but chosen once per language, in a `glossary.json` per language (game terms such as Binder, Deck, Proxy, Mulligan, "Hand of the day", and fixed phrases). Other strings refer to them by nesting (`"addTo": "Add to $t(glossary:binder)"`), so one change in the glossary updates every sentence that uses the word. A glossary entry may keep the English word on purpose (e.g. "Mulligan" in every language).
+  - **User menu:**
+    - A new **user preferences icon** (`UserIcon`, an inline SVG React component in `src/assets/icons/navigation/` like the other navbar icons), the last item of both navbars, linking to a new route **`/v2/preferences`** (lazy-loaded like the other pages, preloaded on hover/focus, D-071).
+    - The page is public and holds: the **language selection**; the **theme selector** (the existing `NavThemeToggle` control, moved here); **Log out** (the existing `LogoutIcon` action) when signed in; and, when signed out, the **sign-in component** (the GitHub and Discord buttons of `LoginPage`, extracted so `/v2/login` and this page share it; a first sign-in creates the account, D-067).
+    - The theme toggle and Logout are **removed from the navbar**. The navbar then has seven items (Home, Search, Scan, Favorites, Binder, Decks, Preferences) whether signed in or not, so both bars are resized for a fixed seven-item row: on the mobile bar, items share the width evenly with the 1.9 rem minimum kept, checked at 390 px and 320 px; on the desktop bar the item spacing is retuned for seven items between 861 and 1040 px.
+  - **Preferences remembered per account:** language and theme are saved for the signed-in user in Supabase, so another device signed in to the same account gets the same choices.
+    - New table `user_preferences` (`user_id` primary key referencing `auth.users`, `language` limited to the supported codes, `theme` `dark`/`light`, `updated_at`), with least-privilege grants, RLS (a user reads and writes only their own row), pgTAP tests and a rollback file in `supabase/rollback/`.
+    - On the device, both choices are also kept in `localStorage`, so the first screen uses them before the account is loaded, and a signed-out visitor keeps them too.
+    - At sign-in: if the account has saved preferences they win and replace the device's; if not, the device's current choices are saved to the account. A change made while signed in is written to both. Realtime is not needed: another device picks the change up at its next load or sign-in.
+    - The theme is no longer reset to dark on each page load (this replaces the "defaults to dark, not persisted" behavior in AGENTS.md): the remembered theme applies, dark when there is none.
+- Why: The issue title is French ("Versions autres langues"); French-, Dutch- and German-speaking users should be able to use the app in their language. A library avoids hand-made plurals and interpolation, and the glossary keeps game vocabulary consistent and deliberate instead of literal. One preferences page frees navbar space and gives the settings, and signing in, a single obvious place; saving them per account makes them follow the user.
+- Alternatives considered: Option B, a small own `ThemeContext`-style translation context (no dependency, but plurals and interpolation hand-made). Browser auto-translation (unreliable for card terms, breaks on dynamic content). Translating only some pages (mixed-language UI). A dropdown menu from the navbar icon instead of a page (less room for the sign-in buttons and for future settings). Preferences on the device only (simpler, no migration, but not shared across devices).
 - Consequences:
-  - Every user-facing string moves into translation files: a large but mechanical change, done page by page.
-  - New text must be added in all languages from then on; AGENTS.md conventions get a rule for it.
-  - The remembered language is a new `localStorage` key, part of the public contract (persisted browser data).
-- Source: "[Issues] Decision plan review"
+  - Every user-facing string moves into translation files: a large but mechanical change, done page by page; new text must be added in all four languages from then on, and AGENTS.md conventions get a rule for it (including when to use the glossary).
+  - Public contract: the new route `/v2/preferences`; the new `user_preferences` table, its grants and RLS (the release that ships it needs the migration applied first); two new `localStorage` keys (language and theme).
+  - New dependencies `i18next` and `react-i18next` (approval when building).
+  - The navbar no longer shows Logout or the theme toggle; signing out and switching theme take one more tap, through Preferences.
+  - `/v2/login` stays (the auth callback and "Sign in" links in notifications use it) and shares the sign-in component with the preferences page.
+- Source: "[Issues] Decision plan review"; revised in "[Issues] D-075 user menu" (2026-11-28)
 
 ## D-076: Collection value dashboard on Home, Binder and Decks
 
