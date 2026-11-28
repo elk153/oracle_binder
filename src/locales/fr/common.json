@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "search": "Recherche",
+    "scan": "Scanner",
+    "favorites": "$t(glossary:favorites)",
+    "binder": "$t(glossary:binder)",
+    "decks": "$t(glossary:decks)",
+    "preferences": "Préférences"
+  },
+  "theme": {
+    "dark": "Sombre",
+    "light": "Clair",
+    "switchToDark": "Passer au thème sombre",
+    "switchToLight": "Passer au thème clair"
+  },
+  "routeError": {
+    "notFoundTitle": "Page introuvable",
+    "newVersionTitle": "Une nouvelle version d’Oracle Binder est disponible",
+    "failedTitle": "Une erreur s’est produite",
+    "notFoundText": "Cette adresse ne correspond à aucune page d’Oracle Binder.",
+    "newVersionText": "Rechargez la page pour obtenir la dernière version.",
+    "failedText": "Rechargez la page pour réessayer.",
+    "goHome": "Aller à l’accueil",
+    "reload": "Recharger"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "undo": "Annuler",
+    "undone": "Annulé.",
+    "dismiss": "Fermer"
+  },
+  "selection": {
+    "label": "Sélection",
+    "selected": "{{summary}} sélectionné(s)",
+    "selectAllShown": "Tout sélectionner",
+    "clear": "Effacer"
+  }
+}

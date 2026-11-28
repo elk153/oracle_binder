@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/auth.ts";
 import { useState } from "react";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 
@@ -8,6 +10,7 @@ import { useAuth } from "../../app/AppProviders/AuthContext.ts";
  */
 export default function useSignOut() {
   const { signOut } = useAuth();
+  const { t } = useTranslation("auth");
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,7 +25,7 @@ export default function useSignOut() {
       }
       return true;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Sign-out could not be completed.");
+      setError(caught instanceof Error ? caught.message : t("signOutFailed"));
       return false;
     } finally {
       setIsSigningOut(false);

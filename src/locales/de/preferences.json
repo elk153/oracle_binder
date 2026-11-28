@@ -1,0 +1,10 @@
+{
+  "title": "Einstellungen",
+  "language": "Sprache",
+  "theme": "Design",
+  "account": "Konto",
+  "signedInAs": "Angemeldet als {{name}}",
+  "logOut": "Abmelden",
+  "loggingOut": "Abmeldung läuft…",
+  "logOutFailed": "Abmelden fehlgeschlagen: {{message}}"
+}

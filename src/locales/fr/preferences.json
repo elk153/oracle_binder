@@ -1,0 +1,10 @@
+{
+  "title": "Préférences",
+  "language": "Langue",
+  "theme": "Thème",
+  "account": "Compte",
+  "signedInAs": "Connecté en tant que {{name}}",
+  "logOut": "Se déconnecter",
+  "loggingOut": "Déconnexion…",
+  "logOutFailed": "Impossible de se déconnecter : {{message}}"
+}

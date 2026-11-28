@@ -1,20 +1,30 @@
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
+import { useLanguage } from "../../app/AppProviders/LanguageContext.ts";
 import { useTheme } from "../../app/AppProviders/ThemeContext.ts";
 import LogoutIcon from "../../assets/icons/navigation/LogoutIcon.tsx";
 import SignInOptions from "../auth/SignInOptions.tsx";
 import useSignOut from "../auth/useSignOut.ts";
 import NavThemeToggle from "../navigation/NavThemeToggle.tsx";
+import { UI_LANGUAGES, UI_LANGUAGE_NAMES } from "./preferenceStorage.ts";
+import "../../locales/auth.ts";
+import "../../locales/preferences.ts";
 import "./PreferencesPage.css";
 
 /**
  * D-075: the user preferences page (/v2/preferences), opened from the last
  * navbar item. It gathers the personal settings that used to sit in the
- * navbar (theme, Log out) and, when signed out, the sign-in buttons. The
- * language choice joins it with the translations (D-075 phase 3).
+ * navbar (theme, Log out), the interface language and, when signed out, the
+ * sign-in buttons. Language and theme are saved on the device and, when
+ * signed in, to the account (PreferencesSync).
  */
 export default function PreferencesPage() {
   const { user, isLoading } = useAuth();
   const { theme } = useTheme();
+  const { language, setLanguage } = useLanguage();
+  const { t } = useTranslation("preferences");
+  const { t: tAuth } = useTranslation("auth");
+  const { t: tCommon } = useTranslation();
   const signOut = useSignOut();
   const accountName =
     user?.email ??
@@ -23,33 +33,57 @@ export default function PreferencesPage() {
   return (
     <section className="page preferences-page">
       <header className="page__heading preferences-page__heading">
-        <h1 className="page__title">Preferences</h1>
+        <h1 className="page__title">{t("title")}</h1>
       </header>
+
+      <section className="preferences-page__section" aria-labelledby="preferences-language">
+        <h2 id="preferences-language" className="preferences-page__section-title">
+          {t("language")}
+        </h2>
+        {/* Toggle buttons in a group; each language is written in its own
+            name, so it can be found whatever language is showing. */}
+        <div className="preferences-page__choices" role="group" aria-labelledby="preferences-language">
+          {UI_LANGUAGES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              className={`preferences-page__choice${
+                language === code ? " preferences-page__choice--selected" : ""
+              }`}
+              aria-pressed={language === code}
+              onClick={() => setLanguage(code)}
+            >
+              {UI_LANGUAGE_NAMES[code]}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="preferences-page__section" aria-labelledby="preferences-theme">
         <h2 id="preferences-theme" className="preferences-page__section-title">
-          Theme
+          {t("theme")}
         </h2>
         <div className="preferences-page__row">
           <NavThemeToggle />
           <span className="preferences-page__value">
-            {theme === "dark" ? "Dark" : "Light"}
+            {tCommon(theme === "dark" ? "theme.dark" : "theme.light")}
           </span>
         </div>
       </section>
 
       <section className="preferences-page__section" aria-labelledby="preferences-account">
         <h2 id="preferences-account" className="preferences-page__section-title">
-          Account
+          {t("account")}
         </h2>
         {isLoading ? (
           <p className="preferences-page__text" role="status">
-            Checking your session…
+            {tAuth("checkingSession")}
           </p>
         ) : user ? (
           <>
             {accountName && (
-              <p className="preferences-page__text">Signed in as {accountName}</p>
+              <p className="preferences-page__text">{t("signedInAs", { name: accountName })}</p>
             )}
             <button
               type="button"
@@ -58,20 +92,17 @@ export default function PreferencesPage() {
               disabled={signOut.isSigningOut}
             >
               <LogoutIcon />
-              <span>{signOut.isSigningOut ? "Logging out…" : "Log out"}</span>
+              <span>{signOut.isSigningOut ? t("loggingOut") : t("logOut")}</span>
             </button>
             {signOut.error && (
               <p className="auth-message auth-message--error" role="alert">
-                Could not log out: {signOut.error}
+                {t("logOutFailed", { message: signOut.error })}
               </p>
             )}
           </>
         ) : (
           <>
-            <p className="preferences-page__text">
-              Sign in or create an account with GitHub or Discord. A new account is created
-              the first time you sign in.
-            </p>
+            <p className="preferences-page__text">{tAuth("intro")}</p>
             <SignInOptions nextPath="/v2/preferences" />
           </>
         )}

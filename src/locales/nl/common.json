@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "label": "Hoofdnavigatie",
+    "home": "Start",
+    "search": "Zoeken",
+    "scan": "Scannen",
+    "favorites": "$t(glossary:favorites)",
+    "binder": "$t(glossary:binder)",
+    "decks": "$t(glossary:decks)",
+    "preferences": "Voorkeuren"
+  },
+  "theme": {
+    "dark": "Donker",
+    "light": "Licht",
+    "switchToDark": "Naar donker thema",
+    "switchToLight": "Naar licht thema"
+  },
+  "routeError": {
+    "notFoundTitle": "Pagina niet gevonden",
+    "newVersionTitle": "Er is een nieuwe versie van Oracle Binder",
+    "failedTitle": "Er ging iets mis",
+    "notFoundText": "Dit adres hoort niet bij een pagina van Oracle Binder.",
+    "newVersionText": "Laad de pagina opnieuw voor de nieuwste versie.",
+    "failedText": "Laad de pagina opnieuw om het nog eens te proberen.",
+    "goHome": "Naar start",
+    "reload": "Opnieuw laden"
+  },
+  "notifications": {
+    "label": "Meldingen",
+    "undo": "Ongedaan maken",
+    "undone": "Ongedaan gemaakt.",
+    "dismiss": "Sluiten"
+  },
+  "selection": {
+    "label": "Selectie",
+    "selected": "{{summary}} geselecteerd",
+    "selectAllShown": "Alles selecteren",
+    "clear": "Wissen"
+  }
+}
