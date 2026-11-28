@@ -42,10 +42,6 @@
     gap: clamp(0.05rem, 0.5vw, 0.4rem);
   }
 
-  .nav-bar--desktop .nav-theme-toggle {
-    flex: 0 0 auto;
-  }
-
   .nav-bar--desktop .nav-item {
     flex-direction: row;
     padding: 0.45rem clamp(0.25rem, 0.55vw, 0.55rem);

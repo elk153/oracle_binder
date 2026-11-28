@@ -21,7 +21,9 @@ export default function QueryDevToolsProvider({
 }: QueryDevToolsProviderProps) {
   return (
     <Suspense>
-      <ReactQueryDevtools client={queryClient} initialIsOpen={false} />
+      {/* Top right: at the bottom it covered the last mobile navbar item
+          (Preferences, D-075). Development only. */}
+      <ReactQueryDevtools client={queryClient} initialIsOpen={false} buttonPosition="top-right" />
       {children}
     </Suspense>
   );

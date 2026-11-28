@@ -41,6 +41,11 @@ const router = createBrowserRouter([ // be aware of the capitals
         lazy: lazyRoute(lazyPages.authCallback),
       },
       {
+        // Public: theme for everyone, sign-in when signed out (D-075).
+        path: "preferences",
+        lazy: lazyRoute(lazyPages.preferences),
+      },
+      {
         path: "search/advanced",
         element: <Navigate to="/v2/search?s_mode=advanced" replace />,
       },

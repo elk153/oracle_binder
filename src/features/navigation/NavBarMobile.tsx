@@ -1,15 +1,8 @@
 import { resolvePath, useLocation, useNavigate, useResolvedPath } from "react-router";
 import navItems, { preloadPage } from "./navItems";
-import type { NavBarProps } from "./types.ts";
-import NavThemeToggle from "./NavThemeToggle.tsx";
-import LogoutIcon from "../../assets/icons/navigation/LogoutIcon.tsx";
 import useScrollVisibility from "../../hooks/useScrollVisibility";
 
-export default function NavBarMobile({
-  isAuthenticated,
-  isSigningOut,
-  onLogout,
-}: NavBarProps) {
+export default function NavBarMobile() {
   const scrollVisible = useScrollVisibility({ threshold: 10, topGuard: 40 });
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -43,23 +36,6 @@ export default function NavBarMobile({
               </li>
             );
           })}
-          <li>
-            <NavThemeToggle />
-          </li>
-          {isAuthenticated && (
-            <li>
-              <button
-                type="button"
-                className="nav-item"
-                onClick={onLogout}
-                disabled={isSigningOut}
-                aria-label={isSigningOut ? "Logging out" : "Log out"}
-                title={isSigningOut ? "Logging out" : "Log out"}
-              >
-                <LogoutIcon />
-              </button>
-            </li>
-          )}
         </ul>
       </div>
     </nav>
