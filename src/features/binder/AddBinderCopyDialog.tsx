@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Tables } from "../../types/database.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
+import { languageNameOfCode } from "../cardLanguages.ts";
 import type { Deck } from "../decks/useDeckManagement.ts";
 import BinderCopyForm, { type CopyFormValues } from "./BinderCopyForm.tsx";
 import "./Binder.css";
@@ -65,6 +66,9 @@ export default function AddBinderCopyDialog({
           cardName={card.name}
           binders={binders}
           decks={decks}
+          // D-074: a copy added from a non-English printing starts in its
+          // language; an English printing keeps the field empty, as before.
+          initialLanguage={card.lang && card.lang !== "en" ? languageNameOfCode(card.lang) : null}
           onSave={(values) => void onSave(values)}
           onCancel={onClose}
           isSaving={isSaving}

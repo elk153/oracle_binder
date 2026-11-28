@@ -3,10 +3,18 @@ import { useQuery } from "@tanstack/react-query";
 import CardRenderer from "../scryfall-card-renderer/CardRenderer.tsx";
 import OracleText from "../scryfall-card-renderer/components/OracleText.tsx";
 import IconClose from "../../assets/icons/IconClose.tsx";
-import useFetchUrl from "../../hooks/useFetchUrl.ts";
 import useScryfallCardsSearch from "./useScryfallCardsSearch.ts";
 import fetchCardRulings from "./fetchCardRulings.ts";
 import CardTile from "./CardTile.tsx";
+import useCardPrintings from "./useCardPrintings.ts";
+import { languageNameOfCode } from "../cardLanguages.ts";
+import {
+  defaultPrintingLanguages,
+  filterByLanguages,
+  printingLanguages,
+  toggleLanguage,
+} from "./printingLanguages.ts";
+import type { TextLanguage } from "../scryfall-card-renderer/types.ts";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Binder } from "../binder/useBinders.ts";
 import type { CopyFormValues } from "../binder/BinderCopyForm.tsx";
@@ -44,7 +52,14 @@ type CardDetailsOverlayProps = {
 };
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
-const NO_PRINTS: unknown[] = [];
+
+/** D-074: true when Scryfall has printed (non-English) text for this printing. */
+function hasPrintedText(card: CardBrowserCard): boolean {
+  const parts: (CardBrowserCard | CardBrowserFace)[] = [card, ...(card.card_faces ?? [])];
+  return parts.some(
+    (part) => Boolean(part.printed_name || part.printed_type_line || part.printed_text),
+  );
+}
 
 export default function CardDetailsOverlay({
   cardId,
@@ -77,6 +92,7 @@ export default function CardDetailsOverlay({
   }, []);
   const [selectedPrint, setSelectedPrint] = useState<CardBrowserCard | null>(null);
   const [faceIndex, setFaceIndex] = useState(0);
+  const [textLanguage, setTextLanguage] = useState<TextLanguage>("printed");
   const cardQuery = useScryfallCardsSearch(
     fallbackCard ? null : `cards/${encodeURIComponent(cardId)}`,
     {},
@@ -103,7 +119,6 @@ export default function CardDetailsOverlay({
     activeFace?.image_uris?.normal ??
     displayCard?.image_uris?.normal;
   const rulingsUri = originalCard?.rulings_uri;
-  const printsUri = originalCard?.prints_search_uri;
   const rulingsQuery = useQuery({
     queryKey: ["fetchedUrl", "cardRulingsNormalized", rulingsUri],
     queryFn: () => {
@@ -113,16 +128,17 @@ export default function CardDetailsOverlay({
     enabled: Boolean(rulingsUri),
     staleTime: DAY_IN_MS,
   });
-  const printsQuery = useFetchUrl("cardPrints", printsUri);
-  const printValues = printsQuery.data ?? NO_PRINTS;
-  const invalidPrintData = printValues.some((value) => !isCardBrowserCard(value));
-  const prints = useMemo(
-    () =>
-      invalidPrintData
-        ? []
-        : printValues.filter(isCardBrowserCard),
-    [invalidPrintData, printValues],
-  );
+  // D-074: every printing in every language, loaded once (all pages); the
+  // language pills then filter it locally, with no new request.
+  const printings = useCardPrintings(originalCard?.prints_search_uri);
+  const prints = printings.prints;
+  const invalidPrintData = printings.invalid;
+  const languages = useMemo(() => printingLanguages(prints), [prints]);
+  // null until the person clicks a language: then the defaults apply.
+  const [chosenLanguages, setChosenLanguages] = useState<ReadonlySet<string> | null>(null);
+  const selectedLanguages =
+    chosenLanguages ?? defaultPrintingLanguages(originalCard?.lang, languages);
+  const shownPrints = filterByLanguages(prints, selectedLanguages);
   const contentCard = useMemo<CardBrowserCard | undefined>(() => {
     if (!displayCard || !supportsFaceSelection || faceIndex === 0) return displayCard;
     const selectedFaces: CardBrowserFace[] = displayCard.card_faces ?? [];
@@ -163,7 +179,11 @@ export default function CardDetailsOverlay({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const title = originalCard?.name ?? "Card details";
+  const showsPrintedText = displayCard !== undefined && hasPrintedText(displayCard);
+  const title =
+    (showsPrintedText && textLanguage === "printed" ? displayCard?.printed_name : undefined) ??
+    originalCard?.name ??
+    "Card details";
 
   return (
     <section
@@ -239,10 +259,28 @@ export default function CardDetailsOverlay({
               <CardRenderer
                 key={`${displayCard.id}-${faceIndex}`}
                 card={contentCard}
+                textLanguage={textLanguage}
                 showDetailsMetadata
                 onOpenCard={onOpenCard}
               />
             </div>
+
+            {showsPrintedText && (
+              <div className="card-detail__text-language">
+                <button
+                  className="card-detail__text-language-button"
+                  type="button"
+                  aria-pressed={textLanguage === "oracle"}
+                  onClick={() =>
+                    setTextLanguage((current) => (current === "printed" ? "oracle" : "printed"))
+                  }
+                >
+                  {textLanguage === "printed"
+                    ? "Show English text"
+                    : `Show ${languageNameOfCode(displayCard.lang) ?? "printed"} text`}
+                </button>
+              </div>
+            )}
 
             <section className="card-detail__section">
               <h3 className="card-detail__section-title">Rulings</h3>
@@ -284,10 +322,51 @@ export default function CardDetailsOverlay({
           </div>
 
           <section className="card-detail-overlay__prints" aria-label="Card prints">
-            {printsQuery.isLoading && <p role="status">Loading printings…</p>}
-            {printsQuery.error && (
+            {languages.length > 0 && (
+              <div
+                className="card-detail__languages"
+                role="group"
+                aria-labelledby="card-detail-languages-title"
+              >
+                <h3 id="card-detail-languages-title" className="card-detail__languages-title">
+                  Languages
+                </h3>
+                {/* Toggle buttons (aria-pressed): the code on the pill, the
+                    full name in the tooltip and for screen readers. */}
+                {languages.map((language) => {
+                  const selected = selectedLanguages.has(language.code);
+                  const label = `${language.name}: ${language.count} ${
+                    language.count === 1 ? "printing" : "printings"
+                  }`;
+                  return (
+                    <button
+                      key={language.code}
+                      type="button"
+                      className={`card-detail__language${
+                        selected ? " card-detail__language--selected" : ""
+                      }`}
+                      aria-pressed={selected}
+                      aria-label={label}
+                      title={label}
+                      onClick={() =>
+                        setChosenLanguages(toggleLanguage(selectedLanguages, language.code))
+                      }
+                    >
+                      {language.code.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {printings.truncated && (
+              <p className="card-detail__languages-note">
+                Showing the first {prints.length} of {printings.totalCards ?? "more"} printings.
+              </p>
+            )}
+            {printings.isLoading && <p role="status">Loading printings…</p>}
+            {printings.error && (
               <p className="card-detail__error" role="alert">
-                Could not load printings: {printsQuery.error.message}
+                Could not load printings: {printings.error.message}
               </p>
             )}
             {invalidPrintData && (
@@ -295,15 +374,18 @@ export default function CardDetailsOverlay({
                 Scryfall returned print data in an unexpected format.
               </p>
             )}
-            {!printsQuery.isLoading && !printsQuery.error && !invalidPrintData && (
+            {!printings.isLoading && !printings.error && !invalidPrintData && (
               <div className="card-detail__print-grid">
-                {prints.map((print) => (
+                {shownPrints.map((print) => (
                   <article className="card-detail__print" key={print.id}>
                     <div className="card-detail__print-info">
                       <h3 className="card-detail__print-name">{print.set_name ?? "Unknown set"}</h3>
                       <p className="card-detail__print-meta">
                         {print.set?.toUpperCase() ?? "—"} / {print.collector_number ?? "—"}
                         {print.released_at ? ` · ${print.released_at}` : ""}
+                        {print.lang && print.lang !== "en"
+                          ? ` · ${languageNameOfCode(print.lang) ?? print.lang}`
+                          : ""}
                       </p>
                       <div className="card-detail__prices">
                         <span>Non-foil: {print.prices?.eur ? `€${print.prices.eur}` : "—"}</span>
@@ -335,6 +417,9 @@ export default function CardDetailsOverlay({
                   </article>
                 ))}
                 {prints.length === 0 && <p>No printings found.</p>}
+                {prints.length > 0 && shownPrints.length === 0 && (
+                  <p>Choose a language to see its printings.</p>
+                )}
               </div>
             )}
           </section>
