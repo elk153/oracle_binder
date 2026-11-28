@@ -20,3 +20,9 @@ export function formatDate(value: string | null | undefined, language: string): 
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(date);
 }
+
+/** A moment in milliseconds (e.g. a query's `dataUpdatedAt`) as a short date, or null when not set. */
+export function formatDay(timestamp: number | null | undefined, language: string): string | null {
+  if (!timestamp) return null;
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(timestamp));
+}

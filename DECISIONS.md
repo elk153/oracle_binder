@@ -156,7 +156,8 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-076: Collection value dashboard on Home, Binder and Decks
 
-- Status: Evaluating
+- Status: Implemented (2026-11-28, branch `feature/d-076-value-dashboard`)
+- Release: pending (on dev)
 - Date: 2026-11-22
 - Issue: #29 (with D-077, D-078)
 - Decision: Show the **current value** of the user's cards, using the Scryfall EUR prices the app already receives, split into three figures: **owned**, **proxies** and **virtual**.
@@ -170,6 +171,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Home needs the whole collection hydrated from Scryfall. It must load in the background after Home is visible (D-071), using the cached batch requests (`useScryfallCardsForIds`), and show a placeholder until then.
   - Scryfall's prices are a daily reference, not a market quote; the dashboard labels them as "Scryfall price (EUR)" with the date. D-077 may replace the source.
   - The binder/deck covers and Home get a new shared component (e.g. `ValueSummary`).
+- Implementation (2026-11-28): `src/features/value/`. `collectionValue.ts` holds the pure rules (tested in `tests/value/collectionValue.test.ts`): `priceOf(card, finish)` (Foil and Etched foil use `eur_foil`, then `eur`; others `eur`; Scryfall has no EUR etched price) and `summarizeValue(copies, entries, cardsById)`, which counts owned copies (status `owned`) as owned, proxy and virtual entries apart, skips deck entries of kind `binder` (their copy is already owned), counts cards without a price as "n without price" and rounds totals to cents. `ValueSummary` shows the three figures (a figure with no priced card shows "—"); `compact` under covers, `ownedOnly` for binders (proxies and virtual "—"). Home: `HomeValueDashboard` above the hand heading (mulligan mode, signed in), fed with the copies and deck entries `CardBrowserPage` already loads; it hydrates their printings (`useScryfallCardsForIds`, source `collection-value`) only once `isBackgroundReady` is true, read from `App`'s outlet context (`src/app/backgroundReady.ts`, `useAppOutlet`). Binder list: each binder and Loose show their unallocated owned copies' value from the cards the page already hydrates. Deck list: each deck's entries, its Binder entries valued through their copy's finish. The date in "Scryfall price (EUR) · date" is when the app fetched the prices (`dataUpdatedAt`): Scryfall card objects carry no price date. Texts in `common.json` (`value.*`). Browser-checked signed in on 28 Nov 2026 (dev server, 560 px and 1280 px): Home, the binder list and the deck list agree (binders plus decks give Home's owned total and its "without price" count; the decks' proxies and virtual give Home's), no page overflow, no console errors. That check found that on small screens `useBackgroundReady` (D-071) never turned true: the carousel's side cards (D-081) sit outside the window, their lazy images never load, the image check counted them as on screen (it checked only top and bottom), and each 15 s time limit restarted the wait. Fixed in `src/hooks/useBackgroundReady.ts`: the check also tests left and right, and reaching the time limit counts as settled. This also lets the D-071 background work (card-name catalog, page preloads) run on small-screen Home again.
 - Source: "[Issues] Decision plan review"
 
 ## D-077: More accurate card prices: compare data sources

@@ -1,0 +1,90 @@
+/* D-076: value summary (Home dashboard, binder and deck covers). */
+
+.value-summary {
+  box-sizing: border-box; /* padding stays inside width: 100% */
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.value-summary__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.value-summary__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.value-summary__name {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.value-summary__amount {
+  margin: 0;
+  color: var(--text-accent);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.value-summary__missing {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.value-summary__source {
+  margin: 0.5rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.value-summary[aria-busy="true"] .value-summary__amount {
+  opacity: 0.4;
+}
+
+/* Under a binder or deck cover: smaller, no frame. */
+.value-summary--compact {
+  padding: 0.25rem 0 0.5rem;
+  border: 0;
+  background: none;
+}
+
+.value-summary--compact .value-summary__name,
+.value-summary--compact .value-summary__missing,
+.value-summary--compact .value-summary__source {
+  font-size: 0.7rem;
+}
+
+.value-summary--compact .value-summary__amount {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+}
+
+/* The Home dashboard around the summary (HomeValueDashboard). */
+.home-value {
+  margin: 0 auto 1.5rem;
+  max-width: 36rem;
+}
+
+.home-value__title {
+  margin: 0 0 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}

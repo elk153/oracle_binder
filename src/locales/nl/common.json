@@ -59,5 +59,17 @@
     "delete": "Verwijderen",
     "edit": "Bewerken",
     "close": "Sluiten"
+  },
+  "value": {
+    "heading": "Waarde van de collectie",
+    "label": "Waarde van {{name}}",
+    "owned": "$t(glossary:kind.owned)",
+    "proxies": "$t(glossary:proxies)",
+    "virtual": "$t(glossary:kind.virtual)",
+    "withoutPrice_one": "{{count}} zonder prijs",
+    "withoutPrice_other": "{{count}} zonder prijs",
+    "source": "Scryfall-prijs (EUR)",
+    "sourceWithDate": "Scryfall-prijs (EUR) · {{date}}",
+    "loading": "Prijzen laden…"
   }
 }
