@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "label": "Primary",
+    "home": "Home",
+    "search": "Search",
+    "scan": "Scan",
+    "favorites": "$t(glossary:favorites)",
+    "binder": "$t(glossary:binder)",
+    "decks": "$t(glossary:decks)",
+    "preferences": "Preferences"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light",
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
+  },
+  "routeError": {
+    "notFoundTitle": "Page not found",
+    "newVersionTitle": "A new version of Oracle Binder is available",
+    "failedTitle": "Something went wrong",
+    "notFoundText": "This address does not match a page in Oracle Binder.",
+    "newVersionText": "Reload the page to load the latest version.",
+    "failedText": "Reload the page to try again.",
+    "goHome": "Go to home",
+    "reload": "Reload"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "undo": "Undo",
+    "undone": "Undone.",
+    "dismiss": "Dismiss"
+  },
+  "selection": {
+    "label": "Selection",
+    "selected": "{{summary}} selected",
+    "selectAllShown": "Select all shown",
+    "clear": "Clear"
+  }
+}

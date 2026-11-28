@@ -27,6 +27,35 @@
   gap: 0.75rem;
 }
 
+/* Language: one pill per language, the chosen one filled. */
+.preferences-page__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.preferences-page__choice {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.preferences-page__choice:hover {
+  border-color: var(--text-accent);
+}
+
+.preferences-page__choice--selected {
+  border-color: var(--text-accent);
+  color: var(--bg-header);
+  background: var(--text-accent);
+  font-weight: 700;
+}
+
 .preferences-page__value,
 .preferences-page__text {
   color: var(--text-secondary);

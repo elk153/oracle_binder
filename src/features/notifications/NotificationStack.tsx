@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link } from "react-router";
 import useMobileNavbar from "../navigation/useMobileNavbar.ts";
@@ -23,6 +24,7 @@ export default function NotificationStack({
   onDismiss,
   onExpire,
 }: NotificationStackProps) {
+  const { t } = useTranslation();
   const mobileNavbar = useMobileNavbar();
   if (notifications.length === 0) return null;
 
@@ -36,7 +38,7 @@ export default function NotificationStack({
         mobileNavbar.shown ? " notification-stack--above-mobile-nav" : ""
       }`}
       style={style}
-      aria-label="Notifications"
+      aria-label={t("notifications.label")}
     >
       <ol className="notification-stack__list">
         {notifications.map((notification) => (
@@ -69,6 +71,7 @@ type NotificationItemProps = {
  * for an undo notice the undo window itself pauses.
  */
 function NotificationItem({ notification, onUndo, onDismiss, onExpire }: NotificationItemProps) {
+  const { t } = useTranslation();
   const { id, kind, text, undoWindow, link } = notification;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -126,7 +129,7 @@ function NotificationItem({ notification, onUndo, onDismiss, onExpire }: Notific
       )}
       {kind === "undo" && (
         <button type="button" className="notification-stack__action" onClick={handleUndo}>
-          Undo
+          {t("notifications.undo")}
         </button>
       )}
       <button
@@ -135,7 +138,7 @@ function NotificationItem({ notification, onUndo, onDismiss, onExpire }: Notific
         className="notification-stack__action"
         onClick={() => onDismiss(id)}
       >
-        Dismiss
+        {t("notifications.dismiss")}
       </button>
     </li>
   );

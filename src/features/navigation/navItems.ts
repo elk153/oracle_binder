@@ -5,21 +5,31 @@ import FavoritesIcon from "../../assets/icons/navigation/FavoritesIcon.tsx";
 import BinderIcon from "../../assets/icons/navigation/BinderIcon.tsx";
 import DecksIcon from "../../assets/icons/navigation/DecksIcon.tsx";
 import UserIcon from "../../assets/icons/navigation/UserIcon.tsx";
+import type { ComponentType } from "react";
 import { lazyPages } from "../../app/lazyPages.ts";
 
-// Single source of truth for the 7 options (Preferences last, D-075). Both NavBarDesktop and
+/** The ids double as translation keys: `nav.<id>` in the common namespace. */
+type NavItem = {
+  id: "home" | "search" | "scan" | "favorites" | "binder" | "decks" | "preferences";
+  path: string;
+  preload?: () => Promise<unknown>;
+  Icon: ComponentType;
+};
+
+// Single source of truth for the 7 options (Preferences last, D-075).
+// The visible label is the translation `nav.<id>` (common namespace). Both NavBarDesktop and
 // NavBarMobile map over this so labels/icons/paths never drift apart.
 // `preload` (D-071) downloads the page's code; the bars call it when the
 // pointer enters an item or it gets keyboard focus, so the code is usually
 // there before the click. Home and Search are in the main chunk: no preload.
-const navItems = [
-  { id: "home", label: "Home", path: "home", Icon: HomeIcon },
-  { id: "search", label: "Search", path: "search", Icon: AdvancedSearchIcon },
-  { id: "scan", label: "Scan", path: "scan", preload: lazyPages.scan, Icon: ScanIcon },
-  { id: "favorites", label: "Favorites", path: "favorites", preload: lazyPages.favorites, Icon: FavoritesIcon },
-  { id: "binder", label: "Binder", path: "binder", preload: lazyPages.binder, Icon: BinderIcon },
-  { id: "decks", label: "Decks", path: "decks", preload: lazyPages.decks, Icon: DecksIcon },
-  { id: "preferences", label: "Preferences", path: "preferences", preload: lazyPages.preferences, Icon: UserIcon },
+const navItems: readonly NavItem[] = [
+  { id: "home", path: "home", Icon: HomeIcon },
+  { id: "search", path: "search", Icon: AdvancedSearchIcon },
+  { id: "scan", path: "scan", preload: lazyPages.scan, Icon: ScanIcon },
+  { id: "favorites", path: "favorites", preload: lazyPages.favorites, Icon: FavoritesIcon },
+  { id: "binder", path: "binder", preload: lazyPages.binder, Icon: BinderIcon },
+  { id: "decks", path: "decks", preload: lazyPages.decks, Icon: DecksIcon },
+  { id: "preferences", path: "preferences", preload: lazyPages.preferences, Icon: UserIcon },
 ];
 
 export default navItems;

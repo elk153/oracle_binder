@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/auth.ts";
 import { useState } from "react";
 import { supabase } from "../../services/supabaseClient.ts";
 import { getAuthCallbackUrl } from "./authRedirect.ts";
@@ -21,6 +23,7 @@ type SignInOptionsProps = {
  * account, D-067). Shared by /v2/login and the preferences page (D-075).
  */
 export default function SignInOptions({ nextPath }: SignInOptionsProps) {
+  const { t } = useTranslation("auth");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -52,7 +55,7 @@ export default function SignInOptions({ nextPath }: SignInOptionsProps) {
             onClick={() => void handleProviderSignIn(provider.id)}
             disabled={isSubmitting}
           >
-            Continue with {provider.label}
+            {t("continueWith", { provider: provider.label })}
           </button>
         ))}
       </div>

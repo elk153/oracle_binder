@@ -75,6 +75,24 @@ export function languageFromBrowser(browserLanguages: readonly string[]): UiLang
   return DEFAULT_LANGUAGE;
 }
 
+/** The language to start with: the one saved on this device, else the browser's. */
+export function initialLanguage(): UiLanguage {
+  return (
+    readStored(deviceStorage(), LANGUAGE_STORAGE_KEY, isUiLanguage) ??
+    languageFromBrowser(
+      typeof navigator === "undefined" ? [] : (navigator.languages ?? [navigator.language]),
+    )
+  );
+}
+
+/** Each interface language in its own name, for the language choice. */
+export const UI_LANGUAGE_NAMES: Record<UiLanguage, string> = {
+  en: "English",
+  fr: "Français",
+  nl: "Nederlands",
+  de: "Deutsch",
+};
+
 /**
  * At sign-in: the account's saved preferences win and replace the device's;
  * an account without saved preferences takes the device's (`save: true`).

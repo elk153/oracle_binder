@@ -1,15 +1,18 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/auth.ts";
 import { Link, Outlet, useLocation } from "react-router";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import "./AuthPages.css";
 
 export default function RequireAuth() {
   const { isLoading, user } = useAuth();
+  const { t } = useTranslation("auth");
   const location = useLocation();
 
   if (isLoading) {
     return (
       <section className="app-v2__page auth-page" aria-live="polite" aria-busy="true">
-        <p className="app-v2__page-text">Checking your session…</p>
+        <p className="app-v2__page-text">{t("checkingSession")}</p>
       </section>
     );
   }
@@ -20,12 +23,10 @@ export default function RequireAuth() {
 
     return (
       <section className="app-v2__page auth-page">
-        <h1 className="app-v2__page-title">Sign in required</h1>
-        <p className="app-v2__page-text auth-page__intro">
-          Sign in to access this page.
-        </p>
+        <h1 className="app-v2__page-title">{t("required")}</h1>
+        <p className="app-v2__page-text auth-page__intro">{t("accessIntro")}</p>
         <Link className="auth-submit auth-submit--link" to={loginPath}>
-          Sign in
+          {t("signIn")}
         </Link>
       </section>
     );
