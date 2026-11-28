@@ -1,0 +1,24 @@
+{
+  "label": "Filtrer et trier",
+  "colors": "Couleurs",
+  "rarity": "Rareté",
+  "type": "Type (p. ex. creature)",
+  "typeLabel": "Filtrer par type de carte",
+  "place": "Emplacement",
+  "kind": "Sorte",
+  "placeBinder": "$t(glossary:binder) : {{name}}",
+  "placeDeck": "$t(glossary:deck) : {{name}}",
+  "sortBy": "Trier par",
+  "sortDefault": "Tri : par défaut",
+  "sortKey": {
+    "name": "Nom",
+    "cmc": "Valeur de mana",
+    "rarity": "Rareté",
+    "price": "Prix",
+    "place": "Emplacement"
+  },
+  "sortAscending": "Tri croissant",
+  "sortDescending": "Tri décroissant",
+  "count": "{{shown}} sur {{total}} cartes",
+  "clear": "Effacer"
+}

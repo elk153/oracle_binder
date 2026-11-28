@@ -1,5 +1,7 @@
 import { useCallback, useMemo, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { Trans, useTranslation } from "react-i18next";
+import "../../locales/cards.ts";
 import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import CardTile from "./CardTile.tsx";
@@ -26,15 +28,16 @@ function isDeckEntryKind(kind: string): kind is DeckEntryKind {
   );
 }
 
-const ACTION_LABELS: Record<CardAction, string> = {
-  favorite: "Favorites",
-  binder: "Binder",
-  deck: "Decks",
-};
-
 type CardBrowserPageProps = {
   mode?: "search" | "mulligan";
 };
+
+// The action names in the cards namespace (D-075).
+const ACTION_KEYS = {
+  favorite: "actions.favorites",
+  binder: "actions.binder",
+  deck: "actions.decks",
+} as const satisfies Record<CardAction, string>;
 
 export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -51,6 +54,8 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
   } = favorites;
   // Messages go to the app-wide notification stack (D-080).
   const notify = useNotify();
+  const { t } = useTranslation("cards");
+  const { t: tGlossary } = useTranslation("glossary");
   const binder = useBinderManagement();
   const decks = useDeckManagement();
   const cardId = searchParams.get("card");
@@ -119,7 +124,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
           entry.binders.push({ id: binderFolder.id, name: binderFolder.name });
         }
       } else if (!assignedCopyIds.has(copy.id)) {
-        entry.binders.push({ id: "loose", name: "Loose" });
+        entry.binders.push({ id: "loose", name: tGlossary("loose") });
       }
     }
 
@@ -141,6 +146,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
     binder.binders,
     decks.deckCards,
     decks.decks,
+    tGlossary,
   ]);
   const cardPlaces =
     isPersonalSearch && !binder.bindersLoading && !decks.isLoading
@@ -178,29 +184,29 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
 
   function showActionNotice(action: CardAction, card: CardBrowserCard) {
     const nextPath = `${location.pathname}${location.search}${location.hash}`;
-    const signIn = { link: { label: "Sign in", to: `/v2/login?next=${encodeURIComponent(nextPath)}` } };
+    const signIn = { link: { label: t("notices.signIn"), to: `/v2/login?next=${encodeURIComponent(nextPath)}` } };
 
     if (action === "binder") {
       if (!user) {
-        notify.info("Sign in to manage your Binder.", signIn);
+        notify.info(t("notices.signInBinder"), signIn);
       }
       return;
     }
 
     if (action === "deck") {
       if (!user) {
-        notify.info("Sign in to manage decks.", signIn);
+        notify.info(t("notices.signInDecks"), signIn);
       }
       return;
     }
 
     if (action !== "favorite") {
-      notify.info(`${ACTION_LABELS[action]} for ${card.name} is under construction.`);
+      notify.info(t("notices.underConstruction", { label: t(ACTION_KEYS[action]), name: card.name }));
       return;
     }
 
     if (!user) {
-      notify.info(`Sign in to save ${card.name} to Favorites.`, signIn);
+      notify.info(t("notices.signInFavorite", { name: card.name }), signIn);
       return;
     }
 
@@ -208,14 +214,12 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
       onSuccess: (wasFavorite) =>
         notify.info(
           wasFavorite
-            ? `Removed ${card.name} from Favorites.`
-            : `Added ${card.name} to Favorites.`,
+            ? t("notices.removedFavorite", { name: card.name })
+            : t("notices.addedFavorite", { name: card.name }),
         ),
       onError: (error) =>
         notify.error(
-          `Could not update Favorites for ${card.name}: ${
-            error.message
-          }`,
+          t("notices.favoriteFailed", { name: card.name, message: error.message }),
         ),
     });
   }
@@ -271,8 +275,10 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
           {isPersonalSearch && (
             <p className="card-browser__intro">
               {user
-                ? `Search your favorites, owned Binder copies, and deck entries${searchQuery ? ` for “${searchQuery}”` : ""}.`
-                : "Sign in to search your personal collection."}
+                ? searchQuery
+                  ? t("browser.collectionIntroFor", { query: searchQuery })
+                  : t("browser.collectionIntro")
+                : t("browser.signInCollection")}
             </p>
           )}
         </header>
@@ -280,26 +286,26 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
 
       {isRandomRoute && (
         <header className="page__heading hand__heading">
-          <h1 className="page__title">Hand of the day</h1>
+          <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
           {mulliganSet && <p className="hand__set">{mulliganSet.name}</p>}
         </header>
       )}
 
       {isRandomRoute && setsQuery.isLoading && (
         <p className="page__message card-browser__message" role="status">
-          Choosing today’s set…
+          {t("browser.choosingSet")}
         </p>
       )}
 
       {isRandomRoute && setsQuery.error && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load Scryfall sets: {setsQuery.error.message}
+          {t("browser.setsFailed", { message: setsQuery.error.message })}
         </p>
       )}
 
       {isRandomRoute && invalidSetData && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Scryfall returned set data in an unexpected format.
+          {t("browser.setsInvalid")}
         </p>
       )}
 
@@ -309,80 +315,86 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         !invalidSetData &&
         !mulliganSet && (
           <p className="page__message card-browser__message" role="status">
-            No booster-focused sets are available for today’s mulligan.
+            {t("browser.noMulliganSets")}
           </p>
         )}
 
       {cardSource.isLoading && (
         <p className="page__message card-browser__message" role="status">
-          {isRandomRoute ? "Choosing seven cards…" : "Loading cards…"}
+          {isRandomRoute ? t("browser.choosingSeven") : t("browser.loadingCards")}
         </p>
       )}
 
       {cardSource.error && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load {isRandomRoute || cards.length === 0 ? "cards" : "additional cards"}:{" "}
-          {cardSource.error.message}
+          {t(isRandomRoute || cards.length === 0 ? "browser.cardsFailed" : "browser.moreCardsFailed", {
+            message: cardSource.error.message,
+          })}
         </p>
       )}
 
       {user && favoritesError && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load favorites: {favoritesError.message}
+          {t("browser.favoritesFailed", { message: favoritesError.message })}
         </p>
       )}
       {user && favoritesRealtimeError && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Favorites updates from other devices may be delayed: {favoritesRealtimeError.message}
+          {t("browser.favoritesDelayed", { message: favoritesRealtimeError.message })}
         </p>
       )}
       {user && personalCardsError && !cardSource.error && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load owned card printings: {personalCardsError.message}
+          {t("browser.ownedFailed", { message: personalCardsError.message })}
         </p>
       )}
       {user && binder.copies.error && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load Binder copies: {binder.copies.error.message}
+          {t("browser.binderCopiesFailed", { message: binder.copies.error.message })}
         </p>
       )}
       {user && binder.bindersError && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load binders: {binder.bindersError.message}
+          {t("browser.bindersFailed", { message: binder.bindersError.message })}
         </p>
       )}
       {user && binder.realtimeError && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Binder updates from other devices may be delayed: {binder.realtimeError.message}
+          {t("browser.binderDelayed", { message: binder.realtimeError.message })}
         </p>
       )}
       {user && decks.error && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Could not load decks: {decks.error.message}
+          {t("browser.decksFailed", { message: decks.error.message })}
         </p>
       )}
 
       {invalidCardData && (
         <p className="page__message page__message--error card-browser__message" role="alert">
-          Scryfall returned card data in an unexpected format.
+          {t("browser.cardsInvalid")}
         </p>
       )}
 
       {!user && isPersonalSearch && (
         <p className="page__message card-browser__message" role="status">
-          <Link to={`/v2/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
-            Sign in
-          </Link>{" "}
-          to search your personal collection.
+          {/* Trans keeps the link inside the translated sentence: <link> in
+              the string becomes this Link. */}
+          <Trans
+            t={t}
+            i18nKey="browser.signInToSearch"
+            components={{
+              link: <Link to={`/v2/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} />,
+            }}
+          />
         </p>
       )}
 
       {!cardSource.isLoading && !cardSource.error && !invalidCardData && (routeParam || isPersonalSearch) && total === 0 && (
-        <p className="page__message card-browser__message">No cards found.</p>
+        <p className="page__message card-browser__message">{t("browser.noCards")}</p>
       )}
 
       {isRandomRoute && cards.length > 0 && (
-        <ol className="hand" aria-label="Hand of the day">
+        <ol className="hand" aria-label={tGlossary("handOfTheDay")}>
           {cards.map((card, index) => (
             <li
               key={card.id}
@@ -417,7 +429,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
             layout="floating"
             cardPlaces={cardPlaces}
           />
-          <div className="card-grid card-browser__list" aria-label="Card search results">
+          <div className="card-grid card-browser__list" aria-label={t("browser.results")}>
             {orderedCards.map((card) => (
               <CardTile
                 key={card.id}
@@ -433,7 +445,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
             ))}
           </div>
           {rows.length === 0 && (
-            <p className="page__message card-browser__message">No cards match these filters.</p>
+            <p className="page__message card-browser__message">{t("browser.noMatch")}</p>
           )}
           {cardSource.hasNextPage && (
             <div className="pagination">
@@ -444,10 +456,10 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
                 disabled={cardSource.isFetchingNextPage}
               >
                 {cardSource.isFetchingNextPage
-                  ? "Loading more cards…"
+                  ? t("browser.loadingMore")
                   : cardSource.error
-                    ? "Retry loading more"
-                    : "Load more"}
+                    ? t("browser.retryMore")
+                    : t("browser.loadMore")}
               </button>
             </div>
           )}

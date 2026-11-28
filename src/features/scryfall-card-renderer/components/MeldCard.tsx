@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "react-i18next";
+import "../../../locales/cards.ts";
 import { useMemo } from 'react';
 import CardFrame from './CardFrame.tsx';
 import useScryfallCardsForIds from '../../../hooks/useScryfallCardsForIds.ts';
@@ -6,7 +8,8 @@ import type { RawAllPart, ShapeComponentProps } from '../types.ts';
 /** One of the two other cards in a meld trio, as shown under this card. */
 type MeldRelation = {
   part: RawAllPart;
-  label: 'Melds with' | 'Melds into' | 'Melded from';
+  /** Key of the relation's sentence in cards `renderer.meld` (D-075). */
+  label: 'with' | 'into' | 'from';
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,13 +39,13 @@ function getMeldRelations(cardId: string, allParts: readonly RawAllPart[]): Meld
   const pieces = allParts.filter((part) => part.component === 'meld_part');
 
   if (result?.id === cardId) {
-    return pieces.map((part) => ({ part, label: 'Melded from' }));
+    return pieces.map((part) => ({ part, label: 'from' }));
   }
 
   const relations: MeldRelation[] = pieces
     .filter((part) => part.id !== cardId)
-    .map((part) => ({ part, label: 'Melds with' }));
-  if (result) relations.push({ part: result, label: 'Melds into' });
+    .map((part) => ({ part, label: 'with' }));
+  if (result) relations.push({ part: result, label: 'into' });
   return relations;
 }
 
@@ -58,6 +61,7 @@ function getMeldRelations(cardId: string, allParts: readonly RawAllPart[]): Meld
  * button that opens it.
  */
 export default function MeldCard({ card, showDetailsMetadata = false, onOpenCard }: ShapeComponentProps) {
+  const { t } = useTranslation("cards");
   const face = card.faces[0];
   const relations = useMemo(
     () => getMeldRelations(card.id, card.allParts ?? []),
@@ -84,7 +88,12 @@ export default function MeldCard({ card, showDetailsMetadata = false, onOpenCard
             const content = (
               <>
                 <span className="scryfall-card__meld-label">
-                  {label} <strong>{part.name}</strong>
+                  <Trans
+                    t={t}
+                    i18nKey={`renderer.meld.${label}`}
+                    values={{ name: part.name }}
+                    components={{ name: <strong /> }}
+                  />
                 </span>
                 {/* alt="" because the label above already names the card. */}
                 {image && <img className="scryfall-card__meld-image" src={image} alt="" loading="lazy" />}

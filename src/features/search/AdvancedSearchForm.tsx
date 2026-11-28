@@ -3,7 +3,10 @@ import { useQueryStates } from "nuqs";
 import useFetchUrl from "../../hooks/useFetchUrl.ts";
 import useCardSymbols, { type CardSymbol } from "../../hooks/useCardSymbols.ts";
 import { isScryfallSet, type ScryfallSet } from "../card-browser/mulliganSets.ts";
+import { useTranslation } from "react-i18next";
 import { CARD_LANGUAGES } from "../cardLanguages.ts";
+import { displayLanguageName } from "../../i18n/languageNames.ts";
+import "../../locales/search.ts";
 import NameAutocomplete from "./NameAutocomplete.tsx";
 import { advancedSearchParsers } from "./advancedSearchParams.ts";
 import { isValidManaSequence } from "./toScryfallQuery.ts";
@@ -20,24 +23,12 @@ import {
   type AdvancedSearchFilters,
   type ColorOperator,
   type FormatFilter,
+  type FormatLegality,
   type IdentityOperator,
   type SearchLanguage,
 } from "./types.ts";
 import "./AdvancedSearchForm.css";
 
-const COLOR_NAMES: Record<AdvancedColor, string> = {
-  W: "White",
-  U: "Blue",
-  B: "Black",
-  R: "Red",
-  G: "Green",
-};
-
-const OPERATOR_LABELS: Record<ColorOperator | IdentityOperator, string> = {
-  exactly: "Exactly these",
-  includes: "Includes these",
-  atmost: "At most these",
-};
 
 /**
  * What the person is typing. It is only copied to the URL when they press
@@ -166,6 +157,13 @@ export default function AdvancedSearchForm({
   nameSuggestions,
 }: AdvancedSearchFormProps) {
   const [filters, setFilters] = useQueryStates(advancedSearchParsers);
+  const { t, i18n } = useTranslation("search");
+  const { t: tGlossary } = useTranslation("glossary");
+  // "modern:banned" → "modern · banned" in the interface language.
+  const formatChipLabel = (entry: FormatFilter) => {
+    const [format, legality] = entry.split(":") as [string, FormatLegality];
+    return `${format} · ${tGlossary(`legality.${legality}`)}`;
+  };
   const { symbols, error: symbolsError } = useCardSymbols();
   // Same query key as the prefetch in App.tsx, so this reads the cache.
   const setsQuery = useFetchUrl("scryfallSets", "https://api.scryfall.com/sets");
@@ -233,7 +231,7 @@ export default function AdvancedSearchForm({
           item.code.toLocaleLowerCase() === typedSet,
       );
       if (!match) {
-        setSetError(`Unknown set “${draft.set.trim()}”. Pick one from the suggestions.`);
+        setSetError(t("form.unknownSet", { set: draft.set.trim() }));
         return;
       }
       setCode = match.code;
@@ -269,7 +267,7 @@ export default function AdvancedSearchForm({
     <form className="advanced-search" role="search" onSubmit={submit}>
       <div className="advanced-search__grid">
         <NameAutocomplete
-          label="Card name"
+          label={t("cardName")}
           names={nameSuggestions}
           value={draft.name}
           onChange={(name) => update({ name })}
@@ -277,8 +275,8 @@ export default function AdvancedSearchForm({
 
         <div>
           <NameAutocomplete
-            label="Set"
-            placeholder="Search set names"
+            label={t("form.set")}
+            placeholder={t("form.setPlaceholder")}
             names={setNames}
             value={draft.set}
             onChange={(set) => update({ set })}
@@ -291,7 +289,7 @@ export default function AdvancedSearchForm({
         </div>
 
         <label className="field">
-          <span>Language</span>
+          <span>{t("form.language")}</span>
           <select
             className="field__input"
             value={draft.lang}
@@ -301,28 +299,28 @@ export default function AdvancedSearchForm({
               })
             }
           >
-            <option value="">Any (default)</option>
+            <option value="">{t("form.anyLanguage")}</option>
             {CARD_LANGUAGES.map((language) => (
               <option key={language.code} value={language.code}>
-                {language.name}
+                {displayLanguageName(language.code, i18n.language)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="field">
-          <span>Type line</span>
+          <span>{t("form.typeLine")}</span>
           <input
             className="field__input"
             type="text"
-            placeholder="e.g. legendary creature"
+            placeholder={t("form.typePlaceholder")}
             value={draft.type}
             onChange={(event) => update({ type: event.currentTarget.value })}
           />
         </label>
 
         <label className="field">
-          <span>Flavor text</span>
+          <span>{t("form.flavor")}</span>
           <input
             className="field__input"
             type="text"
@@ -332,18 +330,18 @@ export default function AdvancedSearchForm({
         </label>
 
         <label className="field">
-          <span>Text on card</span>
+          <span>{t("form.text")}</span>
           <input
             className="field__input"
             type="text"
-            placeholder="e.g. draw a card"
+            placeholder={t("form.textPlaceholder")}
             value={draft.text}
             onChange={(event) => update({ text: event.currentTarget.value })}
           />
         </label>
 
         <label className="field">
-          <span>Insert a symbol in the text</span>
+          <span>{t("form.insertSymbol")}</span>
           <select
             className="field__input"
             value=""
@@ -352,7 +350,7 @@ export default function AdvancedSearchForm({
               appendSymbol("text", event.currentTarget.value)
             }
           >
-            <option value="">Choose a symbol…</option>
+            <option value="">{t("form.chooseSymbol")}</option>
             {textSymbols.map((symbol) => (
               <option key={symbol.symbol} value={symbol.symbol}>
                 {symbol.symbol} — {symbol.english}
@@ -362,7 +360,7 @@ export default function AdvancedSearchForm({
         </label>
 
         <div className="field">
-          <span id="advanced-mana-label">Mana cost</span>
+          <span id="advanced-mana-label">{t("form.manaCost")}</span>
           <div className="advanced-search__mana">
             <output
               className="advanced-search__mana-value"
@@ -371,7 +369,7 @@ export default function AdvancedSearchForm({
               {draft.mana ? (
                 <SymbolString value={draft.mana} symbolsByText={symbolsByText} />
               ) : (
-                <span className="advanced-search__hint">No symbols yet</span>
+                <span className="advanced-search__hint">{t("form.noSymbols")}</span>
               )}
             </output>
             <button
@@ -380,7 +378,7 @@ export default function AdvancedSearchForm({
               onClick={() => update({ mana: "" })}
               disabled={!draft.mana}
             >
-              Clear
+              {t("form.clearMana")}
             </button>
           </div>
           <select
@@ -390,7 +388,7 @@ export default function AdvancedSearchForm({
             disabled={manaSymbols.length === 0}
             onChange={(event) => appendSymbol("mana", event.currentTarget.value)}
           >
-            <option value="">Add a symbol…</option>
+            <option value="">{t("form.addSymbol")}</option>
             {manaSymbols.map((symbol) => (
               <option key={symbol.symbol} value={symbol.symbol}>
                 {symbol.symbol} — {symbol.english}
@@ -400,7 +398,7 @@ export default function AdvancedSearchForm({
         </div>
 
         <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">Colors</legend>
+          <legend className="advanced-search__legend">{t("form.colors")}</legend>
           <div className="advanced-search__options">
             {ADVANCED_COLORS.map((color) => (
               <label key={color} className="advanced-search__option">
@@ -411,12 +409,12 @@ export default function AdvancedSearchForm({
                     update({ colors: toggleItem(draft.colors, color) })
                   }
                 />
-                {COLOR_NAMES[color]}
+                {tGlossary(`color.${color}`)}
               </label>
             ))}
           </div>
           <label className="field">
-            <span>Match</span>
+            <span>{t("form.match")}</span>
             <select
               className="field__input"
               value={draft.colorsOp}
@@ -430,7 +428,7 @@ export default function AdvancedSearchForm({
             >
               {COLOR_OPERATORS.map((operator) => (
                 <option key={operator} value={operator}>
-                  {OPERATOR_LABELS[operator]}
+                  {t(`form.${operator}`)}
                 </option>
               ))}
             </select>
@@ -438,7 +436,7 @@ export default function AdvancedSearchForm({
         </fieldset>
 
         <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">Color identity</legend>
+          <legend className="advanced-search__legend">{t("form.identity")}</legend>
           <div className="advanced-search__options">
             {ADVANCED_COLORS.map((color) => (
               <label key={color} className="advanced-search__option">
@@ -449,12 +447,12 @@ export default function AdvancedSearchForm({
                     update({ identity: toggleItem(draft.identity, color) })
                   }
                 />
-                {COLOR_NAMES[color]}
+                {tGlossary(`color.${color}`)}
               </label>
             ))}
           </div>
           <label className="field">
-            <span>Match</span>
+            <span>{t("form.match")}</span>
             <select
               className="field__input"
               value={draft.identityOp}
@@ -468,7 +466,7 @@ export default function AdvancedSearchForm({
             >
               {IDENTITY_OPERATORS.map((operator) => (
                 <option key={operator} value={operator}>
-                  {OPERATOR_LABELS[operator]}
+                  {t(`form.${operator}`)}
                 </option>
               ))}
             </select>
@@ -476,7 +474,7 @@ export default function AdvancedSearchForm({
         </fieldset>
 
         <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">Rarity</legend>
+          <legend className="advanced-search__legend">{t("form.rarity")}</legend>
           <div className="advanced-search__options">
             {ADVANCED_RARITIES.map((rarity) => (
               <label key={rarity} className="advanced-search__option advanced-search__capitalize">
@@ -487,17 +485,17 @@ export default function AdvancedSearchForm({
                     update({ rarity: toggleItem(draft.rarity, rarity) })
                   }
                 />
-                {rarity}
+                {tGlossary(`rarity.${rarity}`)}
               </label>
             ))}
           </div>
         </fieldset>
 
         <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">Price (EUR)</legend>
+          <legend className="advanced-search__legend">{t("form.price")}</legend>
           <div className="advanced-search__prices">
             <label className="field advanced-search__grow">
-              <span>Min</span>
+              <span>{t("form.min")}</span>
               <input
                 className="field__input"
                 type="number"
@@ -511,7 +509,7 @@ export default function AdvancedSearchForm({
               />
             </label>
             <label className="field advanced-search__grow">
-              <span>Max</span>
+              <span>{t("form.max")}</span>
               <input
                 className="field__input"
                 type="number"
@@ -528,10 +526,10 @@ export default function AdvancedSearchForm({
         </fieldset>
 
         <fieldset className="advanced-search__fieldset advanced-search__fieldset--wide">
-          <legend className="advanced-search__legend">Format legality</legend>
+          <legend className="advanced-search__legend">{t("form.formatLegality")}</legend>
           <div className="advanced-search__formats">
             <label className="field advanced-search__grow">
-              <span>Format</span>
+              <span>{t("form.format")}</span>
               <select
                 className="field__input"
                 value={formatChoice}
@@ -545,7 +543,7 @@ export default function AdvancedSearchForm({
               </select>
             </label>
             <label className="field advanced-search__grow">
-              <span>Status</span>
+              <span>{t("form.status")}</span>
               <select
                 className="field__input"
                 value={legalityChoice}
@@ -555,7 +553,7 @@ export default function AdvancedSearchForm({
               >
                 {FORMAT_LEGALITIES.map((legality) => (
                   <option key={legality} value={legality}>
-                    {legality}
+                    {tGlossary(`legality.${legality}`)}
                   </option>
                 ))}
               </select>
@@ -565,18 +563,18 @@ export default function AdvancedSearchForm({
               className="advanced-search__secondary"
               onClick={addFormat}
             >
-              Add
+              {t("form.add")}
             </button>
           </div>
           {draft.formats.length > 0 && (
-            <ul className="advanced-search__chips" aria-label="Selected formats">
+            <ul className="advanced-search__chips" aria-label={t("form.selectedFormats")}>
               {draft.formats.map((entry) => (
                 <li key={entry} className="advanced-search__chip">
-                  {entry.replace(":", " · ")}
+                  {formatChipLabel(entry)}
                   <button
                     className="advanced-search__chip-remove"
                     type="button"
-                    aria-label={`Remove ${entry}`}
+                    aria-label={t("form.remove", { entry })}
                     onClick={() =>
                       update({ formats: draft.formats.filter((f) => f !== entry) })
                     }
@@ -592,24 +590,25 @@ export default function AdvancedSearchForm({
 
       {(symbolsError || setsQuery.error) && (
         <p className="advanced-search__error" role="status">
-          Some lists are unavailable:{" "}
-          {[symbolsError, setsQuery.error]
-            .filter((error) => error !== null)
-            .map((error) => error.message)
-            .join("; ")}
+          {t("form.listsUnavailable", {
+            messages: [symbolsError, setsQuery.error]
+              .filter((error) => error !== null)
+              .map((error) => error.message)
+              .join("; "),
+          })}
         </p>
       )}
 
       <div className="advanced-search__actions">
         <button type="submit" className="advanced-search__submit">
-          Search
+          {t("submit")}
         </button>
         <button
           type="button"
           className="advanced-search__secondary"
           onClick={reset}
         >
-          Reset
+          {t("reset")}
         </button>
       </div>
     </form>

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/search.ts";
 import type { SearchSource } from "./types.ts";
 import "./SearchSourceToggle.css";
 
@@ -11,6 +13,7 @@ export default function SearchSourceToggle({
   onToggle,
 }: SearchSourceToggleProps) {
   const isCollection = value === "collection";
+  const { t } = useTranslation("search");
 
   return (
     <button
@@ -18,12 +21,14 @@ export default function SearchSourceToggle({
       className="search-source-toggle"
       role="switch"
       aria-checked={isCollection}
-      aria-label="Search personal collection"
-      title={`Search source: ${isCollection ? "personal collection" : "Scryfall"}`}
+      aria-label={t("source.label")}
+      title={t("source.title", {
+        source: isCollection ? t("source.personalCollection") : t("source.scryfall"),
+      })}
       onClick={onToggle}
     >
       <span className="search-source-toggle__label">
-        {isCollection ? "Collection" : "Scryfall"}
+        {isCollection ? t("source.collection") : t("source.scryfall")}
       </span>
       <span className="search-source-toggle__track" aria-hidden="true">
         <span className="search-source-toggle__thumb" />

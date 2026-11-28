@@ -2,18 +2,24 @@
 // t("nav.home") is checked and a mistyped key fails `npm run typecheck`.
 import "i18next";
 import type auth from "../locales/en/auth.json";
+import type cards from "../locales/en/cards.json";
 import type common from "../locales/en/common.json";
+import type filters from "../locales/en/filters.json";
 import type glossary from "../locales/en/glossary.json";
 import type preferences from "../locales/en/preferences.json";
+import type search from "../locales/en/search.json";
 
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "common";
     resources: {
       auth: typeof auth;
+      cards: typeof cards;
       common: typeof common;
+      filters: typeof filters;
       glossary: typeof glossary;
       preferences: typeof preferences;
+      search: typeof search;
     };
   }
 }

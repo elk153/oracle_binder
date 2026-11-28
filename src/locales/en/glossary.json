@@ -8,5 +8,33 @@
   "mulligan": "Mulligan",
   "handOfTheDay": "Hand of the day",
   "loose": "Loose",
-  "favorites": "Favorites"
+  "favorites": "Favorites",
+  "rarity": {
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "mythic": "Mythic",
+    "special": "Special",
+    "bonus": "Bonus"
+  },
+  "color": {
+    "W": "White",
+    "U": "Blue",
+    "B": "Black",
+    "R": "Red",
+    "G": "Green",
+    "C": "Colorless"
+  },
+  "legality": {
+    "legal": "legal",
+    "restricted": "restricted",
+    "banned": "banned",
+    "not_legal": "not legal"
+  },
+  "kind": {
+    "owned": "Owned",
+    "proxy": "$t(proxy)",
+    "virtual": "Virtual",
+    "favorite": "Favorite"
+  }
 }

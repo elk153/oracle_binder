@@ -1,0 +1,24 @@
+{
+  "label": "Filteren en sorteren",
+  "colors": "Kleuren",
+  "rarity": "Zeldzaamheid",
+  "type": "Type (bv. creature)",
+  "typeLabel": "Filteren op kaarttype",
+  "place": "Plaats",
+  "kind": "Soort",
+  "placeBinder": "$t(glossary:binder): {{name}}",
+  "placeDeck": "$t(glossary:deck): {{name}}",
+  "sortBy": "Sorteren op",
+  "sortDefault": "Sortering: standaard",
+  "sortKey": {
+    "name": "Naam",
+    "cmc": "Manawaarde",
+    "rarity": "Zeldzaamheid",
+    "price": "Prijs",
+    "place": "Plaats"
+  },
+  "sortAscending": "Oplopend sorteren",
+  "sortDescending": "Aflopend sorteren",
+  "count": "{{shown}} van {{total}} kaarten",
+  "clear": "Wissen"
+}
