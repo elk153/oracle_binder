@@ -186,7 +186,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-075: App interface in several languages, with a user menu
 
-- Status: Accepted (2026-11-28): option A (translation library) with custom wording; widened to a user menu and preferences page, and preferences remembered per account. In progress on `docs/d-075-user-menu`: phase 1 (user menu, preferences page, navbar) done; phase 2 (remembered preferences, migration) and phase 3 (translations) to do.
+- Status: Accepted (2026-11-28): option A (translation library) with custom wording; widened to a user menu and preferences page, and preferences remembered per account. In progress on `docs/d-075-user-menu`: phase 1 (user menu, preferences page, navbar) and phase 2 (remembered preferences: device `localStorage` keys `oracle-binder.theme` and `oracle-binder.language`, migration `20261128142627_user_preferences` with pgTAP test and rollback, `PreferencesSync`) done; phase 3 (translations and the language selection) to do. The migration and its pgTAP test have not been run yet (no database in the build environment).
 - Date: 2026-11-22 (revised 2026-11-28)
 - Issue: #12 (with D-074)
 - Decision: Make the app's own text (buttons, labels, messages, page titles) translatable, and gather the personal settings on one **user preferences page** reached from a new last item in the navbar. Card data is not translated by this decision (that is D-074).

@@ -1,0 +1,87 @@
+/*
+ * D-075: the user's theme and interface language, kept on the device and
+ * (when signed in) in the account's `user_preferences` row. These are the
+ * pure rules: reading and writing the device copy safely, the first visit's
+ * language, and who wins at sign-in. No React, so they are unit tested.
+ */
+
+export const THEMES = ["dark", "light"] as const;
+export type ThemePreference = (typeof THEMES)[number];
+
+/** The interface languages (D-075); the database check lists the same codes. */
+export const UI_LANGUAGES = ["en", "fr", "nl", "de"] as const;
+export type UiLanguage = (typeof UI_LANGUAGES)[number];
+
+export const DEFAULT_THEME: ThemePreference = "dark";
+export const DEFAULT_LANGUAGE: UiLanguage = "en";
+
+/** localStorage keys: part of the public contract (persisted browser data). */
+export const THEME_STORAGE_KEY = "oracle-binder.theme";
+export const LANGUAGE_STORAGE_KEY = "oracle-binder.language";
+
+export type Preferences = { theme: ThemePreference; language: UiLanguage };
+
+export function isTheme(value: unknown): value is ThemePreference {
+  return typeof value === "string" && (THEMES as readonly string[]).includes(value);
+}
+
+export function isUiLanguage(value: unknown): value is UiLanguage {
+  return typeof value === "string" && (UI_LANGUAGES as readonly string[]).includes(value);
+}
+
+type StorageLike = Pick<Storage, "getItem" | "setItem">;
+
+/** The browser's localStorage, or null where it can't be used (private mode, tests). */
+export function deviceStorage(): StorageLike | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** A stored value, or null when missing, unreadable or not one of `isValid`'s. */
+export function readStored<T>(
+  storage: StorageLike | null,
+  key: string,
+  isValid: (value: unknown) => value is T,
+): T | null {
+  try {
+    const value = storage?.getItem(key) ?? null;
+    return isValid(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves a value; a full or blocked storage is ignored (the choice still applies now). */
+export function writeStored(storage: StorageLike | null, key: string, value: string): void {
+  try {
+    storage?.setItem(key, value);
+  } catch {
+    // Nothing to do: the preference stays for this visit only.
+  }
+}
+
+/**
+ * The language of a first visit: the first of the browser's languages
+ * (e.g. "fr-BE" → "fr") that the app offers, otherwise English.
+ */
+export function languageFromBrowser(browserLanguages: readonly string[]): UiLanguage {
+  for (const tag of browserLanguages) {
+    const base = tag.toLowerCase().split("-")[0];
+    if (isUiLanguage(base)) return base;
+  }
+  return DEFAULT_LANGUAGE;
+}
+
+/**
+ * At sign-in: the account's saved preferences win and replace the device's;
+ * an account without saved preferences takes the device's (`save: true`).
+ */
+export function preferencesAtSignIn(
+  device: Preferences,
+  account: Preferences | null,
+): { use: Preferences; save: boolean } {
+  return account ? { use: account, save: false } : { use: device, save: true };
+}
