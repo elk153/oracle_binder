@@ -300,16 +300,23 @@ export default function CardTile({
     if (binderPopoverMode !== "pinned" && deckPopoverMode !== "pinned") return;
 
     function closeOnOutsideClick(event: PointerEvent) {
-      if (!(event.target instanceof Node)) return;
+      // Use the event path, not `contains(event.target)`: a click inside the
+      // popover can make React swap the clicked button out (Edit -> form)
+      // before this document listener runs. The detached target is then
+      // "outside" everything, but the path recorded at dispatch still lists
+      // the popover it was clicked in.
+      const path = event.composedPath();
+      const isInPath = (node: Element | null | undefined) =>
+        node != null && path.includes(node);
       if (
-        !binderPopoverRef.current?.contains(event.target) &&
-        !binderPopoverPanel?.contains(event.target)
+        !isInPath(binderPopoverRef.current) &&
+        !isInPath(binderPopoverPanel)
       ) {
         setBinderPopoverMode(null);
       }
       if (
-        !deckPopoverRef.current?.contains(event.target) &&
-        !deckPopoverPanel?.contains(event.target)
+        !isInPath(deckPopoverRef.current) &&
+        !isInPath(deckPopoverPanel)
       ) {
         setDeckPopoverMode(null);
       }
