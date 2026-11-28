@@ -132,6 +132,7 @@ The card scanner (`/v2/scan`) recognizes modern cards by their collector line (D
 - `package.json` lists both `react-router` ^8 and `react-router-dom` ^7, but the source imports only from `react-router`. `react-router-dom` appears unused; ask before removing.
 - `AGENTS.md` is the shared repository-root context file. `CLAUDE.md` and `.github/copilot-instructions.md` point here; keep architecture and project conventions in this file rather than duplicating them.
 - Mermaid diagram rules are in `.github/mermaid.instructions.md`.
+- The Supabase CLI (`supabase` devDependency) is pinned to an exact version (3.4.0 since 28 Nov 2026), so `npm update` never moves it; bump it with `npm install --save-dev --save-exact supabase@<version>`. Since 3.x, database commands (`db push`, `db reset`, `migration list`, `test db`, `gen types`) target the **local** database by default; pass `--remote` for the linked project (e.g. `npx supabase db push --remote --dry-run --skip-vault`). The 2.x `--linked` and `--local` flags are no longer documented. `supabase/MIGRATIONS.md` still shows the 2.x flags; read `--linked` there as `--remote` until it is updated.
 
 ## Versioning
 
@@ -209,7 +210,7 @@ A release that depends on a Supabase migration needs that migration applied to t
 | `AGENTS.md` | Not versioned; once the first version tag exists, the header stamps the check date and the app version |
 | `README.md`, `docs/` | No hardcoded version; dated notes; link to the changelog |
 | Supabase migrations | Timestamp-named by the CLI, never part of the app version; each has a matching rollback in `supabase/rollback/`; the changelog says which release needs which migration |
-| `supabase` CLI devDependency | Keep pinned to an exact version; bump deliberately |
+| `supabase` CLI devDependency | Keep pinned to an exact version (no caret); bump deliberately with `--save-exact` (see "Tooling gotchas") |
 | Other dependencies | Caret ranges plus lockfile; no separate versioning rule |
 | `/v2` and any future layout prefix | UI layout names, not app versions; see "UI layouts are not app versions" |
 | `CLAUDE.md`, `.github/copilot-instructions.md` | Pointers to this file; no version |
