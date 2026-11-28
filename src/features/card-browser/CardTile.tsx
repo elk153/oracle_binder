@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/cards.ts";
 import {
   useEffect,
   useLayoutEffect,
@@ -121,10 +123,11 @@ function CardPopoverPortal({
   );
 }
 
+// `label` is a key in the cards namespace (D-075).
 const CARD_ACTIONS = [
-  { action: "favorite", label: "Favorites", Icon: FavoritesIcon },
-  { action: "binder", label: "Binder", Icon: BinderIcon },
-  { action: "deck", label: "Decks", Icon: DecksIcon },
+  { action: "favorite", label: "actions.favorites", Icon: FavoritesIcon },
+  { action: "binder", label: "actions.binder", Icon: BinderIcon },
+  { action: "deck", label: "actions.decks", Icon: DecksIcon },
 ] as const;
 
 export default function CardTile({
@@ -151,6 +154,8 @@ export default function CardTile({
   showActions = true,
   popoverPortalTarget,
 }: CardTileProps) {
+  const { t } = useTranslation("cards");
+  const { t: tGlossary } = useTranslation("glossary");
   const [showBack, setShowBack] = useState(false);
   const [binderPopoverMode, setBinderPopoverMode] = useState<PopoverMode>(null);
   const [deckPopoverMode, setDeckPopoverMode] = useState<PopoverMode>(null);
@@ -180,11 +185,11 @@ export default function CardTile({
   const imageAlt = activeFace?.name ?? card.name;
   const entryKindLabel =
     deckEntryKind === "binder"
-      ? "Binder copy"
+      ? t("tile.binderCopy")
       : deckEntryKind === "proxy"
-        ? "Proxy"
+        ? tGlossary("kind.proxy")
         : deckEntryKind === "virtual"
-          ? "Virtual"
+          ? tGlossary("kind.virtual")
           : null;
 
   const activePopover =
@@ -295,16 +300,23 @@ export default function CardTile({
     if (binderPopoverMode !== "pinned" && deckPopoverMode !== "pinned") return;
 
     function closeOnOutsideClick(event: PointerEvent) {
-      if (!(event.target instanceof Node)) return;
+      // Use the event path, not `contains(event.target)`: a click inside the
+      // popover can make React swap the clicked button out (Edit -> form)
+      // before this document listener runs. The detached target is then
+      // "outside" everything, but the path recorded at dispatch still lists
+      // the popover it was clicked in.
+      const path = event.composedPath();
+      const isInPath = (node: Element | null | undefined) =>
+        node != null && path.includes(node);
       if (
-        !binderPopoverRef.current?.contains(event.target) &&
-        !binderPopoverPanel?.contains(event.target)
+        !isInPath(binderPopoverRef.current) &&
+        !isInPath(binderPopoverPanel)
       ) {
         setBinderPopoverMode(null);
       }
       if (
-        !deckPopoverRef.current?.contains(event.target) &&
-        !deckPopoverPanel?.contains(event.target)
+        !isInPath(deckPopoverRef.current) &&
+        !isInPath(deckPopoverPanel)
       ) {
         setDeckPopoverMode(null);
       }
@@ -340,7 +352,7 @@ export default function CardTile({
         type="button"
         className="browser-card__media"
         onClick={() => onSelect?.(card)}
-        aria-label={`${selectLabel ?? `View details for ${card.name}`}${
+        aria-label={`${selectLabel ?? t("tile.viewDetails", { name: card.name })}${
           entryKindLabel ? `, ${entryKindLabel}` : ""
         }`}
       >
@@ -348,7 +360,7 @@ export default function CardTile({
           <img className="browser-card__image" src={image} alt={imageAlt} loading="lazy" />
         ) : (
           <span className="browser-card__placeholder" role="img" aria-label={card.name}>
-            Card image unavailable
+            {t("tile.imageUnavailable")}
           </span>
         )}
       </button>
@@ -359,7 +371,7 @@ export default function CardTile({
       )}
 
       {showActions && (
-        <div className="browser-card__actions" aria-label={`${card.name} actions`}>
+        <div className="browser-card__actions" aria-label={t("actions.group", { name: card.name })}>
           {CARD_ACTIONS.map(({ action, label, Icon }) => {
             const isFavoriteAction = action === "favorite";
             const isBinderAction = action === "binder";
@@ -375,19 +387,19 @@ export default function CardTile({
                 (entry) => entry.scryfall_id === card.id,
               ).length ?? 0;
             const favoriteLabel = isFavorite
-              ? "Remove from Favorites"
-              : "Add to Favorites";
+              ? t("actions.removeFromFavorites")
+              : t("actions.addToFavorites");
             const binderLabel = [
               ownedBinderCount
-                ? `${ownedBinderCount} binder ${ownedBinderCount === 1 ? "copy" : "copies"}`
-                : "Add to Binder",
-              hasBinderHistory ? "history available" : null,
+                ? t("actions.binderCopies", { count: ownedBinderCount })
+                : t("actions.addToBinder"),
+              hasBinderHistory ? t("actions.historyAvailable") : null,
             ]
               .filter(Boolean)
               .join(", ");
             const deckLabel = deckEntryCount
-              ? `${deckEntryCount} ${deckEntryCount === 1 ? "deck entry" : "deck entries"}`
-              : "Add to Deck";
+              ? t("actions.deckEntries", { count: deckEntryCount })
+              : t("actions.addToDeck");
             const actionLabel = isFavoriteAction
               ? favoriteLabel
               : isBinderAction
@@ -464,12 +476,18 @@ export default function CardTile({
                   className={`browser-card__action${isFavoriteAction && isFavorite ? " browser-card__action--favorite-active" : ""}${isBinderAction && ownedBinderCount > 0 ? " browser-card__action--binder-active" : ""}${isBinderAction && hasBinderHistory ? " browser-card__action--binder-history" : ""}${isDeckAction && deckEntryCount > 0 ? " browser-card__action--deck-active" : ""}`}
                   aria-label={
                     isFavoriteAction
-                      ? `${favoriteLabel}: ${card.name}`
+                      ? t("actions.forCard", { label: favoriteLabel, name: card.name })
                       : isBinderAction
-                        ? `${canManageBinder ? binderLabel : "Sign in to manage Binder"}: ${card.name}`
+                        ? t("actions.forCard", {
+                            label: canManageBinder ? binderLabel : t("actions.signInBinder"),
+                            name: card.name,
+                          })
                         : isDeckAction
-                          ? `${canManageDeck ? deckLabel : "Sign in to manage decks"}: ${card.name}`
-                          : `${label} action for ${card.name}`
+                          ? t("actions.forCard", {
+                              label: canManageDeck ? deckLabel : t("actions.signInDecks"),
+                              name: card.name,
+                            })
+                          : t("actions.actionFor", { label: t(label), name: card.name })
                   }
                   aria-pressed={
                     isFavoriteAction
@@ -487,7 +505,11 @@ export default function CardTile({
                         ? deckPopoverMode !== null
                         : undefined
                   }
-                  title={`${actionLabel}${isFavoritePending && isFavoriteAction ? " — updating" : ""}`}
+                  title={
+                    isFavoritePending && isFavoriteAction
+                      ? t("actions.updating", { label: actionLabel })
+                      : actionLabel
+                  }
                   disabled={
                     (isFavoriteAction && isFavoritePending) ||
                     (isBinderAction && isBinderPending) ||
@@ -570,9 +592,9 @@ export default function CardTile({
             <button
               type="button"
               className="browser-card__action browser-card__action--flip"
-              aria-label={`Show ${showBack ? faces[0].name : faces[1].name}`}
+              aria-label={t("tile.show", { name: showBack ? faces[0].name : faces[1].name })}
               aria-pressed={showBack}
-              title="Flip card"
+              title={t("tile.flip")}
               onPointerEnter={(event) => {
                 // Hover-to-flip is disabled so desktop and touch both use click.
                 if (!ENABLE_CARD_ACTION_HOVER) return;

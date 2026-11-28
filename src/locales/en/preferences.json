@@ -1,0 +1,10 @@
+{
+  "title": "Preferences",
+  "language": "Language",
+  "theme": "Theme",
+  "account": "Account",
+  "signedInAs": "Signed in as {{name}}",
+  "logOut": "Log out",
+  "loggingOut": "Logging out…",
+  "logOutFailed": "Could not log out: {{message}}"
+}

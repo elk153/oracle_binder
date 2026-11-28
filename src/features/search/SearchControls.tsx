@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/search.ts";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import SearchSourceToggle from "./SearchSourceToggle.tsx";
@@ -18,6 +20,7 @@ export default function SearchControls({
   nameSuggestionsError,
 }: SearchControlsProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation("search");
   const [query, setQuery] = useState(currentQuery);
   const searchSource: SearchSource =
     searchParams.get("source") === "collection" ? "collection" : "scryfall";
@@ -59,12 +62,12 @@ export default function SearchControls({
 
   return (
     <section className="search-controls" aria-labelledby="search-controls-title">
-      <h1 id="search-controls-title" className="search-controls__title">Search</h1>
+      <h1 id="search-controls-title" className="search-controls__title">{t("title")}</h1>
       <div className="search-controls__toggles">
-        <div className="search-controls__source" role="group" aria-label="Search source">
+        <div className="search-controls__source" role="group" aria-label={t("sourceGroup")}>
           <SearchSourceToggle value={searchSource} onToggle={setSource} />
         </div>
-        <div className="search-controls__mode" role="group" aria-label="Search type">
+        <div className="search-controls__mode" role="group" aria-label={t("typeGroup")}>
           {(["simple", "advanced"] as const).map((mode) => (
             <button
               key={mode}
@@ -73,7 +76,7 @@ export default function SearchControls({
               aria-pressed={searchMode === mode}
               onClick={() => setMode(mode)}
             >
-              {mode === "simple" ? "Simple" : "Advanced"}
+              {mode === "simple" ? t("simple") : t("advanced")}
             </button>
           ))}
         </div>
@@ -81,17 +84,17 @@ export default function SearchControls({
       {searchMode === "simple" && (
         <form className="search-controls__form" role="search" onSubmit={submitSearch}>
           <NameAutocomplete
-            label="Card name"
+            label={t("cardName")}
             names={nameSuggestions}
             value={query}
             onChange={setQuery}
           />
-          <button type="submit" className="search-controls__submit">Search</button>
+          <button type="submit" className="search-controls__submit">{t("submit")}</button>
         </form>
       )}
       {searchMode === "simple" && nameSuggestionsError && (
         <p className="search-controls__notice" role="status">
-          Name suggestions are unavailable: {nameSuggestionsError.message}
+          {t("suggestionsUnavailable", { message: nameSuggestionsError.message })}
         </p>
       )}
       {searchMode === "advanced" && (

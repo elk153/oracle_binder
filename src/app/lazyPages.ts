@@ -18,6 +18,7 @@ export const lazyPages = {
   scan: () => import("../features/scan/ScanPage.tsx"),
   login: () => import("../features/auth/LoginPage.tsx"),
   authCallback: () => import("../features/auth/AuthCallbackPage.tsx"),
+  preferences: () => import("../features/preferences/PreferencesPage.tsx"),
 };
 
 type PageModule = { default: ComponentType };

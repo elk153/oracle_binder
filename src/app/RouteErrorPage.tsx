@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, Link, useRouteError } from "react-router";
+import { useTranslation } from "react-i18next";
 import useDismissSplash from "../hooks/useDismissSplash.ts";
 import "./RouteErrorPage.css";
 
@@ -35,19 +36,24 @@ export default function RouteErrorPage() {
   // pulsing logo on screen.
   useDismissSplash();
   const error = useRouteError();
+  const { t } = useTranslation();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   const newVersion = isChunkLoadError(error);
 
-  const title = notFound
-    ? "Page not found"
-    : newVersion
-      ? "A new version of Oracle Binder is available"
-      : "Something went wrong";
-  const text = notFound
-    ? "This address does not match a page in Oracle Binder."
-    : newVersion
-      ? "Reload the page to load the latest version."
-      : "Reload the page to try again.";
+  const title = t(
+    notFound
+      ? "routeError.notFoundTitle"
+      : newVersion
+        ? "routeError.newVersionTitle"
+        : "routeError.failedTitle",
+  );
+  const text = t(
+    notFound
+      ? "routeError.notFoundText"
+      : newVersion
+        ? "routeError.newVersionText"
+        : "routeError.failedText",
+  );
 
   return (
     <main className="page route-error" role="alert">
@@ -56,7 +62,7 @@ export default function RouteErrorPage() {
         <p className="route-error__text">{text}</p>
         {notFound ? (
           <Link className="page__action route-error__action" to="/v2/home">
-            Go to home
+            {t("routeError.goHome")}
           </Link>
         ) : (
           <button
@@ -64,7 +70,7 @@ export default function RouteErrorPage() {
             className="page__action route-error__action"
             onClick={() => window.location.reload()}
           >
-            Reload
+            {t("routeError.reload")}
           </button>
         )}
         {import.meta.env.DEV && (

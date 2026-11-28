@@ -1,6 +1,9 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/binder.ts";
 import { useEffect, useRef } from "react";
 import type { Tables } from "../../types/database.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
+import { languageNameOfCode } from "../cardLanguages.ts";
 import type { Deck } from "../decks/useDeckManagement.ts";
 import BinderCopyForm, { type CopyFormValues } from "./BinderCopyForm.tsx";
 import "./Binder.css";
@@ -25,6 +28,7 @@ export default function AddBinderCopyDialog({
   isSaving,
 }: AddBinderCopyDialogProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { t } = useTranslation("binder");
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -49,12 +53,14 @@ export default function AddBinderCopyDialog({
         aria-labelledby="binder-copy-dialog-title"
       >
         <header className="binder-dialog__header">
-          <h2 id="binder-copy-dialog-title" className="binder-dialog__title">Add {card.name} to collection</h2>
+          <h2 id="binder-copy-dialog-title" className="binder-dialog__title">
+            {t("copyForm.addTitle", { name: card.name })}
+          </h2>
           <button
             className="binder-dialog__close"
             ref={closeRef}
             type="button"
-            aria-label="Close add-copy dialog"
+            aria-label={t("copyForm.closeAdd")}
             onClick={onClose}
             disabled={isSaving}
           >
@@ -65,6 +71,9 @@ export default function AddBinderCopyDialog({
           cardName={card.name}
           binders={binders}
           decks={decks}
+          // D-074: a copy added from a non-English printing starts in its
+          // language; an English printing keeps the field empty, as before.
+          initialLanguage={card.lang && card.lang !== "en" ? languageNameOfCode(card.lang) : null}
           onSave={(values) => void onSave(values)}
           onCancel={onClose}
           isSaving={isSaving}

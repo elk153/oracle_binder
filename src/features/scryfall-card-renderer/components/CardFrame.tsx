@@ -1,35 +1,33 @@
+import { useTranslation } from "react-i18next";
+import "../../../locales/cards.ts";
 import OracleText from "./OracleText.tsx";
 import type { FaceRotation, NormalizedFace } from "../types.ts";
 
-// Partial: unknown keys return undefined, so the `??` fallbacks below apply.
-const COLOR_NAMES: Partial<Record<string, string>> = {
-  W: "White",
-  U: "Blue",
-  B: "Black",
-  R: "Red",
-  G: "Green",
-};
+// Color and rarity names come from the glossary (D-075); these are the
+// Scryfall values it names. Other values fall back as before.
+const KNOWN_COLORS = ["W", "U", "B", "R", "G"] as const;
+const KNOWN_RARITIES = ["common", "uncommon", "rare", "mythic", "special", "bonus"] as const;
 
-const RARITY_NAMES: Partial<Record<string, string>> = {
-  common: "Common",
-  uncommon: "Uncommon",
-  rare: "Rare",
-  mythic: "Mythic Rare",
-  special: "Special",
-  bonus: "Bonus",
-};
+function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
+  return (values as readonly string[]).includes(value);
+}
 
 type CardFaceMetadataProps = {
   face: NormalizedFace;
 };
 
 export function CardFaceMetadata({ face }: CardFaceMetadataProps) {
+  const { t } = useTranslation("cards");
+  const { t: tGlossary } = useTranslation("glossary");
+  const colorName = (color: string) =>
+    isOneOf(KNOWN_COLORS, color) ? tGlossary(`color.${color}`) : color;
   const rarityClass = face.rarity?.replaceAll("_", "-");
   // A known rarity uses its display name; an unknown one is title-cased
   // ("special_edition" -> "Special Edition"); no rarity renders no pill.
   const rarity = face.rarity
-    ? (RARITY_NAMES[face.rarity] ??
-      face.rarity.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()))
+    ? isOneOf(KNOWN_RARITIES, face.rarity)
+      ? tGlossary(`rarity.${face.rarity}`)
+      : face.rarity.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
     : null;
 
   return (
@@ -45,18 +43,21 @@ export function CardFaceMetadata({ face }: CardFaceMetadataProps) {
           {(face.power != null || face.toughness != null) && (
             <span
               className="card-detail__stat-pill"
-              aria-label={`Power and toughness ${face.power ?? "—"} / ${face.toughness ?? "—"}`}
+              aria-label={t("renderer.powerToughness", {
+                power: face.power ?? "—",
+                toughness: face.toughness ?? "—",
+              })}
             >
               {face.power ?? "—"}/{face.toughness ?? "—"}
             </span>
           )}
           {face.loyalty != null && (
-            <span className="card-detail__stat-pill" aria-label={`Loyalty ${face.loyalty}`}>
+            <span className="card-detail__stat-pill" aria-label={t("renderer.loyalty", { value: face.loyalty })}>
               {face.loyalty}
             </span>
           )}
           {face.defense != null && (
-            <span className="card-detail__stat-pill" aria-label={`Defense ${face.defense}`}>
+            <span className="card-detail__stat-pill" aria-label={t("renderer.defense", { value: face.defense })}>
               {face.defense}
             </span>
           )}
@@ -68,16 +69,16 @@ export function CardFaceMetadata({ face }: CardFaceMetadataProps) {
                   className={`card-detail__color-dot color__${color}`}
                   key={color}
                   role="img"
-                  aria-label={COLOR_NAMES[color] ?? color}
-                  title={COLOR_NAMES[color] ?? color}
+                  aria-label={colorName(color)}
+                  title={colorName(color)}
                 />
               ))
             : (
                 <span
                   className="card-detail__color-dot card-detail__color-dot--colorless"
                   role="img"
-                  aria-label="Colorless"
-                  title="Colorless"
+                  aria-label={tGlossary("color.C")}
+                  title={tGlossary("color.C")}
                 />
               )}
           {rarity && (

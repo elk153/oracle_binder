@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { UndoWindow } from "../undoWindow.ts";
 import { NotificationContext, type NotifyApi } from "./NotificationContext.ts";
 import NotificationStack from "./NotificationStack.tsx";
@@ -21,6 +22,7 @@ import {
  * decide, do the side effect, and then store the new list.
  */
 export default function NotificationProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [list, setList] = useState<AppNotification[]>([]);
   const listRef = useRef(list);
 
@@ -59,10 +61,10 @@ export default function NotificationProvider({ children }: { children: ReactNode
       const item = listRef.current.find((entry) => entry.id === id);
       if (item?.kind !== "undo") return;
       // Mark first, so the window's end (Undo rejects `wait`) keeps it.
-      store(markUndone(listRef.current, id));
+      store(markUndone(listRef.current, id, t("notifications.undone")));
       item.undoWindow?.undo();
     },
-    [store],
+    [store, t],
   );
 
   const dismiss = useCallback(

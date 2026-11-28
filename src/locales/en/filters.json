@@ -1,0 +1,24 @@
+{
+  "label": "Filter & sort",
+  "colors": "Colors",
+  "rarity": "Rarity",
+  "type": "Type (e.g. creature)",
+  "typeLabel": "Filter by card type",
+  "place": "Place",
+  "kind": "Kind",
+  "placeBinder": "$t(glossary:binder): {{name}}",
+  "placeDeck": "$t(glossary:deck): {{name}}",
+  "sortBy": "Sort by",
+  "sortDefault": "Sort: default",
+  "sortKey": {
+    "name": "Name",
+    "cmc": "Mana value",
+    "rarity": "Rarity",
+    "price": "Price",
+    "place": "Place"
+  },
+  "sortAscending": "Sort ascending",
+  "sortDescending": "Sort descending",
+  "count": "{{shown}} of {{total}} cards",
+  "clear": "Clear"
+}

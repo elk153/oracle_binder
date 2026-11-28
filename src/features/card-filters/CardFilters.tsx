@@ -9,13 +9,9 @@ import {
 } from "./filterParams.ts";
 import type { UseQueryStatesReturn, inferParserType } from "nuqs";
 import useScrollVisibility from "../../hooks/useScrollVisibility.ts";
-import {
-  COLOR_LABELS,
-  FILTER_CATEGORIES_BY_FEATURE,
-  KIND_LABELS,
-  RARITY_LABELS,
-  SORT_LABELS,
-} from "./filterCategories.ts";
+import { useTranslation } from "react-i18next";
+import { FILTER_CATEGORIES_BY_FEATURE } from "./filterCategories.ts";
+import "../../locales/filters.ts";
 import type { FilterFeature } from "./filterCategories.ts";
 import {
   binderPlaceFilterValue,
@@ -52,18 +48,20 @@ export default function CardFilters({
   cardPlaces,
 }: Props) {
   const visible = useScrollVisibility({ threshold: 10, topGuard: 48 });
+  const { t } = useTranslation("filters");
+  const { t: tGlossary } = useTranslation("glossary");
   const placeOptions = useMemo(() => {
     const options = new Map<string, string>();
     for (const place of cardPlaces?.values() ?? []) {
       for (const binder of place.binders) {
-        options.set(binderPlaceFilterValue(binder.id), `Binder: ${binder.name}`);
+        options.set(binderPlaceFilterValue(binder.id), t("placeBinder", { name: binder.name }));
       }
       for (const deck of place.decks) {
-        options.set(deckPlaceFilterValue(deck.id), `Deck: ${deck.name}`);
+        options.set(deckPlaceFilterValue(deck.id), t("placeDeck", { name: deck.name }));
       }
     }
     return [...options].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [cardPlaces]);
+  }, [cardPlaces, t]);
   const categories = [
     ...FILTER_CATEGORIES_BY_FEATURE[feature],
     ...(cardPlaces && placeOptions.length ? (["place"] as const) : []),
@@ -78,29 +76,29 @@ export default function CardFilters({
   return (
     <section
       className={`card-filters${layout === "floating" ? " card-filters--floating" : ""}${isVisible ? "" : " card-filters--hidden"}`}
-      aria-label="Filter & sort"
+      aria-label={t("label")}
     >
-      <h2 className="card-filters__heading">Filter &amp; sort</h2>
+      <h2 className="card-filters__heading">{t("label")}</h2>
       {categories.includes("colors") && (
-        <div className="card-filters__group" role="group" aria-label="Colors">
+        <div className="card-filters__group" role="group" aria-label={t("colors")}>
           {COLORS.map((color) => (
             <button
               className="card-filters__control"
               key={color}
               type="button"
-              aria-label={COLOR_LABELS[color]}
-              title={COLOR_LABELS[color]}
+              aria-label={tGlossary(`color.${color}`)}
+              title={tGlossary(`color.${color}`)}
               aria-pressed={filters.colors.includes(color)}
               onClick={() => setFilters({ colors: toggle(filters.colors, color) })}
             >
-              {COLOR_LABELS[color]}
+              {tGlossary(`color.${color}`)}
             </button>
           ))}
         </div>
       )}
 
       {categories.includes("rarity") && (
-        <div className="card-filters__group" role="group" aria-label="Rarity">
+        <div className="card-filters__group" role="group" aria-label={t("rarity")}>
           {RARITIES.map((rarity) => (
             <button
               className="card-filters__control"
@@ -109,7 +107,7 @@ export default function CardFilters({
               aria-pressed={filters.rarity.includes(rarity)}
               onClick={() => setFilters({ rarity: toggle(filters.rarity, rarity) })}
             >
-              {RARITY_LABELS[rarity]}
+              {tGlossary(`rarity.${rarity}`)}
             </button>
           ))}
         </div>
@@ -119,15 +117,15 @@ export default function CardFilters({
         <input
           className="card-filters__control"
           type="search"
-          placeholder="Type (e.g. creature)"
-          aria-label="Filter by card type"
+          placeholder={t("type")}
+          aria-label={t("typeLabel")}
           value={filters.type}
           onChange={(e) => setFilters({ type: e.target.value })}
         />
       )}
 
       {categories.includes("place") && (
-        <div className="card-filters__group" role="group" aria-label="Place">
+        <div className="card-filters__group" role="group" aria-label={t("place")}>
           {placeOptions.map(([value, label]) => (
             <button
               className="card-filters__control"
@@ -145,7 +143,7 @@ export default function CardFilters({
       )}
 
       {categories.includes("kind") && (
-        <div className="card-filters__group" role="group" aria-label="Kind">
+        <div className="card-filters__group" role="group" aria-label={t("kind")}>
           {CARD_KINDS.map((kind) => (
             <button
               className="card-filters__control"
@@ -156,7 +154,7 @@ export default function CardFilters({
                 setFilters({ kind: toggle(filters.kind, kind) })
               }
             >
-              {KIND_LABELS[kind]}
+              {tGlossary(`kind.${kind}`)}
             </button>
           ))}
         </div>
@@ -166,16 +164,16 @@ export default function CardFilters({
         <div className="card-filters__group">
           <select
             className="card-filters__control"
-            aria-label="Sort by"
+            aria-label={t("sortBy")}
             value={activeSort ?? ""}
             onChange={(e) =>
               setFilters({ sort: SORT_KEYS.find((key) => key === e.target.value) ?? null })
             }
           >
-            <option value="">Sort: default</option>
+            <option value="">{t("sortDefault")}</option>
             {sortKeys.map((key) => (
               <option key={key} value={key}>
-                {SORT_LABELS[key]}
+                {t(`sortKey.${key}`)}
               </option>
             ))}
           </select>
@@ -183,7 +181,7 @@ export default function CardFilters({
             className="card-filters__control"
             type="button"
             disabled={!activeSort}
-            aria-label={`Sort ${filters.dir === "asc" ? "descending" : "ascending"}`}
+            aria-label={filters.dir === "asc" ? t("sortDescending") : t("sortAscending")}
             onClick={() => setFilters({ dir: filters.dir === SORT_DIRS[0] ? "desc" : "asc" })}
           >
             {filters.dir === "asc" ? "↑" : "↓"}
@@ -192,9 +190,9 @@ export default function CardFilters({
       )}
 
       <p className="card-filters__count">
-        {shown} of {total} cards
+        {t("count", { shown, total })}
         <button className="card-filters__control" type="button" onClick={onReset}>
-          Clear
+          {t("clear")}
         </button>
       </p>
     </section>

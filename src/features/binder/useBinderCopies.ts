@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/binder.ts";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
@@ -91,7 +93,7 @@ export default function useBinderCopies() {
   const query = useQuery({
     queryKey,
     queryFn: () => {
-      if (!user) throw new Error("Sign in to load binder copies.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       return fetchBinderCopies(user.id);
     },
     enabled: Boolean(user),
@@ -127,7 +129,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async (copy) => {
-      if (!user) throw new Error("Sign in to add a binder copy.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       // The caller may choose the id, so the optimistic row and the saved
       // row are the same row.
       const id = copy.id ?? crypto.randomUUID();
@@ -163,7 +165,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ copy, deckId }) => {
-      if (!user) throw new Error("Sign in to add a binder copy.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       const id = copy.id ?? crypto.randomUUID();
       markLocalRealtimeChange("binder_cards", user.id, [id]);
       try {
@@ -186,7 +188,7 @@ export default function useBinderCopies() {
         });
         if (error) throw error;
         const [copyResult] = data ?? [];
-        if (!copyResult) throw new Error("The new binder copy was not returned.");
+        if (!copyResult) throw new Error(i18n.t("binder:errors.notReturned"));
         return copyResult;
       } catch (error) {
         clearLocalRealtimeChange("binder_cards", user.id, [id]);
@@ -222,7 +224,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ id, changes }) => {
-      if (!user) throw new Error("Sign in to update a binder copy.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       markLocalRealtimeChange("binder_cards", user.id, [id]);
       try {
         const { data, error } = await supabase
@@ -254,7 +256,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ id, status, changes = {} }) => {
-      if (!user) throw new Error("Sign in to remove or dispose a binder copy.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       markLocalRealtimeChange("binder_cards", user.id, [id]);
       try {
         const { error } = await supabase.rpc("remove_or_dispose_binder_copy", {
@@ -304,7 +306,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ ids, undoWindow }) => {
-      if (!user) throw new Error("Sign in to delete binder copies.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       if (ids.length === 0) return;
       await undoWindow?.wait;
       markLocalRealtimeChange("binder_cards", user.id, ids);
@@ -336,7 +338,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ ids, status, undoWindow }) => {
-      if (!user) throw new Error("Sign in to dispose binder copies.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       if (ids.length === 0) return [];
       await undoWindow?.wait;
       markLocalRealtimeChange("binder_cards", user.id, ids);
@@ -376,7 +378,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ ids, binderId }) => {
-      if (!user) throw new Error("Sign in to move binder copies.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       if (ids.length === 0) return [];
       markLocalRealtimeChange("binder_cards", user.id, ids);
       try {
@@ -408,7 +410,7 @@ export default function useBinderCopies() {
     ListSnapshot[]
   >({
     mutationFn: async ({ id, binderId, deckId, changes }) => {
-      if (!user) throw new Error("Sign in to move a binder copy.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       markLocalRealtimeChange("binder_cards", user.id, [id]);
       try {
         const { data, error } = await supabase.rpc(
@@ -422,7 +424,7 @@ export default function useBinderCopies() {
         );
         if (error) throw error;
         const [copyResult] = data ?? [];
-        if (!copyResult) throw new Error("The updated binder copy was not returned.");
+        if (!copyResult) throw new Error(i18n.t("binder:errors.notReturned"));
         return copyResult;
       } catch (error) {
         clearLocalRealtimeChange("binder_cards", user.id, [id]);

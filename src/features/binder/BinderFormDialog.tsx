@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/binder.ts";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   BINDER_COLORS,
@@ -38,6 +40,13 @@ export default function BinderFormDialog({
   const [color, setColor] = useState(initialColor);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const { t, i18n } = useTranslation("binder");
+  const { t: tCommon } = useTranslation();
+  // Palette names are translated; "Current" marks a color no longer in it.
+  const colorName = (name: string) => {
+    const key = `colors.${name}`;
+    return i18n.exists(key, { ns: "binder" }) ? t(key as "colors.Navy") : t("dialog.current");
+  };
   const titleId = useId();
   const colorGroupName = useId();
 
@@ -81,7 +90,7 @@ export default function BinderFormDialog({
       await onSave({ name: trimmedName, color });
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "The request failed.",
+        caught instanceof Error ? caught.message : tCommon("errors.requestFailed"),
       );
     }
   }
@@ -101,12 +110,12 @@ export default function BinderFormDialog({
       >
         <header className="binder-dialog__header">
           <h2 id={titleId} className="binder-dialog__title">
-            {mode === "create" ? "Create binder" : "Modify binder"}
+            {mode === "create" ? t("dialog.create") : t("dialog.modify")}
           </h2>
           <button
             type="button"
             className="binder-dialog__close"
-            aria-label="Close binder dialog"
+            aria-label={t("dialog.close")}
             onClick={onClose}
             disabled={isSaving}
           >
@@ -119,7 +128,7 @@ export default function BinderFormDialog({
           onSubmit={(event) => void submit(event)}
         >
           <label className="field field--soft">
-            Name
+            {t("dialog.name")}
             <input
               className="field__input field__input--soft"
               ref={nameRef}
@@ -131,7 +140,7 @@ export default function BinderFormDialog({
           </label>
 
           <fieldset className="binder-form__colors">
-            <legend className="binder-form__legend">Cover color</legend>
+            <legend className="binder-form__legend">{t("dialog.coverColor")}</legend>
             {options.map((option) => (
               <label key={option.value} className="binder-form__swatch">
                 <input
@@ -147,7 +156,7 @@ export default function BinderFormDialog({
                   style={{ backgroundColor: option.value }}
                   aria-hidden="true"
                 />
-                <span className="binder-form__swatch-name">{option.name}</span>
+                <span className="binder-form__swatch-name">{colorName(option.name)}</span>
               </label>
             ))}
           </fieldset>
@@ -165,13 +174,13 @@ export default function BinderFormDialog({
               disabled={!trimmedName || isSaving || isUnchanged}
             >
               {isSaving
-                ? "Saving…"
+                ? tCommon("actions.saving")
                 : mode === "create"
-                  ? "Create binder"
-                  : "Save changes"}
+                  ? t("dialog.create")
+                  : t("dialog.save")}
             </button>
             <button type="button" className="binder-button" onClick={onClose} disabled={isSaving}>
-              Cancel
+              {tCommon("actions.cancel")}
             </button>
           </div>
         </form>

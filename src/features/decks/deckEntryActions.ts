@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/decks.ts";
 import type { Binder } from "../binder/useBinders.ts";
 import type { NotifyApi } from "../notifications/NotificationContext.ts";
 import type { UndoWindow } from "../undoWindow.ts";
@@ -42,20 +44,21 @@ export function createDeckEntryActions({
   notify,
 }: Options): DeckEntryActions {
   const deckName = (entry: DeckCard) =>
-    decks.decks.find((deck) => deck.id === entry.deck_id)?.name ?? "the deck";
+    decks.decks.find((deck) => deck.id === entry.deck_id)?.name ?? i18n.t("decks:notices.theDeck");
 
   return {
     binders,
     remove(entry, cardName, binderId) {
       const owned = entry.kind === "binder" && entry.binder_card_id;
       const destination = binderId
-        ? (binders.find((binder) => binder.id === binderId)?.name ?? "the binder")
-        : "Loose";
+        ? (binders.find((binder) => binder.id === binderId)?.name ?? i18n.t("decks:notices.theBinder"))
+        : i18n.t("glossary:loose");
       void runUndoable(
         notify,
-        `Removed ${cardName} from ${deckName(entry)}` +
-          (owned ? `; the copy went to ${destination}.` : "."),
-        "Could not remove the card",
+        owned
+          ? i18n.t("decks:notices.oneRemovedCopy", { name: cardName, deck: deckName(entry), destination })
+          : i18n.t("decks:notices.oneRemoved", { name: cardName, deck: deckName(entry) }),
+        i18n.t("decks:notices.oneRemoveFailed"),
         (undoWindow) => decks.removeDeckEntries({ ids: [entry.id], binderId, undoWindow }),
       );
     },
@@ -64,8 +67,12 @@ export function createDeckEntryActions({
       const copyId = entry.binder_card_id;
       void runUndoable(
         notify,
-        `Disposed ${cardName} as ${disposalLabel(status).toLowerCase()}; it stays in ${deckName(entry)} as virtual.`,
-        "Could not dispose the copy",
+        i18n.t("decks:notices.oneDisposed", {
+          name: cardName,
+          status: disposalLabel(status),
+          deck: deckName(entry),
+        }),
+        i18n.t("decks:notices.oneDisposeFailed"),
         (undoWindow) => disposeCopies({ ids: [copyId], status, undoWindow }),
       );
     },
@@ -73,9 +80,10 @@ export function createDeckEntryActions({
       const owned = entry.kind === "binder" && entry.binder_card_id;
       void runUndoable(
         notify,
-        `Deleted ${cardName} from ${deckName(entry)}` +
-          (owned ? ", including the owned copy." : "."),
-        "Could not delete the card",
+        owned
+          ? i18n.t("decks:notices.oneDeletedOwned", { name: cardName, deck: deckName(entry) })
+          : i18n.t("decks:notices.oneDeleted", { name: cardName, deck: deckName(entry) }),
+        i18n.t("decks:notices.oneDeleteFailed"),
         (undoWindow) => decks.deleteDeckEntries({ ids: [entry.id], undoWindow }),
       );
     },

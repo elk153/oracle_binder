@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/scan.ts";
+import "../../locales/auth.ts";
 import { Link, useLocation, useNavigate } from "react-router";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
@@ -17,13 +20,15 @@ const SCAN_MODES: readonly ScanMode[] = import.meta.env.DEV
   ? ALL_SCAN_MODES
   : ALL_SCAN_MODES.filter((mode) => mode !== "test");
 
-const MODE_TITLES: Record<ScanMode, string> = {
-  identify: "Identify a card",
-  add: "Add cards",
-  test: "Test the scanner",
-};
+// Titles are translations (scan namespace, D-075), except the
+// development-only Test mode, which stays English.
+const MODE_TITLE_KEYS = {
+  identify: "page.identifyTitle",
+  add: "page.addTitle",
+} as const;
 
 export default function ScanPage() {
+  const { t } = useTranslation("scan");
   // No default: a missing or unknown ?mode= means "no mode chosen yet".
   // history: "push" adds a browser history entry when a mode is picked.
   const [mode, setMode] = useQueryState(
@@ -49,13 +54,15 @@ export default function ScanPage() {
   return (
     <section className="page scan-page">
       <div className="page__heading scan-page__heading">
-        <h1 className="page__title">{MODE_TITLES[mode]}</h1>
+        <h1 className="page__title">
+          {mode === "test" ? "Test the scanner" : t(MODE_TITLE_KEYS[mode])}
+        </h1>
         <button
           type="button"
           className="page__action scan-page__change"
           onClick={() => setMode(null)}
         >
-          Change mode
+          {t("page.changeMode")}
         </button>
       </div>
       {mode === "add" ? (
@@ -74,21 +81,22 @@ type ModeChoiceProps = {
 };
 
 function ModeChoice({ onChoose }: ModeChoiceProps) {
+  const { t } = useTranslation("scan");
   return (
     <section className="page scan-page">
       <div className="page__heading scan-page__heading">
-        <h1 className="page__title">Scan a card</h1>
+        <h1 className="page__title">{t("page.title")}</h1>
       </div>
-      <p className="scan-page__intro">What do you want to do?</p>
+      <p className="scan-page__intro">{t("page.intro")}</p>
       <div className="scan-page__modes">
         <button
           type="button"
           className="scan-page__mode"
           onClick={() => onChoose("identify")}
         >
-          <span className="scan-page__mode-title">Identify</span>
+          <span className="scan-page__mode-title">{t("page.identify")}</span>
           <span className="scan-page__mode-text">
-            Find a card and open its details.
+            {t("page.identifyText")}
           </span>
         </button>
         <button
@@ -96,9 +104,9 @@ function ModeChoice({ onChoose }: ModeChoiceProps) {
           className="scan-page__mode"
           onClick={() => onChoose("add")}
         >
-          <span className="scan-page__mode-title">Add</span>
+          <span className="scan-page__mode-title">{t("page.add")}</span>
           <span className="scan-page__mode-text">
-            Add cards one after another to a binder or a deck. Requires sign-in.
+            {t("page.addText")}
           </span>
         </button>
         {import.meta.env.DEV && (
@@ -123,13 +131,15 @@ function ModeChoice({ onChoose }: ModeChoiceProps) {
 // The route itself stays public (Identify works signed out), so the check
 // happens here instead of in RequireAuth.
 function AddModeGate() {
+  const { t } = useTranslation("scan");
+  const { t: tAuth } = useTranslation("auth");
   const { isLoading, user } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
     return (
       <p className="page__message" aria-live="polite" aria-busy="true">
-        Checking your session…
+        {tAuth("checkingSession")}
       </p>
     );
   }
@@ -138,12 +148,12 @@ function AddModeGate() {
     const nextPath = `${location.pathname}${location.search}`;
     return (
       <div className="scan-page__signin">
-        <p className="page__message">Sign in to add cards to your binders and decks.</p>
+        <p className="page__message">{t("page.signInToAdd")}</p>
         <Link
           className="page__action scan-page__signin-link"
           to={`/v2/login?next=${encodeURIComponent(nextPath)}`}
         >
-          Sign in
+          {t("page.signIn")}
         </Link>
       </div>
     );

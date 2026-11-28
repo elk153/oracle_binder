@@ -13,7 +13,12 @@ npm ci
 npx supabase --version
 ```
 
-The version should be `2.122.0`. Authenticate the CLI, then link this checkout
+The version should be `3.4.0`, the exact version pinned in `package.json`.
+Since CLI 3.x, database commands target the **local** database unless you
+pass `--remote`, which selects the project linked by `supabase link`. The 2.x
+`--linked` and `--local` flags are no longer used.
+
+Authenticate the CLI, then link this checkout
 to the Supabase project. Use the project reference from the Supabase dashboard;
 it is not a secret.
 
@@ -42,12 +47,12 @@ the production project.
 
 ```sh
 npx supabase start
-npx supabase db reset --local
-npx supabase test db --local
+npx supabase db reset
+npx supabase test db
 npx supabase stop
 ```
 
-`db reset --local` recreates the local database and applies all migrations.
+`db reset` (without `--remote`) recreates the local database and applies all migrations.
 Use it only when discarding local database state is acceptable. The application
 does not require Docker for the remote migration workflow.
 
@@ -57,17 +62,18 @@ First inspect the pending changes with a dry run. Apply only after confirming
 that the listed migrations are expected:
 
 ```sh
-npx supabase db push --linked --dry-run --skip-vault
-npx supabase db push --linked --skip-vault
+npx supabase db push --remote --dry-run --skip-vault
+npx supabase db push --remote --skip-vault
 ```
 
 Check the migration history afterward:
 
 ```sh
-npx supabase migration list --linked
+npx supabase migration list --remote
 ```
 
-These commands operate on the project linked by `supabase link`. Never skip the
+These commands operate on the project linked by `supabase link` (`--remote`).
+Without `--remote` they target the local database instead. Never skip the
 dry run for a remote push. Schema changes should be committed as migrations;
 use the dashboard to inspect data, not to make untracked production schema
 changes.
@@ -78,10 +84,10 @@ After applying a schema migration, regenerate the types from the linked
 project's `public` schema and run the TypeScript check:
 
 ```sh
-npx supabase gen types typescript --linked --schema public > src/types/database.ts
+npx supabase gen types typescript --remote --schema public > src/types/database.ts
 npm run typecheck
 ```
 
-For local development, replace `--linked` with `--local` after applying the
+For local development, leave out `--remote` after applying the
 migrations locally. Commit the generated file with the migration that changed
 the schema.

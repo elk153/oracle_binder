@@ -1,7 +1,11 @@
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
+import useCopyValueLabel from "../binder/useCopyValueLabel.ts";
+import "../../locales/decks.ts";
 import { useMemo, useState } from "react";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
-import { DISPOSAL_STATUSES, errorText } from "../selection/selectionActions.ts";
+import { DISPOSAL_STATUSES, disposalLabel, errorText } from "../selection/selectionActions.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
 import type {
   Deck,
@@ -26,10 +30,17 @@ type DeckCardDraft = {
   binder_card_id: string | null;
 };
 
+/** "Binder copy", "Proxy" or "Virtual" in the current language (D-075). */
+function kindLabel(kind: string): string {
+  if (kind === "binder") return i18n.t("decks:popover.binderCopy");
+  if (kind === "proxy" || kind === "virtual") return i18n.t(`glossary:kind.${kind}`);
+  return kind;
+}
+
 function entryLabel(entry: DeckCard, decks: Deck[]): string {
   const deckName =
-    decks.find((deck) => deck.id === entry.deck_id)?.name ?? "Unknown deck";
-  return `${deckName} · ${entry.kind}`;
+    decks.find((deck) => deck.id === entry.deck_id)?.name ?? i18n.t("decks:popover.unknownDeck");
+  return `${deckName} · ${kindLabel(entry.kind)}`;
 }
 
 function copyLocationLabel(
@@ -42,10 +53,10 @@ function copyLocationLabel(
   if (deckEntry) {
     const deckName =
       actions.decks.find((deck) => deck.id === deckEntry.deck_id)?.name ??
-      "Unknown deck";
-    return `In ${deckName}`;
+      i18n.t("decks:popover.unknownDeck");
+    return i18n.t("decks:popover.inDeck", { name: deckName });
   }
-  return copy.binder_id ? "Binder copy" : "Loose copy";
+  return copy.binder_id ? i18n.t("decks:popover.binderCopy") : i18n.t("decks:popover.looseCopy");
 }
 
 export default function DeckCardPopover({
@@ -55,6 +66,10 @@ export default function DeckCardPopover({
   entryActions,
   onClose,
 }: DeckCardPopoverProps) {
+  const { t } = useTranslation("decks");
+  const { t: tCommon } = useTranslation();
+  const { t: tGlossary } = useTranslation("glossary");
+  const valueLabel = useCopyValueLabel();
   const [deckId, setDeckId] = useState("");
   const [kind, setKind] = useState<DeckCard["kind"]>("virtual");
   const [binderCardId, setBinderCardId] = useState("");
@@ -120,7 +135,12 @@ export default function DeckCardPopover({
       notify.info(success);
       return success;
     } catch (caught) {
-      notify.error(`Could not update decks for ${card.name}: ${errorText(caught)}`);
+      notify.error(
+        tCommon("errors.withMessage", {
+          failure: t("notices.popoverFailed", { name: card.name }),
+          message: errorText(caught),
+        }),
+      );
       return null;
     } finally {
       setIsSaving(false);
@@ -135,18 +155,18 @@ export default function DeckCardPopover({
         const deck = await actions.createDeck(name);
         setDeckId(deck.id);
       },
-      "Deck created.",
+      t("notices.deckCreated"),
     );
     if (result) setNewDeckName("");
   }
 
   async function addCard() {
     if (!deckId) {
-      setError("Choose a deck first.");
+      setError(t("notices.chooseDeck"));
       return;
     }
     if (kind === "binder" && !binderCardId) {
-      setError("Choose an owned Binder copy.");
+      setError(t("notices.chooseCopy"));
       return;
     }
     await runAction(
@@ -159,14 +179,14 @@ export default function DeckCardPopover({
           binder_card_id: kind === "binder" ? binderCardId : null,
           scryfall_id: card.id,
         }),
-      `Added ${card.name} to the deck.`,
+      t("notices.added", { name: card.name }),
     );
   }
 
   async function saveEntry(entry: DeckCard) {
     const draft = getDraft(entry);
     if (draft.kind === "binder" && !draft.binder_card_id) {
-      setError("Choose an owned Binder copy.");
+      setError(t("notices.chooseCopy"));
       return;
     }
     const changes: DeckCardChanges = {
@@ -177,7 +197,7 @@ export default function DeckCardPopover({
     };
     const result = await runAction(
       () => actions.updateDeckCard({ id: entry.id, changes }),
-      "Deck card updated.",
+      t("notices.entryUpdated"),
     );
     if (result) {
       setDrafts((current) => {
@@ -191,30 +211,30 @@ export default function DeckCardPopover({
   return (
     <section
       className="binder-copy-popover deck-card-popover"
-      aria-label={`${card.name} deck entries`}
+      aria-label={t("popover.label", { name: card.name })}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <header className="binder-copy-popover__header">
         <strong className="binder-copy-popover__title">{card.name}</strong>
-        <span className="binder-copy-popover__meta">{entries.length} in decks</span>
-        <button type="button" className="binder-copy-popover__close" aria-label="Close deck entries" onClick={onClose}>
+        <span className="binder-copy-popover__meta">{t("popover.inDecks", { count: entries.length })}</span>
+        <button type="button" className="binder-copy-popover__close" aria-label={t("popover.close")} onClick={onClose}>
           ×
         </button>
       </header>
 
       {actions.isLoading ? (
         <p className="binder-copy-popover__empty" role="status">
-          Loading decks…
+          {t("popover.loading")}
         </p>
       ) : actions.error ? (
         <p className="deck-card-popover__error" role="alert">
-          Could not load decks: {actions.error.message}
+          {t("popover.failed", { message: actions.error.message })}
         </p>
       ) : (
         <>
           {actions.decks.length === 0 && (
             <p className="binder-copy-popover__empty">
-              Create a deck to add this card.
+              {t("popover.createFirst")}
             </p>
           )}
 
@@ -226,7 +246,7 @@ export default function DeckCardPopover({
             }}
           >
             <label className="field field--soft">
-              New deck
+              {t("popover.newDeck")}
               <input
                 className="field__input field__input--soft"
                 value={newDeckName}
@@ -235,7 +255,7 @@ export default function DeckCardPopover({
               />
             </label>
             <button className="binder-button" type="submit" disabled={!newDeckName.trim() || isBusy}>
-              Create deck
+              {t("popover.createDeck")}
             </button>
           </form>
 
@@ -249,13 +269,13 @@ export default function DeckCardPopover({
                 }}
               >
                 <label className="field field--soft">
-                  Deck
+                  {t("popover.deck")}
                   <select
                     className="field__input field__input--soft"
                     value={deckId}
                     onChange={(event) => setDeckId(event.currentTarget.value)}
                   >
-                    <option value="">Choose a deck</option>
+                    <option value="">{t("popover.chooseDeck")}</option>
                     {actions.decks.map((deck) => (
                       <option key={deck.id} value={deck.id}>
                         {deck.name}
@@ -264,7 +284,7 @@ export default function DeckCardPopover({
                   </select>
                 </label>
                 <label className="field field--soft">
-                  Card kind
+                  {t("popover.kind")}
                   <select
                     className="field__input field__input--soft"
                     value={kind}
@@ -274,14 +294,14 @@ export default function DeckCardPopover({
                       if (nextKind !== "binder") setBinderCardId("");
                     }}
                   >
-                    <option value="binder">Binder copy</option>
-                    <option value="proxy">Proxy</option>
-                    <option value="virtual">Virtual</option>
+                    <option value="binder">{t("popover.binderCopy")}</option>
+                    <option value="proxy">{tGlossary("kind.proxy")}</option>
+                    <option value="virtual">{tGlossary("kind.virtual")}</option>
                   </select>
                 </label>
                 {kind === "binder" && (
                   <label className="field field--soft">
-                    Owned copy
+                    {t("popover.ownedCopy")}
                     <select
                       className="field__input field__input--soft"
                       value={binderCardId}
@@ -289,17 +309,17 @@ export default function DeckCardPopover({
                         setBinderCardId(event.currentTarget.value)
                       }
                     >
-                      <option value="">Choose a copy</option>
+                      <option value="">{t("popover.chooseCopy")}</option>
                       {availableCopies.map((copy) => (
                         <option key={copy.id} value={copy.id}>
                           {copyLocationLabel(copy, actions)} ·{" "}
-                          {copy.condition ?? "condition unknown"} ·{" "}
-                          {copy.finish ?? "finish unknown"}
+                          {copy.condition ? valueLabel(copy.condition) : t("popover.conditionUnknown")} ·{" "}
+                          {copy.finish ? valueLabel(copy.finish) : t("popover.finishUnknown")}
                         </option>
                       ))}
                     </select>
                     {availableCopies.length === 0 && (
-                      <span>No unassigned owned copies for this printing.</span>
+                      <span>{t("popover.noCopies")}</span>
                     )}
                   </label>
                 )}
@@ -312,7 +332,7 @@ export default function DeckCardPopover({
                     (kind === "binder" && !binderCardId)
                   }
                 >
-                  Add to deck
+                  {t("popover.addToDeck")}
                 </button>
               </form>
             </>
@@ -339,7 +359,7 @@ export default function DeckCardPopover({
                     </div>
                     <div className="binder-fields">
                       <label className="field field--soft">
-                        Deck
+                        {t("popover.deck")}
                         <select
                           className="field__input field__input--soft"
                           value={draft.deck_id}
@@ -357,7 +377,7 @@ export default function DeckCardPopover({
                         </select>
                       </label>
                       <label className="field field--soft">
-                        Card kind
+                        {t("popover.kind")}
                         <select
                           className="field__input field__input--soft"
                           value={draft.kind}
@@ -372,14 +392,14 @@ export default function DeckCardPopover({
                             });
                           }}
                         >
-                          <option value="binder">Binder copy</option>
-                          <option value="proxy">Proxy</option>
-                          <option value="virtual">Virtual</option>
+                          <option value="binder">{t("popover.binderCopy")}</option>
+                          <option value="proxy">{tGlossary("kind.proxy")}</option>
+                          <option value="virtual">{tGlossary("kind.virtual")}</option>
                         </select>
                       </label>
                       {draft.kind === "binder" && (
                         <label className="field field--soft">
-                          Owned copy
+                          {t("popover.ownedCopy")}
                           <select
                             className="field__input field__input--soft"
                             value={draft.binder_card_id ?? ""}
@@ -390,12 +410,12 @@ export default function DeckCardPopover({
                               })
                             }
                           >
-                            <option value="">Choose a copy</option>
+                            <option value="">{t("popover.chooseCopy")}</option>
                             {entryCopies.map((copy) => (
                               <option key={copy.id} value={copy.id}>
                                 {copyLocationLabel(copy, actions)} ·{" "}
-                                {copy.condition ?? "condition unknown"} ·{" "}
-                                {copy.finish ?? "finish unknown"}
+                                {copy.condition ? valueLabel(copy.condition) : t("popover.conditionUnknown")} ·{" "}
+                                {copy.finish ? valueLabel(copy.finish) : t("popover.finishUnknown")}
                               </option>
                             ))}
                           </select>
@@ -408,7 +428,7 @@ export default function DeckCardPopover({
                           disabled={!dirty || isBusy}
                           onClick={() => void saveEntry(entry)}
                         >
-                          Save changes
+                          {t("popover.save")}
                         </button>
                       </div>
                       {entryActions && (
@@ -463,19 +483,22 @@ function EntryTakeOutActions({
   onDestinationChange,
   disabled,
 }: EntryTakeOutActionsProps) {
+  const { t } = useTranslation("decks");
+  const { t: tCommon } = useTranslation();
+  const { t: tGlossary } = useTranslation("glossary");
   const owned = entry.kind === "binder" && Boolean(entry.binder_card_id);
   return (
     <>
       {owned && (
         <label className="field field--soft">
-          Copy goes to
+          {t("popover.copyGoesTo")}
           <select
             className="field__input field__input--soft"
             value={destination}
             onChange={(event) => onDestinationChange(event.currentTarget.value)}
           >
-            <option value="">Choose destination</option>
-            <option value="loose">Loose</option>
+            <option value="">{t("page.chooseDestination")}</option>
+            <option value="loose">{tGlossary("loose")}</option>
             {entryActions.binders.map((binder) => (
               <option key={binder.id} value={binder.id}>
                 {binder.name}
@@ -497,7 +520,7 @@ function EntryTakeOutActions({
             )
           }
         >
-          Remove from deck
+          {t("page.removeFromDeck")}
         </button>
         {owned &&
           DISPOSAL_STATUSES.map((option) => (
@@ -508,7 +531,7 @@ function EntryTakeOutActions({
               disabled={disabled}
               onClick={() => entryActions.dispose(entry, cardName, option.value)}
             >
-              {option.label}
+              {disposalLabel(option.value)}
             </button>
           ))}
         <button
@@ -517,7 +540,7 @@ function EntryTakeOutActions({
           disabled={disabled}
           onClick={() => entryActions.delete(entry, cardName)}
         >
-          Delete
+          {tCommon("actions.delete")}
         </button>
       </div>
     </>

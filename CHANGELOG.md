@@ -7,6 +7,47 @@ Release versions follow the CalVer policy in [AGENTS.md](./AGENTS.md).
 
 ## [Unreleased]
 
+## [2026.11.9] - 2026-11-28
+
+### Added
+
+- The app in English, French, Dutch and German. The first visit follows your
+  browser's language; you can change it on the new Preferences page. Game
+  words chosen once per language keep the same meaning everywhere; Binder,
+  Deck, Proxy and Mulligan stay in English. Prices and dates follow the
+  chosen language. Rulings stay in English (they are only published in
+  English), with a note saying so.
+- A Preferences page, opened from the new last item of the navigation bar.
+  It holds the language, the theme and Log out, or the GitHub and Discord
+  sign-in when you are not signed in.
+- Your language and theme are remembered on the device and, when you are
+  signed in, on your account, so another device gets the same choices.
+- Cards in other languages: advanced search has a Language filter, card
+  details show the card as printed (French name and text, for example) with
+  a "Show English text" switch, and the printings list has one button per
+  language the card exists in.
+- A copy added to the Binder from a non-English printing keeps that printing
+  and starts with its language. The scanner looks up the printing in the
+  language read on the card, and its Language list now offers every
+  language Scryfall knows.
+
+### Changed
+
+- The theme switch and Log out moved from the navigation bar to the
+  Preferences page; the bar always shows the same seven items.
+- The theme you chose is kept after a reload instead of going back to dark.
+
+### Fixed
+
+- Edit in a card's Binder or deck popover opens the form instead of closing
+  the popover.
+
+### Database
+
+- Migration `20261128142627_user_preferences` (saved language and theme per
+  account) is required before this release is deployed. It is already
+  applied to the linked project.
+
 ## [2026.11.8] - 2026-11-23
 
 ### Added

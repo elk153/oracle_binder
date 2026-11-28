@@ -28,8 +28,11 @@
   gap: 0.2rem;
 }
 
+/* Seven items of the same size (D-075: the theme toggle and Log out moved
+   to the preferences page). Each may shrink to 1.9rem on a narrow phone;
+   at 2.5rem the row fits a 320px screen. */
 .nav-bar--mobile .nav-item {
-  flex: 0 1 2.25rem;
+  flex: 0 1 2.5rem;
   min-width: 1.9rem;
   padding: 0.35rem;
 }
@@ -45,10 +48,6 @@
   flex: 1 1 auto;
   justify-content: space-around;
   gap: 0.05rem;
-}
-
-.nav-bar--mobile .nav-theme-toggle {
-  flex: 0 0 auto;
 }
 
 .nav-bar--mobile .nav-bar__row {

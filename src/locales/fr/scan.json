@@ -1,0 +1,83 @@
+{
+  "page": {
+    "title": "Scanner une carte",
+    "identifyTitle": "Identifier une carte",
+    "addTitle": "Ajouter des cartes",
+    "changeMode": "Changer de mode",
+    "intro": "Que voulez-vous faire ?",
+    "identify": "Identifier",
+    "identifyText": "Trouver une carte et ouvrir ses détails.",
+    "add": "Ajouter",
+    "addText": "Ajouter des cartes l’une après l’autre à un $t(glossary:binder) ou un $t(glossary:deck). Connexion requise.",
+    "signInToAdd": "Connectez-vous pour ajouter des cartes à vos $t(glossary:binders) et $t(glossary:decks).",
+    "signIn": "Connexion"
+  },
+  "camera": {
+    "insecure": "La caméra ne fonctionne qu’avec une connexion sécurisée (https://).",
+    "unsupported": "Ce navigateur ne peut pas utiliser la caméra.",
+    "denied": "L’accès à la caméra est bloqué. Autorisez la caméra pour ce site dans les réglages du navigateur, puis réessayez.",
+    "not-found": "Aucune caméra trouvée sur cet appareil.",
+    "in-use": "La caméra n’a pas pu démarrer. Fermez les autres apps qui l’utilisent, puis réessayez.",
+    "unknown": "La caméra n’a pas pu démarrer.",
+    "tryAgain": "Réessayer",
+    "view": "Vue de la caméra",
+    "starting": "Démarrage de la caméra…",
+    "found": "Carte trouvée : {{name}}.",
+    "readName": "Lire plutôt le nom",
+    "readCollector": "Lire plutôt l’extension et le numéro"
+  },
+  "guide": {
+    "aiming": "Approchez la carte : remplissez le cadre avec l’extension et le numéro (en bas à gauche de la carte).",
+    "aiming-title": "Placez le nom de la carte (en haut à gauche) dans le cadre.",
+    "reading-collector": "Lecture de l’extension et du numéro. Ne bougez plus.",
+    "reading-title": "Lecture du nom de la carte. Ne bougez plus.",
+    "found": "Carte trouvée."
+  },
+  "add": {
+    "adding": "Ajout de {{count}} × {{name}}…",
+    "failed": "Impossible d’ajouter {{name}} : {{message}}",
+    "addedSome": "{{added}} sur {{requested}} × {{name}} ajoutées.",
+    "added": "{{count}} × {{name}} ajoutée(s).",
+    "othersFailed": "Impossible d’ajouter les {{count}} autres × {{name}} : {{message}}",
+    "undoFailed": "L’annulation a échoué : {{message}}",
+    "removed": "{{count}} × {{name}} retirée(s).",
+    "loading": "Chargement de vos $t(glossary:binders) et $t(glossary:decks)…",
+    "loadFailed": "Impossible de charger vos $t(glossary:binders) et $t(glossary:decks) : {{message}}",
+    "summary": "Ajout dans <target>{{target}}</target> · {{type}}",
+    "owned": "Possédées",
+    "proxy": "$t(glossary:proxy)",
+    "changeSession": "Modifier la session d’ajout",
+    "change": "Modifier"
+  },
+  "setup": {
+    "addTo": "Ajouter à",
+    "cardsAre": "Les cartes sont",
+    "ownedCopies": "Des exemplaires possédés",
+    "proxies": "Des $t(glossary:proxies)",
+    "decksOnly": "($t(glossary:decks) uniquement)",
+    "details": "Détails communs à chaque carte (facultatif)",
+    "start": "Commencer le scan"
+  },
+  "confirm": {
+    "label": "Ajouter {{name}}",
+    "changePrinting": "Changer d’impression",
+    "printing": "Impression",
+    "loadingPrintings": "Chargement des impressions…",
+    "printingsFailed": "Impossible de charger les impressions : {{message}}",
+    "unknownSet": "Extension inconnue",
+    "finish": "Finition",
+    "language": "Langue",
+    "readOnCard": " (lue sur la carte)",
+    "notSet": "Non précisée",
+    "quantity": "Quantité",
+    "oneLess": "Un de moins",
+    "oneMore": "Un de plus",
+    "add": "Ajouter {{count}}",
+    "skip": "Passer"
+  },
+  "errors": {
+    "textUnread": "Le texte n’a pas pu être lu.",
+    "unexpectedCard": "Scryfall a renvoyé une carte inattendue.",
+    "proxiesDecksOnly": "Les $t(glossary:proxies) ne peuvent être ajoutés qu’à un $t(glossary:deck)."
+  }
+}

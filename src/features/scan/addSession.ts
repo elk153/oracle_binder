@@ -35,14 +35,6 @@ export type AddSession = {
   defaults: AddCopyDefaults;
 };
 
-export function describeTarget(target: AddTarget): string {
-  return target.kind === "loose" ? "Loose" : target.name;
-}
-
-export function describeType(type: AddType): string {
-  return type === "owned" ? "Owned" : "Proxy";
-}
-
 // The finish names of the copy form, and Scryfall's names for them.
 export type Finish = (typeof FINISHES)[number];
 const SCRYFALL_FINISHES: Record<string, Finish> = {

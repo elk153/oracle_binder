@@ -49,14 +49,16 @@ export function removeNotification(
 }
 
 /**
- * After Undo: the same notification now reads "Undone." and counts as a
- * 5-second info notice (D-080 point 6). It keeps its place in the stack.
+ * After Undo: the same notification now reads "Undone." (translated by the
+ * caller, D-075) and counts as a 5-second info notice (D-080 point 6). It
+ * keeps its place in the stack.
  */
 export function markUndone(
   list: readonly AppNotification[],
   id: string,
+  text = "Undone.",
 ): AppNotification[] {
   return list.map((item) =>
-    item.id === id ? { id: item.id, kind: "info", text: "Undone." } : item,
+    item.id === id ? { id: item.id, kind: "info", text } : item,
   );
 }
