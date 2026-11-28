@@ -205,3 +205,20 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Alternatives considered: Computing history in the browser from snapshots saved on each visit (gaps on days without a visit). No history (drops the chart).
 - Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
 - Source: "[Issues] Decision plan review"
+
+## D-081: Hand of the day on small screens: carousel or spotlight, chosen in the preferences
+
+- Status: Implemented (2026-11-28, branch `bug/hand-of-the-day-mobile`)
+- Release: pending (on dev)
+- Date: 2026-11-28
+- Decision: At **860 px and below**, the mobile/desktop breakpoint where the navbar moves to the bottom (previously 540 px), the hand of the day (D-073) is no longer a sideways-scrolling fan that showed only the first two cards. It uses one of two layouts, which the user picks on the preferences page ("Hand of the day on small screens"):
+  - **Carousel (default):** the cards scroll sideways and snap to the middle; the middle card is on top, its neighbours peek out smaller and tilted, the edges fade, and dots plus "4 / 7 · name" show the position. Tapping a neighbour brings it to the middle; tapping the middle card opens the details overlay.
+  - **Spotlight:** one large card with its action icons, previous/next buttons and swipe; below it, the whole hand as a small fan that works as an index (tap, or slide a finger along it).
+  - Above 860 px (desktop navbar) the desktop fan (D-073) is unchanged.
+  - The choice is remembered like the theme and language (D-075): on the device (`oracle-binder.hand-layout`) and, when signed in, in the new column `user_preferences.hand_layout` (`carousel` | `spotlight`, default `carousel`).
+- Why: On a phone the fan showed two cards, did not show that more cards were off-screen, and the only way to bring a card on top was the details overlay. Mobile carousel guidance (NN/g, Baymard, Smashing Magazine) says cut-off neighbours are the strongest "more this way" cue, with dots as a supporting cue that works up to about 7–8 items; card games on phones enlarge one card from a compact hand.
+- Alternatives considered: Three mock-ups were tried in the dev server on the branch: **A · compact fan** (all seven cards fit, tap to raise and enlarge one; dropped), **B · carousel** and **C · spotlight** (both kept, B as default).
+- Consequences:
+  - Supabase migration `20261128192010_hand_layout` (rollback in `supabase/rollback/`) adds the column, its check and a column-level `update (hand_layout)` grant. It is additive (not `### Breaking`), but it **must be applied before the app is deployed**: `PreferencesSync` selects and upserts `hand_layout`, so without the column the account sync of theme and language stops too (the device copies keep working).
+  - New public-contract item: the `oracle-binder.hand-layout` localStorage key.
+  - New translations in `preferences` and `cards` (four languages).

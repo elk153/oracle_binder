@@ -124,5 +124,11 @@
       "into": "Melds into <name>{{name}}</name>",
       "from": "Melded from <name>{{name}}</name>"
     }
+  },
+  "hand": {
+    "position": "{{position}} / {{count}}",
+    "showCard": "Show {{name}}",
+    "previousCard": "Previous card",
+    "nextCard": "Next card"
   }
 }

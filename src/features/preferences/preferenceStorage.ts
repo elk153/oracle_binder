@@ -1,5 +1,6 @@
 /*
- * D-075: the user's theme and interface language, kept on the device and
+ * D-075: the user's theme and interface language (and, D-081, the layout of
+ * the hand of the day on small screens), kept on the device and
  * (when signed in) in the account's `user_preferences` row. These are the
  * pure rules: reading and writing the device copy safely, the first visit's
  * language, and who wins at sign-in. No React, so they are unit tested.
@@ -12,14 +13,20 @@ export type ThemePreference = (typeof THEMES)[number];
 export const UI_LANGUAGES = ["en", "fr", "nl", "de"] as const;
 export type UiLanguage = (typeof UI_LANGUAGES)[number];
 
+/** D-081: how the hand of the day is shown at 860 px and below; the database check lists the same values. */
+export const HAND_LAYOUTS = ["carousel", "spotlight"] as const;
+export type HandLayout = (typeof HAND_LAYOUTS)[number];
+
 export const DEFAULT_THEME: ThemePreference = "dark";
 export const DEFAULT_LANGUAGE: UiLanguage = "en";
+export const DEFAULT_HAND_LAYOUT: HandLayout = "carousel";
 
 /** localStorage keys: part of the public contract (persisted browser data). */
 export const THEME_STORAGE_KEY = "oracle-binder.theme";
 export const LANGUAGE_STORAGE_KEY = "oracle-binder.language";
+export const HAND_LAYOUT_STORAGE_KEY = "oracle-binder.hand-layout";
 
-export type Preferences = { theme: ThemePreference; language: UiLanguage };
+export type Preferences = { theme: ThemePreference; language: UiLanguage; handLayout: HandLayout };
 
 export function isTheme(value: unknown): value is ThemePreference {
   return typeof value === "string" && (THEMES as readonly string[]).includes(value);
@@ -27,6 +34,10 @@ export function isTheme(value: unknown): value is ThemePreference {
 
 export function isUiLanguage(value: unknown): value is UiLanguage {
   return typeof value === "string" && (UI_LANGUAGES as readonly string[]).includes(value);
+}
+
+export function isHandLayout(value: unknown): value is HandLayout {
+  return typeof value === "string" && (HAND_LAYOUTS as readonly string[]).includes(value);
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;

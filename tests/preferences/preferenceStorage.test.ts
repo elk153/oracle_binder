@@ -1,4 +1,5 @@
 // D-075: device storage, first-visit language and the sign-in rule.
+// D-081: the hand layout is stored and synced the same way.
 //
 // Run from the repository root (Node 22, no dependency):
 //
@@ -7,8 +8,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  HAND_LAYOUT_STORAGE_KEY,
   LANGUAGE_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  isHandLayout,
   isTheme,
   isUiLanguage,
   languageFromBrowser,
@@ -60,8 +63,15 @@ test("a first visit follows the browser's first offered language", () => {
 });
 
 test("at sign-in the account wins; an empty account takes the device's", () => {
-  const device = { theme: "light", language: "fr" } as const;
-  const account = { theme: "dark", language: "de" } as const;
+  const device = { theme: "light", language: "fr", handLayout: "spotlight" } as const;
+  const account = { theme: "dark", language: "de", handLayout: "carousel" } as const;
   assert.deepEqual(preferencesAtSignIn(device, account), { use: account, save: false });
   assert.deepEqual(preferencesAtSignIn(device, null), { use: device, save: true });
+});
+
+test("reads a saved hand layout, and ignores the retired or unknown ones", () => {
+  const storage = memoryStorage({ [HAND_LAYOUT_STORAGE_KEY]: "spotlight" });
+  assert.equal(readStored(storage, HAND_LAYOUT_STORAGE_KEY, isHandLayout), "spotlight");
+  const fan = memoryStorage({ [HAND_LAYOUT_STORAGE_KEY]: "fan" });
+  assert.equal(readStored(fan, HAND_LAYOUT_STORAGE_KEY, isHandLayout), null, "the fan is not a small-screen layout");
 });

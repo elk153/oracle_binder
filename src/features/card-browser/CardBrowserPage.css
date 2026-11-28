@@ -21,7 +21,7 @@
   }
 }
 
-/* D-073: Home shows the daily cards as a hand, fanned out as if held. */
+/* D-073: Home shows the daily cards as a hand, fanned out as if held (above 860 px; SmallScreenHand.css below). */
 .hand__heading {
   align-items: baseline;
   justify-content: flex-start;
@@ -81,24 +81,5 @@
   .hand__card:hover,
   .hand__card:focus-within {
     translate: 0 calc(var(--hand-offset) * var(--hand-offset) * var(--hand-arc));
-  }
-}
-
-/* Phone: a row that scrolls sideways, with a slighter fan, so every card stays reachable without page overflow. */
-@media (max-width: 540px) {
-  .hand {
-    --hand-card-width: min(58vw, var(--card-image-width));
-    --hand-overlap: calc(var(--hand-card-width) * -0.3);
-    --hand-angle: 2deg;
-    --hand-arc: 0.15rem;
-    --hand-lift: 0.75rem;
-
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-  }
-
-  .hand__card {
-    scroll-snap-align: center;
   }
 }

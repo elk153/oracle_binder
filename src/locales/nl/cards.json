@@ -124,5 +124,11 @@
       "into": "Smelt samen tot <name>{{name}}</name>",
       "from": "Samengesmolten uit <name>{{name}}</name>"
     }
+  },
+  "hand": {
+    "position": "{{position}} / {{count}}",
+    "showCard": "{{name}} tonen",
+    "previousCard": "Vorige kaart",
+    "nextCard": "Volgende kaart"
   }
 }
