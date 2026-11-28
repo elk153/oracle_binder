@@ -133,7 +133,7 @@ The card scanner (`/v2/scan`) recognizes modern cards by their collector line (D
 - `package.json` lists both `react-router` ^8 and `react-router-dom` ^7, but the source imports only from `react-router`. `react-router-dom` appears unused; ask before removing.
 - `AGENTS.md` is the shared repository-root context file. `CLAUDE.md` and `.github/copilot-instructions.md` point here; keep architecture and project conventions in this file rather than duplicating them.
 - Mermaid diagram rules are in `.github/mermaid.instructions.md`.
-- The Supabase CLI (`supabase` devDependency) is pinned to an exact version (3.4.0 since 28 Nov 2026), so `npm update` never moves it; bump it with `npm install --save-dev --save-exact supabase@<version>`. Since 3.x, database commands (`db push`, `db reset`, `migration list`, `test db`, `gen types`) target the **local** database by default; pass `--remote` for the linked project (e.g. `npx supabase db push --remote --dry-run --skip-vault`). The 2.x `--linked` and `--local` flags are no longer documented. `supabase/MIGRATIONS.md` still shows the 2.x flags; read `--linked` there as `--remote` until it is updated.
+- The Supabase CLI (`supabase` devDependency) is pinned to an exact version (3.4.0 since 28 Nov 2026), so `npm update` never moves it; bump it with `npm install --save-dev --save-exact supabase@<version>`. Since 3.x, database commands (`db push`, `db reset`, `migration list`, `test db`, `gen types`) target the **local** database by default; pass `--remote` for the linked project (e.g. `npx supabase db push --remote --dry-run --skip-vault`). The 2.x `--linked` and `--local` flags are no longer documented; `supabase/MIGRATIONS.md` uses the 3.x commands.
 
 ## Versioning
 
