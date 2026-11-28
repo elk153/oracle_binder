@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/scan.ts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createTextReader } from "./ocr.ts";
 import type { ReadTextOptions, TextReader } from "./ocr.ts";
@@ -169,7 +171,7 @@ export default function useStripReading(
       } catch (error) {
         reading = {
           status: "error",
-          message: error instanceof Error ? error.message : "The text could not be read.",
+          message: error instanceof Error ? error.message : i18n.t("scan:errors.textUnread"),
         };
       }
       if (!cancelled) {

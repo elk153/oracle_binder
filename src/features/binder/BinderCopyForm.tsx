@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import useCopyValueLabel from "./useCopyValueLabel.ts";
+import useCopyValueLabel, { useLanguageOptions } from "./useCopyValueLabel.ts";
 import { useState, type FormEvent } from "react";
 import type { Tables } from "../../types/database.ts";
 import type {
@@ -12,7 +12,6 @@ import {
   ACQUISITION_TYPES,
   CONDITIONS,
   FINISHES,
-  LANGUAGES,
   optionalText,
 } from "./copyOptions.ts";
 
@@ -70,6 +69,7 @@ export default function BinderCopyForm({
   const { t: tCommon } = useTranslation();
   const { t: tGlossary } = useTranslation("glossary");
   const valueLabel = useCopyValueLabel();
+  const languageOptions = useLanguageOptions();
   // Statuses the app knows get their translated name; others show as stored.
   const statusLabel = (value: string) =>
     COPY_STATUSES.some((known) => known === value)
@@ -251,7 +251,7 @@ export default function BinderCopyForm({
           onChange={(event) => setLanguage(event.currentTarget.value)}
         >
           <option value="">{t("copyForm.selectLanguage")}</option>
-          {optionsWithCurrent(LANGUAGES, language).map((value) => (
+          {optionsWithCurrent(languageOptions, language).map((value) => (
             <option key={value} value={value}>
               {valueLabel(value)}
             </option>

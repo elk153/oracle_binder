@@ -1,10 +1,11 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/scan.ts";
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import useCamera from "./useCamera.ts";
 import type { CameraOptions } from "./useCamera.ts";
 import type { CameraErrorReason } from "./useCamera.ts";
 import GuideFrame from "./GuideFrame.tsx";
-import { GUIDE_INSTRUCTIONS } from "./guideFrame.ts";
 import type { GuideStatus } from "./guideFrame.ts";
 import useSteadyFrame from "./useSteadyFrame.ts";
 import type { SteadyStatus } from "./useSteadyFrame.ts";
@@ -23,16 +24,16 @@ import "./ScanCamera.css";
 // import.meta.env.DEV is false, so this import (and its CSS) is left out.
 const ScanDebug = import.meta.env.DEV ? lazy(() => import("./ScanDebug.tsx")) : null;
 
-const ERROR_MESSAGES: Record<CameraErrorReason, string> = {
-  insecure: "The camera only works on a secure (https://) connection.",
-  unsupported: "This browser can't use the camera.",
-  denied:
-    "Camera access is blocked. Allow the camera for this site in your browser settings, then try again.",
-  "not-found": "No camera was found on this device.",
-  "in-use":
-    "The camera couldn't start. Close other apps that use it, then try again.",
-  unknown: "The camera couldn't start.",
-};
+// The message for each camera error is the translation `camera.<reason>`
+// (scan namespace, D-075); `satisfies` keeps every reason covered.
+const ERROR_KEYS = {
+  insecure: "camera.insecure",
+  unsupported: "camera.unsupported",
+  denied: "camera.denied",
+  "not-found": "camera.not-found",
+  "in-use": "camera.in-use",
+  unknown: "camera.unknown",
+} as const satisfies Record<CameraErrorReason, string>;
 
 // Trying again can't fix a missing HTTPS connection or camera API.
 const CAN_RETRY: Record<CameraErrorReason, boolean> = {
@@ -108,6 +109,7 @@ type ScanCameraProps = {
 // The live rear-camera view of the scanner (D-061), with the guide frame over
 // it and the same guidance as text under it.
 export default function ScanCamera({ onFound, overlay, testMode = false }: ScanCameraProps) {
+  const { t } = useTranslation("scan");
   // Camera choice, set from the debug panel in Test mode; otherwise always
   // the default rear camera at 4K.
   const [cameraOptions, setCameraOptions] = useState<CameraOptions>({});
@@ -172,8 +174,8 @@ export default function ScanCamera({ onFound, overlay, testMode = false }: ScanC
 
   const instruction =
     guideStatus === "found" && lookup.status === "found"
-      ? `Card found: ${lookup.card.name}.`
-      : GUIDE_INSTRUCTIONS[guideStatus];
+      ? t("camera.found", { name: lookup.card.printed_name ?? lookup.card.name })
+      : t(`guide.${guideStatus}`);
   // import.meta.env.DEV first, so a production build drops the Test-mode
   // instruction and Reset button entirely.
   const isHolding = import.meta.env.DEV && testMode && steady.capture !== null;
@@ -210,10 +212,10 @@ export default function ScanCamera({ onFound, overlay, testMode = false }: ScanC
     return (
       <div className="scan-camera">
         <div className="scan-camera__view scan-camera__view--message" role="alert">
-          <p className="scan-camera__message">{ERROR_MESSAGES[state.reason]}</p>
+          <p className="scan-camera__message">{t(ERROR_KEYS[state.reason])}</p>
           {CAN_RETRY[state.reason] && (
             <button type="button" className="page__action" onClick={retry}>
-              Try again
+              {t("camera.tryAgain")}
             </button>
           )}
         </div>
@@ -232,13 +234,13 @@ export default function ScanCamera({ onFound, overlay, testMode = false }: ScanC
           autoPlay
           playsInline
           muted
-          aria-label="Camera view"
+          aria-label={t("camera.view")}
         />
         {state.status === "live" && <GuideFrame status={guideStatus} />}
         {overlay && <div className="scan-camera__overlay">{overlay}</div>}
         {state.status === "starting" && (
           <p className="scan-camera__status" aria-live="polite">
-            Starting the camera…
+            {t("camera.starting")}
           </p>
         )}
       </div>
@@ -247,7 +249,8 @@ export default function ScanCamera({ onFound, overlay, testMode = false }: ScanC
         {state.status !== "live"
           ? ""
           : isHolding
-            ? `${instruction} Capture kept: save a sample below if you want, then tap Reset for the next card.`
+            ? // Test mode is development-only, so its text stays English.
+              `${instruction} Capture kept: save a sample below if you want, then tap Reset for the next card.`
             : instruction}
       </p>
       {state.status === "live" && guideStatus !== "found" && (
@@ -256,7 +259,7 @@ export default function ScanCamera({ onFound, overlay, testMode = false }: ScanC
           className="page__control page__button scan-camera__switch"
           onClick={target === "title" ? readCollector : () => setTarget("title")}
         >
-          {target === "title" ? "Read the set and number instead" : "Read the name instead"}
+          {target === "title" ? t("camera.readCollector") : t("camera.readName")}
         </button>
       )}
       {isHolding && (

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/scan.ts";
 import { useQuery } from "@tanstack/react-query";
 import createApiClient from "../../services/createApiClient.ts";
 import type { ApiRecord } from "../../services/createApiClient.ts";
@@ -87,5 +89,5 @@ export default function usePrintingLookup(request: LookupRequest): PrintingLooku
   const card = query.data[0];
   return isCardBrowserCard(card)
     ? { status: "found", card }
-    : { status: "error", message: "Scryfall returned an unexpected card." };
+    : { status: "error", message: i18n.t("scan:errors.unexpectedCard") };
 }

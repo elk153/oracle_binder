@@ -9,6 +9,7 @@ import type decks from "../locales/en/decks.json";
 import type filters from "../locales/en/filters.json";
 import type glossary from "../locales/en/glossary.json";
 import type preferences from "../locales/en/preferences.json";
+import type scan from "../locales/en/scan.json";
 import type search from "../locales/en/search.json";
 
 declare module "i18next" {
@@ -23,6 +24,7 @@ declare module "i18next" {
       filters: typeof filters;
       glossary: typeof glossary;
       preferences: typeof preferences;
+      scan: typeof scan;
       search: typeof search;
     };
   }
