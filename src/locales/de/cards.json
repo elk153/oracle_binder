@@ -95,7 +95,8 @@
     "chooseLanguage": "Wähle eine Sprache, um ihre Versionen zu sehen.",
     "unknownSet": "Unbekannte Edition",
     "nonFoil": "Nicht-Foil: {{price}}",
-    "foil": "Foil: {{price}}"
+    "foil": "Foil: {{price}}",
+    "rulingsEnglishOnly": "Regelhinweise werden nur auf Englisch veröffentlicht."
   },
   "favorites": {
     "loading": "Deine Favoriten werden geladen…",

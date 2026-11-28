@@ -95,7 +95,8 @@
     "chooseLanguage": "Choose a language to see its printings.",
     "unknownSet": "Unknown set",
     "nonFoil": "Non-foil: {{price}}",
-    "foil": "Foil: {{price}}"
+    "foil": "Foil: {{price}}",
+    "rulingsEnglishOnly": "Rulings are published in English only."
   },
   "favorites": {
     "loading": "Loading your favorites…",

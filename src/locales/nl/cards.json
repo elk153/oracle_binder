@@ -95,7 +95,8 @@
     "chooseLanguage": "Kies een taal om de versies te zien.",
     "unknownSet": "Onbekende set",
     "nonFoil": "Non-foil: {{price}}",
-    "foil": "Foil: {{price}}"
+    "foil": "Foil: {{price}}",
+    "rulingsEnglishOnly": "Rulings worden alleen in het Engels gepubliceerd."
   },
   "favorites": {
     "loading": "Je favorieten worden geladen…",

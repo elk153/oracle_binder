@@ -307,12 +307,24 @@ export default function CardDetailsOverlay({
                   {t("details.rulingsFailed", { message: rulingsQuery.error.message })}
                 </p>
               )}
+              {/* Rulings exist in English only (Scryfall has no other
+                  language), so they are marked lang="en" for screen readers
+                  and browser translation, with a note when the interface is
+                  in another language (D-075). */}
+              {!rulingsQuery.isLoading &&
+                !rulingsQuery.error &&
+                (rulingsQuery.data ?? []).length > 0 &&
+                !i18n.language.startsWith("en") && (
+                  <p className="card-detail__rulings-note">{t("details.rulingsEnglishOnly")}</p>
+                )}
               {!rulingsQuery.isLoading && !rulingsQuery.error && (
                 <ul className="card-detail__rulings">
                   {(rulingsQuery.data ?? []).length > 0 ? (
                     rulingsQuery.data?.map(({ id, source, date, ruling }, index) => (
                       <li key={`${id}-${date}-${index}`} className="card-detail__ruling">
-                        <OracleText text={ruling} container="span" />
+                        <span lang="en">
+                          <OracleText text={ruling} container="span" />
+                        </span>
                         <em>{` (${source}, ${formatDate(date, i18n.language) ?? date})`}</em>
                       </li>
                     ))

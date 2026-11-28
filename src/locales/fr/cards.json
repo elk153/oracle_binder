@@ -95,7 +95,8 @@
     "chooseLanguage": "Choisissez une langue pour voir ses impressions.",
     "unknownSet": "Extension inconnue",
     "nonFoil": "Non foil : {{price}}",
-    "foil": "Foil : {{price}}"
+    "foil": "Foil : {{price}}",
+    "rulingsEnglishOnly": "Les décisions ne sont publiées qu’en anglais."
   },
   "favorites": {
     "loading": "Chargement de vos favoris…",
