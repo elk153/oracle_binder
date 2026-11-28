@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/scan.ts";
+import useCopyValueLabel, { useLanguageOptions } from "../binder/useCopyValueLabel.ts";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Binder } from "../binder/useBinders.ts";
@@ -41,21 +44,23 @@ function toTarget(value: string, binders: Binder[], decks: Deck[]): AddTarget | 
   return { kind: kind === "deck" ? "deck" : "binder", id: found.id, name: found.name };
 }
 
-const SELECT_OPTIONS: Array<{
-  key: "acquisition_type" | "acquisition_format" | "condition" | "language";
-  label: string;
-  placeholder: string;
-  options: readonly string[];
-}> = [
-  { key: "acquisition_type", label: "Acquisition type", placeholder: "Select type", options: ACQUISITION_TYPES },
-  { key: "acquisition_format", label: "Acquisition format", placeholder: "Select format", options: ACQUISITION_FORMATS },
-  { key: "condition", label: "Condition", placeholder: "Select condition", options: CONDITIONS },
-  { key: "language", label: "Language", placeholder: "Select language", options: LANGUAGES },
-];
+// `label` and `placeholder` are keys of the Binder copy form (binder
+// namespace, D-075), so both forms use the same words.
+const SELECT_OPTIONS = [
+  { key: "acquisition_type", label: "copyForm.acquisitionType", placeholder: "copyForm.selectType", options: ACQUISITION_TYPES },
+  { key: "acquisition_format", label: "copyForm.acquisitionFormat", placeholder: "copyForm.selectFormat", options: ACQUISITION_FORMATS },
+  { key: "condition", label: "copyForm.condition", placeholder: "copyForm.selectCondition", options: CONDITIONS },
+  { key: "language", label: "copyForm.language", placeholder: "copyForm.selectLanguage", options: LANGUAGES },
+] as const;
 
 // Session setup of the scanner's Add mode (D-064): where the cards go, owned
 // or proxy, and copy details for every owned copy of the session.
 export default function AddSessionSetup({ binders, decks, initial, onStart }: AddSessionSetupProps) {
+  const { t } = useTranslation("scan");
+  const { t: tBinder } = useTranslation("binder");
+  const { t: tGlossary } = useTranslation("glossary");
+  const valueLabel = useCopyValueLabel();
+  const languageOptions = useLanguageOptions();
   const [target, setTarget] = useState(targetValue(initial?.target));
   const [type, setType] = useState<AddType>(initial?.type ?? "owned");
   const defaults = initial?.defaults;
@@ -102,15 +107,15 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
   return (
     <form className="scan-setup" onSubmit={submit}>
       <label className="field">
-        Add to
+        {t("setup.addTo")}
         <select
           className="field__input"
           value={target}
           onChange={(event) => setTarget(event.currentTarget.value)}
         >
-          <option value="loose">Loose</option>
+          <option value="loose">{tGlossary("loose")}</option>
           {binders.length > 0 && (
-            <optgroup label="Binders">
+            <optgroup label={tGlossary("binders")}>
               {binders.map((binder) => (
                 <option key={binder.id} value={`binder:${binder.id}`}>
                   {binder.name}
@@ -119,7 +124,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
             </optgroup>
           )}
           {decks.length > 0 && (
-            <optgroup label="Decks">
+            <optgroup label={tGlossary("decks")}>
               {decks.map((deck) => (
                 <option key={deck.id} value={`deck:${deck.id}`}>
                   {deck.name}
@@ -131,7 +136,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
       </label>
 
       <fieldset className="scan-setup__types">
-        <legend className="scan-setup__legend">Cards are</legend>
+        <legend className="scan-setup__legend">{t("setup.cardsAre")}</legend>
         <label className="scan-setup__type">
           <input
             type="radio"
@@ -140,7 +145,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
             checked={effectiveType === "owned"}
             onChange={() => setType("owned")}
           />
-          Owned copies
+          {t("setup.ownedCopies")}
         </label>
         <label className="scan-setup__type">
           <input
@@ -151,17 +156,17 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
             disabled={!isDeck}
             onChange={() => setType("proxy")}
           />
-          Proxies {isDeck ? "" : "(decks only)"}
+          {t("setup.proxies")} {isDeck ? "" : t("setup.decksOnly")}
         </label>
       </fieldset>
 
       {effectiveType === "owned" && (
         <details className="scan-setup__details">
-          <summary className="scan-setup__summary">Copy details for every card (optional)</summary>
+          <summary className="scan-setup__summary">{t("setup.details")}</summary>
           <div className="scan-setup__fields">
             {SELECT_OPTIONS.map(({ key, label, placeholder, options }) => (
               <label key={key} className="field">
-                {label}
+                {tBinder(label)}
                 <select
                   className="field__input"
                   value={choices[key]}
@@ -170,17 +175,17 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
                     setChoices((current) => ({ ...current, [key]: value }));
                   }}
                 >
-                  <option value="">{placeholder}</option>
-                  {options.map((option) => (
+                  <option value="">{tBinder(placeholder)}</option>
+                  {(key === "language" ? languageOptions : options).map((option) => (
                     <option key={option} value={option}>
-                      {option}
+                      {valueLabel(option)}
                     </option>
                   ))}
                 </select>
               </label>
             ))}
             <label className="field">
-              Purchase price (EUR)
+              {tBinder("copyForm.price")}
               <input
                 className="field__input"
                 type="number"
@@ -193,7 +198,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
               />
             </label>
             <label className="field">
-              Acquired
+              {tBinder("copyForm.acquired")}
               <input
                 className="field__input"
                 type="date"
@@ -202,7 +207,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
               />
             </label>
             <label className="field">
-              Location
+              {tBinder("copyForm.location")}
               <input
                 className="field__input"
                 value={location}
@@ -210,7 +215,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
               />
             </label>
             <label className="field">
-              Notes
+              {tBinder("copyForm.notes")}
               <textarea
                 className="field__input"
                 rows={2}
@@ -223,7 +228,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
       )}
 
       <button type="submit" className="page__action scan-setup__start" disabled={!priceIsValid}>
-        Start scanning
+        {t("setup.start")}
       </button>
     </form>
   );

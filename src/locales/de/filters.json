@@ -1,0 +1,24 @@
+{
+  "label": "Filtern und sortieren",
+  "colors": "Farben",
+  "rarity": "Seltenheit",
+  "type": "Typ (z. B. creature)",
+  "typeLabel": "Nach Kartentyp filtern",
+  "place": "Ort",
+  "kind": "Art",
+  "placeBinder": "$t(glossary:binder): {{name}}",
+  "placeDeck": "$t(glossary:deck): {{name}}",
+  "sortBy": "Sortieren nach",
+  "sortDefault": "Sortierung: Standard",
+  "sortKey": {
+    "name": "Name",
+    "cmc": "Manawert",
+    "rarity": "Seltenheit",
+    "price": "Preis",
+    "place": "Ort"
+  },
+  "sortAscending": "Aufsteigend sortieren",
+  "sortDescending": "Absteigend sortieren",
+  "count": "{{shown}} von {{total}} Karten",
+  "clear": "Leeren"
+}

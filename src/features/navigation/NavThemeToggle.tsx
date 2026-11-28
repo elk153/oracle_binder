@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../app/AppProviders/ThemeContext.ts";
 import NavMoonIcon from "../../assets/icons/navigation/NavMoonIcon.tsx";
 import NavSunIcon from "../../assets/icons/navigation/NavSunIcon.tsx";
@@ -16,9 +17,10 @@ import "./NavThemeToggle.css";
  */
 export default function NavThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const { t } = useTranslation();
 
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const label = `Switch to ${nextTheme} theme`;
+  const label = t(nextTheme === "light" ? "theme.switchToLight" : "theme.switchToDark");
 
   return (
     <button

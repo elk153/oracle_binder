@@ -15,17 +15,21 @@ import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
 import { createDeckEntryActions } from "../decks/deckEntryActions.ts";
+import { useTranslation } from "react-i18next";
+import "../../locales/cards.ts";
 import "./FavoritesPage.css";
 
-const ACTION_LABELS: Record<CardAction, string> = {
-  favorite: "Favorites",
-  binder: "Binder",
-  deck: "Decks",
-};
+// The action names in the cards namespace (D-075).
+const ACTION_KEYS = {
+  favorite: "actions.favorites",
+  binder: "actions.binder",
+  deck: "actions.decks",
+} as const satisfies Record<CardAction, string>;
 
 export default function FavoritesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
+  const { t } = useTranslation("cards");
   const favoriteSource = useFavoriteCards();
   const {
     favoriteIds,
@@ -101,17 +105,17 @@ export default function FavoritesPage() {
 
   function handleAction(action: CardAction, card: CardBrowserCard) {
     if (action === "deck") {
-      if (!user) notify.info("Sign in to manage decks.");
+      if (!user) notify.info(t("notices.signInDecks"));
       return;
     }
 
     if (action !== "favorite") {
-      notify.info(`${ACTION_LABELS[action]} for ${card.name} is under construction.`);
+      notify.info(t("notices.underConstruction", { label: t(ACTION_KEYS[action]), name: card.name }));
       return;
     }
 
     if (!user) {
-      notify.info("Sign in to manage your favorites.");
+      notify.info(t("favorites.signInFavorites"));
       return;
     }
 
@@ -122,11 +126,11 @@ export default function FavoritesPage() {
         onSuccess: () =>
           notify.info(
             wasFavorite
-              ? `Removed ${card.name} from Favorites.`
-              : `Added ${card.name} to Favorites.`,
+              ? t("notices.removedFavorite", { name: card.name })
+              : t("notices.addedFavorite", { name: card.name }),
           ),
         onError: (error) =>
-          notify.error(`Could not update Favorites for ${card.name}: ${error.message}`),
+          notify.error(t("notices.favoriteFailed", { name: card.name, message: error.message })),
       },
     );
   }
@@ -139,50 +143,50 @@ export default function FavoritesPage() {
 
       {favoriteSource.isLoading && (
         <p className="page__message favorites-page__message" role="status">
-          Loading your favorites…
+          {t("favorites.loading")}
         </p>
       )}
 
       {favoriteSource.error && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Could not load favorites: {favoriteSource.error.message}
+          {t("favorites.failed", { message: favoriteSource.error.message })}
         </p>
       )}
 
       {favoriteIdsError && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Could not load favorite status: {favoriteIdsError.message}
+          {t("favorites.statusFailed", { message: favoriteIdsError.message })}
         </p>
       )}
       {favoritesRealtimeError && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Favorites updates from other devices may be delayed: {favoritesRealtimeError.message}
+          {t("browser.favoritesDelayed", { message: favoritesRealtimeError.message })}
         </p>
       )}
       {binder.realtimeError && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Updates from other devices may be delayed: {binder.realtimeError.message}
+          {t("favorites.updatesDelayed", { message: binder.realtimeError.message })}
         </p>
       )}
       {binder.copies.error && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Could not load Binder copies: {binder.copies.error.message}
+          {t("browser.binderCopiesFailed", { message: binder.copies.error.message })}
         </p>
       )}
       {binder.bindersError && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Could not load binders: {binder.bindersError.message}
+          {t("browser.bindersFailed", { message: binder.bindersError.message })}
         </p>
       )}
       {decks.error && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Could not load decks: {decks.error.message}
+          {t("browser.decksFailed", { message: decks.error.message })}
         </p>
       )}
 
       {invalidCardData && (
         <p className="page__message page__message--error favorites-page__message" role="alert">
-          Scryfall returned card data in an unexpected format.
+          {t("browser.cardsInvalid")}
         </p>
       )}
 
@@ -191,7 +195,7 @@ export default function FavoritesPage() {
         !invalidCardData &&
         cards.length === 0 && (
           <p className="page__message favorites-page__message">
-            No available cards were found in your favorites.
+            {t("favorites.none")}
           </p>
         )}
 
@@ -206,7 +210,7 @@ export default function FavoritesPage() {
             feature="search"
             layout="floating"
           />
-          <div className="card-grid favorites-page__list" aria-label="Favorite cards">
+          <div className="card-grid favorites-page__list" aria-label={t("favorites.list")}>
             {filteredCards.map((card) => (
               <CardTile
                 key={card.id}
@@ -240,7 +244,7 @@ export default function FavoritesPage() {
           </div>
           {rows.length === 0 && (
             <p className="page__message favorites-page__message">
-              No favorites match these filters.
+              {t("favorites.noMatch")}
             </p>
           )}
         </>
@@ -255,10 +259,10 @@ export default function FavoritesPage() {
             disabled={favoriteSource.isFetchingNextPage}
           >
             {favoriteSource.isFetchingNextPage
-              ? "Loading more favorites…"
+              ? t("favorites.loadingMore")
               : favoriteSource.error
-                ? "Retry loading favorites"
-                : "Load more favorites"}
+                ? t("favorites.retry")
+                : t("favorites.loadMore")}
           </button>
         </div>
       )}

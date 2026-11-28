@@ -408,6 +408,14 @@
   list-style: none;
 }
 
+/* D-075: "Rulings are published in English only." */
+.card-detail__rulings-note {
+  margin: 0 0 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
 .card-detail__ruling {
   margin: 0.7rem 0;
   padding-left: 0.75rem;

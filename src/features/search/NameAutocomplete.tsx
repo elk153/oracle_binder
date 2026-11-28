@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/search.ts";
 import { useId, useMemo } from "react";
 
 type NameAutocompleteProps = {
@@ -10,11 +12,12 @@ type NameAutocompleteProps = {
 
 export default function NameAutocomplete({
   label,
-  placeholder = "Search card names",
+  placeholder,
   names,
   value,
   onChange,
 }: NameAutocompleteProps) {
+  const { t } = useTranslation("search");
   const listId = `name-suggestions-${useId()}`;
   const suggestions = useMemo(() => {
     const query = value.trim().toLocaleLowerCase();
@@ -40,7 +43,7 @@ export default function NameAutocomplete({
         className="field__input"
         type="search"
         list={`${listId}-options`}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("namePlaceholder")}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         autoComplete="off"

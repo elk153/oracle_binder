@@ -1,19 +1,14 @@
 import { resolvePath, useLocation, useNavigate, useResolvedPath } from "react-router";
+import { useTranslation } from "react-i18next";
 import navItems, { preloadPage } from "./navItems";
-import type { NavBarProps } from "./types.ts";
-import NavThemeToggle from "./NavThemeToggle.tsx";
-import LogoutIcon from "../../assets/icons/navigation/LogoutIcon.tsx";
 import useScrollVisibility from "../../hooks/useScrollVisibility";
 
-export default function NavBarMobile({
-  isAuthenticated,
-  isSigningOut,
-  onLogout,
-}: NavBarProps) {
+export default function NavBarMobile() {
   const scrollVisible = useScrollVisibility({ threshold: 10, topGuard: 40 });
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const routeBasePath = useResolvedPath(".").pathname;
+  const { t } = useTranslation();
 
   return (
     <nav
@@ -21,11 +16,12 @@ export default function NavBarMobile({
       data-visible={scrollVisible}
       // Lets the notification stack find this bar (useMobileNavbar, D-080).
       data-navbar="mobile"
-      aria-label="Primary"
+      aria-label={t("nav.label")}
     >
       <div className="nav-bar__row">
         <ul className="nav-bar__list">
-          {navItems.map(({ id, label, path, preload, Icon }) => {
+          {navItems.map(({ id, path, preload, Icon }) => {
+            const label = t(`nav.${id}`);
             const isActive = pathname === resolvePath(path, routeBasePath).pathname;
             return (
               <li key={id}>
@@ -43,23 +39,6 @@ export default function NavBarMobile({
               </li>
             );
           })}
-          <li>
-            <NavThemeToggle />
-          </li>
-          {isAuthenticated && (
-            <li>
-              <button
-                type="button"
-                className="nav-item"
-                onClick={onLogout}
-                disabled={isSigningOut}
-                aria-label={isSigningOut ? "Logging out" : "Log out"}
-                title={isSigningOut ? "Logging out" : "Log out"}
-              >
-                <LogoutIcon />
-              </button>
-            </li>
-          )}
         </ul>
       </div>
     </nav>

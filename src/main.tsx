@@ -5,6 +5,8 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/forms.css";
 import "./styles/layout.css";
+// D-075: translations are set up before the first render.
+import "./i18n/i18n.ts";
 import AppProviders from "./app/AppProviders.tsx";
 
 const container = document.getElementById("root");

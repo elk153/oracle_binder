@@ -52,10 +52,5 @@ export type GuideStatus =
   | "reading-title"
   | "found";
 
-export const GUIDE_INSTRUCTIONS: Record<GuideStatus, string> = {
-  aiming: "Hold the card close: fill the box with the set and number (bottom left of the card).",
-  "aiming-title": "Put the card name (top left of the card) in the box.",
-  "reading-collector": "Reading the set and number. Hold still.",
-  "reading-title": "Reading the card name. Hold still.",
-  found: "Card found.",
-};
+// The instruction shown for each status is the translation `guide.<status>`
+// in the scan namespace (D-075).

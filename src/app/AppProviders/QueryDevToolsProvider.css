@@ -1,0 +1,13 @@
+/* Development only: loaded by QueryDevToolsProvider together with the
+   TanStack Query devtools, so it never reaches the production CSS.
+
+   The devtools' round open button is fixed in a corner, and every corner is
+   taken: the card-details close button (top right), the desktop navbar's
+   edge (top left), the mobile navbar on a 320px phone (bottom left) and the
+   notification stack (bottom right). It goes to the middle of the right edge
+   instead, starting from the library's "top-right" position. The class is
+   repeated to outrank the library's own rule, which is injected later. */
+.tsqd-open-btn-container.tsqd-open-btn-container {
+  top: 50%;
+  transform: translateY(-50%);
+}

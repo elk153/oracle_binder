@@ -1,0 +1,40 @@
+{
+  "binder": "Binder",
+  "binders": "Binders",
+  "deck": "Deck",
+  "decks": "Decks",
+  "proxy": "Proxy",
+  "proxies": "Proxies",
+  "mulligan": "Mulligan",
+  "handOfTheDay": "Hand des Tages",
+  "loose": "Lose",
+  "favorites": "Favoriten",
+  "rarity": {
+    "common": "Häufig",
+    "uncommon": "Nicht so häufig",
+    "rare": "Selten",
+    "mythic": "Mythisch selten",
+    "special": "Spezial",
+    "bonus": "Bonus"
+  },
+  "color": {
+    "W": "Weiß",
+    "U": "Blau",
+    "B": "Schwarz",
+    "R": "Rot",
+    "G": "Grün",
+    "C": "Farblos"
+  },
+  "legality": {
+    "legal": "legal",
+    "restricted": "eingeschränkt",
+    "banned": "gebannt",
+    "not_legal": "nicht legal"
+  },
+  "kind": {
+    "owned": "Im Besitz",
+    "proxy": "$t(proxy)",
+    "virtual": "Virtuell",
+    "favorite": "Favorit"
+  }
+}

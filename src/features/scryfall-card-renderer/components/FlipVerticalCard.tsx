@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../../locales/cards.ts";
 import { useState } from 'react';
 import CardFrame from './CardFrame.tsx';
 import type { ShapeComponentProps } from '../types.ts';
@@ -16,6 +18,7 @@ import type { ShapeComponentProps } from '../types.ts';
  * the art.
  */
 export default function FlipVerticalCard({ card, showDetailsMetadata = false }: ShapeComponentProps) {
+  const { t } = useTranslation("cards");
   const [activeIndex, setActiveIndex] = useState(0);
   const face = card.faces[activeIndex];
   const image = face.image ?? card.rootImage;
@@ -36,7 +39,7 @@ export default function FlipVerticalCard({ card, showDetailsMetadata = false }: 
             className=""
             onClick={() => setActiveIndex((i) => (i === 0 ? 1 : 0))}
           >
-            ⇅ Flip
+            {t("renderer.flip")}
           </button>
         </div>
       )}

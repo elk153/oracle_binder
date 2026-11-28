@@ -1,3 +1,7 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/cards.ts";
+import { displayLanguageName } from "../../i18n/languageNames.ts";
+import { formatDate, formatEur } from "../../i18n/format.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import CardRenderer from "../scryfall-card-renderer/CardRenderer.tsx";
@@ -7,7 +11,6 @@ import useScryfallCardsSearch from "./useScryfallCardsSearch.ts";
 import fetchCardRulings from "./fetchCardRulings.ts";
 import CardTile from "./CardTile.tsx";
 import useCardPrintings from "./useCardPrintings.ts";
-import { languageNameOfCode } from "../cardLanguages.ts";
 import {
   defaultPrintingLanguages,
   filterByLanguages,
@@ -53,6 +56,13 @@ type CardDetailsOverlayProps = {
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
+const LEGALITIES = ["legal", "restricted", "banned", "not_legal"] as const;
+
+/** Scryfall's legality values the glossary names (D-075). */
+function isLegality(value: string): value is (typeof LEGALITIES)[number] {
+  return (LEGALITIES as readonly string[]).includes(value);
+}
+
 /** D-074: true when Scryfall has printed (non-English) text for this printing. */
 function hasPrintedText(card: CardBrowserCard): boolean {
   const parts: (CardBrowserCard | CardBrowserFace)[] = [card, ...(card.card_faces ?? [])];
@@ -82,6 +92,8 @@ export default function CardDetailsOverlay({
   onOpenCard,
   onClose,
 }: CardDetailsOverlayProps) {
+  const { t, i18n } = useTranslation("cards");
+  const { t: tGlossary } = useTranslation("glossary");
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [popoverPortalTarget, setPopoverPortalTarget] =
@@ -183,7 +195,8 @@ export default function CardDetailsOverlay({
   const title =
     (showsPrintedText && textLanguage === "printed" ? displayCard?.printed_name : undefined) ??
     originalCard?.name ??
-    "Card details";
+    t("details.title");
+  const languageName = (code: string | undefined) => displayLanguageName(code, i18n.language);
 
   return (
     <section
@@ -191,7 +204,7 @@ export default function CardDetailsOverlay({
       className="card-detail-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={`Details for ${title}`}
+      aria-label={t("details.dialog", { title })}
     >
       <header className="card-detail-overlay__toolbar">
         <h2 className="card-detail-overlay__title">{title}</h2>
@@ -199,7 +212,7 @@ export default function CardDetailsOverlay({
           ref={closeButtonRef}
           type="button"
           className="card-detail-overlay__close"
-          aria-label="Close card details"
+          aria-label={t("details.close")}
           onClick={onClose}
         >
           <IconClose />
@@ -208,17 +221,17 @@ export default function CardDetailsOverlay({
 
       {!originalCard && cardQuery.isLoading && (
         <p className="card-detail-overlay__message" role="status">
-          Loading card…
+          {t("details.loadingCard")}
         </p>
       )}
       {!originalCard && cardQuery.error && (
         <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
-          Could not load this card: {cardQuery.error.message}
+          {t("details.cardFailed", { message: cardQuery.error.message })}
         </p>
       )}
       {invalidCard && (
         <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
-          Scryfall returned card data in an unexpected format.
+          {t("details.cardInvalid")}
         </p>
       )}
 
@@ -232,13 +245,15 @@ export default function CardDetailsOverlay({
                 <img
                   className="card-detail__art-image"
                   src={artImage}
-                  alt={`Illustration for ${activeFace?.name ?? displayCard.name}`}
+                  alt={t("details.illustrationFor", { name: activeFace?.name ?? displayCard.name })}
                 />
               )}
               <p
                 className={`card-detail__artist${artCropImage ? "" : " card-detail__artist--outside"}`}
               >
-                Illustration by {activeFace?.artist ?? displayCard.artist ?? "Unknown artist"} · © Wizards of the Coast
+                {t("details.illustrationBy", {
+                  artist: activeFace?.artist ?? displayCard.artist ?? t("details.unknownArtist"),
+                })}
               </p>
             </div>
 
@@ -247,10 +262,10 @@ export default function CardDetailsOverlay({
                 <button
                   className="card-detail__flip-button"
                   type="button"
-                  aria-label={`Flip to ${nextFace.name}`}
+                  aria-label={t("details.flipTo", { name: nextFace.name })}
                   onClick={() => setFaceIndex((index) => (index + 1) % faces.length)}
                 >
-                  Flip to {nextFace.name}
+                  {t("details.flipTo", { name: nextFace.name })}
                 </button>
               </div>
             )}
@@ -276,52 +291,69 @@ export default function CardDetailsOverlay({
                   }
                 >
                   {textLanguage === "printed"
-                    ? "Show English text"
-                    : `Show ${languageNameOfCode(displayCard.lang) ?? "printed"} text`}
+                    ? t("details.showEnglish")
+                    : t("details.showPrinted", {
+                        language: languageName(displayCard.lang) ?? t("details.printedText"),
+                      })}
                 </button>
               </div>
             )}
 
             <section className="card-detail__section">
-              <h3 className="card-detail__section-title">Rulings</h3>
-              {rulingsQuery.isLoading && <p role="status">Loading rulings…</p>}
+              <h3 className="card-detail__section-title">{t("details.rulings")}</h3>
+              {rulingsQuery.isLoading && <p role="status">{t("details.loadingRulings")}</p>}
               {rulingsQuery.error && (
                 <p className="card-detail__error" role="alert">
-                  Could not load rulings: {rulingsQuery.error.message}
+                  {t("details.rulingsFailed", { message: rulingsQuery.error.message })}
                 </p>
               )}
+              {/* Rulings exist in English only (Scryfall has no other
+                  language), so they are marked lang="en" for screen readers
+                  and browser translation, with a note when the interface is
+                  in another language (D-075). */}
+              {!rulingsQuery.isLoading &&
+                !rulingsQuery.error &&
+                (rulingsQuery.data ?? []).length > 0 &&
+                !i18n.language.startsWith("en") && (
+                  <p className="card-detail__rulings-note">{t("details.rulingsEnglishOnly")}</p>
+                )}
               {!rulingsQuery.isLoading && !rulingsQuery.error && (
                 <ul className="card-detail__rulings">
                   {(rulingsQuery.data ?? []).length > 0 ? (
                     rulingsQuery.data?.map(({ id, source, date, ruling }, index) => (
                       <li key={`${id}-${date}-${index}`} className="card-detail__ruling">
-                        <OracleText text={ruling} container="span" />
-                        <em>{` (${source}, ${date})`}</em>
+                        <span lang="en">
+                          <OracleText text={ruling} container="span" />
+                        </span>
+                        <em>{` (${source}, ${formatDate(date, i18n.language) ?? date})`}</em>
                       </li>
                     ))
                   ) : (
-                    <li className="card-detail__ruling">None</li>
+                    <li className="card-detail__ruling">{t("details.noRulings")}</li>
                   )}
                 </ul>
               )}
             </section>
 
             <section className="card-detail__section">
-              <h3 className="card-detail__section-title">Legalities</h3>
+              <h3 className="card-detail__section-title">{t("details.legalities")}</h3>
               <div className="card-detail__legalities">
                 {Object.entries(displayCard.legalities ?? {}).map(([format, legality]) => (
                   <span
                     key={format}
                     className={`card-detail__legality card-detail__legality--${legality}`}
                   >
-                    {format.replaceAll("_", " ")}: {legality.replaceAll("_", " ")}
+                    {format.replaceAll("_", " ")}:{" "}
+                    {isLegality(legality)
+                      ? tGlossary(`legality.${legality}`)
+                      : legality.replaceAll("_", " ")}
                   </span>
                 ))}
               </div>
             </section>
           </div>
 
-          <section className="card-detail-overlay__prints" aria-label="Card prints">
+          <section className="card-detail-overlay__prints" aria-label={t("details.prints")}>
             {languages.length > 0 && (
               <div
                 className="card-detail__languages"
@@ -329,15 +361,16 @@ export default function CardDetailsOverlay({
                 aria-labelledby="card-detail-languages-title"
               >
                 <h3 id="card-detail-languages-title" className="card-detail__languages-title">
-                  Languages
+                  {t("details.languages")}
                 </h3>
                 {/* Toggle buttons (aria-pressed): the code on the pill, the
                     full name in the tooltip and for screen readers. */}
                 {languages.map((language) => {
                   const selected = selectedLanguages.has(language.code);
-                  const label = `${language.name}: ${language.count} ${
-                    language.count === 1 ? "printing" : "printings"
-                  }`;
+                  const label = t("details.languagePrintings", {
+                    language: languageName(language.code) ?? language.name,
+                    count: language.count,
+                  });
                   return (
                     <button
                       key={language.code}
@@ -360,18 +393,18 @@ export default function CardDetailsOverlay({
             )}
             {printings.truncated && (
               <p className="card-detail__languages-note">
-                Showing the first {prints.length} of {printings.totalCards ?? "more"} printings.
+                {t("details.showingFirst", { shown: prints.length, total: printings.totalCards ?? "…" })}
               </p>
             )}
-            {printings.isLoading && <p role="status">Loading printings…</p>}
+            {printings.isLoading && <p role="status">{t("details.loadingPrintings")}</p>}
             {printings.error && (
               <p className="card-detail__error" role="alert">
-                Could not load printings: {printings.error.message}
+                {t("details.printingsFailed", { message: printings.error.message })}
               </p>
             )}
             {invalidPrintData && (
               <p className="card-detail__error" role="alert">
-                Scryfall returned print data in an unexpected format.
+                {t("details.printsInvalid")}
               </p>
             )}
             {!printings.isLoading && !printings.error && !invalidPrintData && (
@@ -379,18 +412,18 @@ export default function CardDetailsOverlay({
                 {shownPrints.map((print) => (
                   <article className="card-detail__print" key={print.id}>
                     <div className="card-detail__print-info">
-                      <h3 className="card-detail__print-name">{print.set_name ?? "Unknown set"}</h3>
+                      <h3 className="card-detail__print-name">{print.set_name ?? t("details.unknownSet")}</h3>
                       <p className="card-detail__print-meta">
                         {print.set?.toUpperCase() ?? "—"} / {print.collector_number ?? "—"}
-                        {print.released_at ? ` · ${print.released_at}` : ""}
-                        {print.lang && print.lang !== "en"
-                          ? ` · ${languageNameOfCode(print.lang) ?? print.lang}`
-                          : ""}
+                        {print.released_at ? ` · ${formatDate(print.released_at, i18n.language)}` : ""}
+                        {print.lang && print.lang !== "en" ? ` · ${languageName(print.lang)}` : ""}
                       </p>
                       <div className="card-detail__prices">
-                        <span>Non-foil: {print.prices?.eur ? `€${print.prices.eur}` : "—"}</span>
+                        <span>
+                          {t("details.nonFoil", { price: formatEur(print.prices?.eur, i18n.language) ?? "—" })}
+                        </span>
                         <span className="card-detail__foil-price">
-                          Foil: {print.prices?.eur_foil ? `€${print.prices.eur_foil}` : "—"}
+                          {t("details.foil", { price: formatEur(print.prices?.eur_foil, i18n.language) ?? "—" })}
                         </span>
                       </div>
                     </div>
@@ -416,9 +449,9 @@ export default function CardDetailsOverlay({
                     />
                   </article>
                 ))}
-                {prints.length === 0 && <p>No printings found.</p>}
+                {prints.length === 0 && <p>{t("details.noPrintings")}</p>}
                 {prints.length > 0 && shownPrints.length === 0 && (
-                  <p>Choose a language to see its printings.</p>
+                  <p>{t("details.chooseLanguage")}</p>
                 )}
               </div>
             )}

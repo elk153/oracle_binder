@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/scan.ts";
 import useBinderCopies from "../binder/useBinderCopies.ts";
 import type { NewBinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
@@ -25,7 +27,7 @@ export type UndoOutcome = {
 };
 
 function toError(error: unknown): Error {
-  return error instanceof Error ? error : new Error("The request failed.");
+  return error instanceof Error ? error : new Error(i18n.t("errors.requestFailed"));
 }
 
 export default function useScanAdd() {
@@ -43,7 +45,7 @@ export default function useScanAdd() {
       const entryIds: string[] = [];
       try {
         if (target.kind !== "deck") {
-          throw new Error("Proxies can only be added to a deck.");
+          throw new Error(i18n.t("scan:errors.proxiesDecksOnly"));
         }
         for (let i = 0; i < quantity; i += 1) {
           const entry = await decks.addDeckCard({

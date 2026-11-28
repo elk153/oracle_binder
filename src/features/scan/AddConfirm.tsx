@@ -1,3 +1,8 @@
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
+import useCopyValueLabel, { useLanguageOptions } from "../binder/useCopyValueLabel.ts";
+import { displayLanguageName } from "../../i18n/languageNames.ts";
+import "../../locales/scan.ts";
 import { useId, useState } from "react";
 import useCardPrintings from "../card-browser/useCardPrintings.ts";
 import { printingsInLanguage } from "../card-browser/printingLanguages.ts";
@@ -7,7 +12,7 @@ import {
   languageCodeOfPrinted,
   languageNameOfCode,
 } from "../cardLanguages.ts";
-import { FINISHES, LANGUAGES } from "../binder/copyOptions.ts";
+import { FINISHES } from "../binder/copyOptions.ts";
 import { guessFinish } from "./addSession.ts";
 import type { Finish } from "./addSession.ts";
 import { languageNameOf } from "./parseCollectorLine.ts";
@@ -41,9 +46,10 @@ function imageOf(card: CardBrowserCard): string | undefined {
 }
 
 function printingLabel(card: CardBrowserCard): string {
-  const set = card.set_name ?? card.set?.toUpperCase() ?? "Unknown set";
-  // D-074: a non-English printing names its language.
-  const language = card.lang && card.lang !== "en" ? ` · ${languageNameOfCode(card.lang) ?? card.lang}` : "";
+  const set = card.set_name ?? card.set?.toUpperCase() ?? i18n.t("scan:confirm.unknownSet");
+  // D-074: a non-English printing names its language (in the interface language, D-075).
+  const language =
+    card.lang && card.lang !== "en" ? ` · ${displayLanguageName(card.lang, i18n.language)}` : "";
   return `${set} #${card.collector_number ?? "?"}${language}`;
 }
 
@@ -64,6 +70,9 @@ export default function AddConfirm({
   onConfirm,
   onSkip,
 }: AddConfirmProps) {
+  const { t } = useTranslation("scan");
+  const valueLabel = useCopyValueLabel();
+  const languageOptions = useLanguageOptions();
   const [printing, setPrinting] = useState(card);
   const [isChoosingPrinting, setIsChoosingPrinting] = useState(choosePrinting);
   // Each card starts at the finish guessed from its foil mark (D-066).
@@ -95,7 +104,7 @@ export default function AddConfirm({
   const image = imageOf(printing);
 
   return (
-    <section className="scan-confirm" aria-label={`Add ${printing.name}`}>
+    <section className="scan-confirm" aria-label={t("confirm.label", { name: printing.printed_name ?? printing.name })}>
       <div className="scan-confirm__card">
         {image && <img className="scan-confirm__image" src={image} alt="" />}
         <div className="scan-confirm__details">
@@ -108,7 +117,7 @@ export default function AddConfirm({
               className="scan-confirm__change"
               onClick={() => setIsChoosingPrinting(true)}
             >
-              Change printing
+              {t("confirm.changePrinting")}
             </button>
           )}
         </div>
@@ -116,12 +125,12 @@ export default function AddConfirm({
 
       {isChoosingPrinting && (
         <label className="field">
-          Printing
+          {t("confirm.printing")}
           {printings.isLoading ? (
-            <span className="scan-confirm__hint" role="status">Loading printings…</span>
+            <span className="scan-confirm__hint" role="status">{t("confirm.loadingPrintings")}</span>
           ) : printings.error ? (
             <span className="scan-confirm__hint" role="alert">
-              Could not load printings: {printings.error.message}
+              {t("confirm.printingsFailed", { message: printings.error.message })}
             </span>
           ) : (
             <select
@@ -146,7 +155,7 @@ export default function AddConfirm({
 
       {showFinish && (
         <div className="field">
-          <label htmlFor={finishId}>Finish</label>
+          <label htmlFor={finishId}>{t("confirm.finish")}</label>
           <input
             id={finishId}
             className="scan-confirm__slider"
@@ -155,7 +164,7 @@ export default function AddConfirm({
             max={FINISHES.length - 1}
             step={1}
             value={finishIndex}
-            aria-valuetext={FINISHES[finishIndex]}
+            aria-valuetext={valueLabel(FINISHES[finishIndex])}
             onChange={(event) => setFinishIndex(Number(event.currentTarget.value))}
           />
           <div className="scan-confirm__finish-labels" aria-hidden="true">
@@ -166,7 +175,7 @@ export default function AddConfirm({
                   index === finishIndex ? " scan-confirm__finish-label--active" : ""
                 }`}
               >
-                {finish}
+                {valueLabel(finish)}
               </span>
             ))}
           </div>
@@ -176,9 +185,9 @@ export default function AddConfirm({
       {showFinish && (
         <div className="field">
           <label htmlFor={languageId}>
-            Language
+            {t("confirm.language")}
             {readLanguage && language === readLanguage && (
-              <span className="scan-confirm__hint"> (read on the card)</span>
+              <span className="scan-confirm__hint">{t("confirm.readOnCard")}</span>
             )}
           </label>
           <select
@@ -200,10 +209,10 @@ export default function AddConfirm({
               if (same) setPrinting(same);
             }}
           >
-            <option value="">Not set</option>
-            {LANGUAGES.map((name) => (
+            <option value="">{t("confirm.notSet")}</option>
+            {languageOptions.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {valueLabel(name)}
               </option>
             ))}
           </select>
@@ -211,13 +220,13 @@ export default function AddConfirm({
       )}
 
       <div className="scan-confirm__quantity">
-        <span className="scan-confirm__quantity-label">Quantity</span>
+        <span className="scan-confirm__quantity-label">{t("confirm.quantity")}</span>
         <button
           type="button"
           className="page__control page__button scan-confirm__step"
           onClick={() => setQuantity((current) => Math.max(1, current - 1))}
           disabled={quantity <= 1}
-          aria-label="One less"
+          aria-label={t("confirm.oneLess")}
         >
           −
         </button>
@@ -229,7 +238,7 @@ export default function AddConfirm({
           className="page__control page__button scan-confirm__step"
           onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
           disabled={quantity >= MAX_QUANTITY}
-          aria-label="One more"
+          aria-label={t("confirm.oneMore")}
         >
           +
         </button>
@@ -248,10 +257,10 @@ export default function AddConfirm({
             })
           }
         >
-          Add {quantity}
+          {t("confirm.add", { count: quantity })}
         </button>
         <button type="button" className="page__control page__button" onClick={onSkip}>
-          Skip
+          {t("confirm.skip")}
         </button>
       </div>
     </section>

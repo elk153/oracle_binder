@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/decks.ts";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
@@ -61,7 +63,7 @@ export default function useDeckManagement() {
   const decksQuery = useQuery({
     queryKey: decksKey,
     queryFn: async () => {
-      if (!user) throw new Error("Sign in to load decks.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("decks")
         .select("*")
@@ -78,7 +80,7 @@ export default function useDeckManagement() {
   const deckCardsQuery = useQuery({
     queryKey: deckCardsKey,
     queryFn: async () => {
-      if (!user) throw new Error("Sign in to load deck cards.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("deck_cards")
         .select("*")
@@ -94,7 +96,7 @@ export default function useDeckManagement() {
 
   const createDeck = useMutation<Deck, Error, string>({
     mutationFn: async (name) => {
-      if (!user) throw new Error("Sign in to create a deck.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("decks")
         .insert({ name: name.trim(), user_id: user.id })
@@ -119,7 +121,7 @@ export default function useDeckManagement() {
     ListSnapshot[]
   >({
     mutationFn: async ({ id, name }) => {
-      if (!user) throw new Error("Sign in to rename a deck.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("decks")
         .update({ name: name.trim() })
@@ -143,7 +145,7 @@ export default function useDeckManagement() {
 
   const deleteDeck = useMutation<Deck, Error, string, MarkedContext>({
     mutationFn: async (id) => {
-      if (!user) throw new Error("Sign in to delete a deck.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("decks")
         .delete()
@@ -170,7 +172,7 @@ export default function useDeckManagement() {
 
   const addDeckCard = useMutation<DeckCard, Error, NewDeckCard, ListSnapshot[]>({
     mutationFn: async (entry) => {
-      if (!user) throw new Error("Sign in to add a card to a deck.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const copyIds =
         entry.kind === "binder" && entry.binder_card_id
           ? [entry.binder_card_id]
@@ -225,7 +227,7 @@ export default function useDeckManagement() {
     MarkedContext
   >({
     mutationFn: async ({ id, changes }) => {
-      if (!user) throw new Error("Sign in to update a deck card.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       const { data, error } = await supabase
         .from("deck_cards")
         .update(changes)
@@ -264,7 +266,7 @@ export default function useDeckManagement() {
     MarkedContext
   >({
     mutationFn: async ({ by, values }) => {
-      if (!user) throw new Error("Sign in to remove deck cards.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       if (values.length === 0) return [];
       const { data, error } = await supabase
         .from("deck_cards")
@@ -316,7 +318,7 @@ export default function useDeckManagement() {
     MarkedContext
   >({
     mutationFn: async ({ ids, binderId, copyIds, undoWindow }) => {
-      if (!user) throw new Error("Sign in to remove cards from a deck.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       if (ids.length === 0) return [];
       await undoWindow?.wait;
       markLocalRealtimeChange("binder_cards", user.id, copyIds);
@@ -344,7 +346,7 @@ export default function useDeckManagement() {
 
   const deleteDeckEntries = useMutation<void, Error, DeferredEntryAction, MarkedContext>({
     mutationFn: async ({ ids, copyIds, undoWindow }) => {
-      if (!user) throw new Error("Sign in to delete deck cards.");
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       if (ids.length === 0) return;
       await undoWindow?.wait;
       markLocalRealtimeChange("binder_cards", user.id, copyIds);

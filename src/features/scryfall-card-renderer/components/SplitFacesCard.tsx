@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../../locales/cards.ts";
 import { useState } from 'react';
 import OracleText from "./OracleText.tsx";
 import { CardFaceMetadata } from './CardFrame.tsx';
@@ -8,6 +10,7 @@ import type { ShapeComponentProps } from '../types.ts';
  * same piece of card stock, shown at once rather than toggled.
  */
 export default function SplitFacesCard({ card, showDetailsMetadata = false }: ShapeComponentProps) {
+  const { t } = useTranslation("cards");
   const [activeIndex, setActiveIndex] = useState(0);
   const resolvedRotation = card.faces[activeIndex].rotation;
   const differentFaceOrientation = card.faces[0].rotation !== card.faces[1].rotation
@@ -124,7 +127,7 @@ export default function SplitFacesCard({ card, showDetailsMetadata = false }: Sh
             type="button"
             onClick={() => setActiveIndex((i) => (i === 0 ? 1 : 0))}
           >
-            ↺ Rotate to {card.faces[nextFace].name}
+            {t("renderer.rotateTo", { name: card.faces[nextFace].name })}
           </button>
         </div>
       </>

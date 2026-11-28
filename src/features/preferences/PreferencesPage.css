@@ -1,0 +1,109 @@
+/* D-075: user preferences page. The shell, heading and title come from
+   layout.css (.page, .page__heading, .page__title). */
+
+.preferences-page__heading,
+.preferences-page__section {
+  width: min(100%, 32rem);
+}
+
+.preferences-page__section {
+  box-sizing: border-box;
+  margin: 0 auto 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.preferences-page__section-title {
+  margin: 0 0 0.75rem;
+  color: var(--text-accent);
+  font-size: 0.95rem;
+}
+
+.preferences-page__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Language: one pill per language, the chosen one filled. */
+.preferences-page__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.preferences-page__choice {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.preferences-page__choice:hover {
+  border-color: var(--text-accent);
+}
+
+.preferences-page__choice--selected {
+  border-color: var(--text-accent);
+  color: var(--bg-header);
+  background: var(--text-accent);
+  font-weight: 700;
+}
+
+.preferences-page__value,
+.preferences-page__text {
+  color: var(--text-secondary);
+}
+
+.preferences-page__text {
+  margin: 0 0 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.preferences-page__logout {
+  --icon-size: 1.2rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The icon's parts are styled as dimmed navbar icons by navbar-shared.css;
+   on this button they use the text color instead. */
+.preferences-page__logout .nc-trace {
+  stroke: currentcolor;
+  opacity: 1;
+}
+
+.preferences-page__logout .nc-core {
+  fill: currentcolor;
+  opacity: 1;
+}
+
+.preferences-page__logout .nav-icon {
+  color: currentcolor;
+}
+
+.preferences-page__logout:hover:not(:disabled) {
+  border-color: var(--text-accent);
+}
+
+.preferences-page__logout:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

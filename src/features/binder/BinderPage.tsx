@@ -1,3 +1,7 @@
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
+import "../../locales/binder.ts";
+import "../../locales/cards.ts";
 import { useMemo, useState } from "react";
 import {
   parseAsString,
@@ -29,6 +33,7 @@ import {
   DISPOSAL_STATUSES,
   countText,
   disposalLabel,
+  errorText,
   runUndoable,
   type DisposalStatus,
 } from "../selection/selectionActions.ts";
@@ -38,7 +43,7 @@ const BINDER_VIEWS = ["all", "binders"] as const;
 const HISTORY_FILTER = "history";
 
 function copiesText(count: number) {
-  return countText(count, "copy", "copies");
+  return countText(count, "copies");
 }
 
 type BinderDialogState =
@@ -53,12 +58,16 @@ function binderErrorMessage(error: unknown): string {
     "code" in error &&
     error.code === "23505"
   ) {
-    return "You already have a binder with this name.";
+    return i18n.t("binder:notices.nameTaken");
   }
-  return error instanceof Error ? error.message : "The request failed.";
+  return error instanceof Error ? error.message : i18n.t("errors.requestFailed");
 }
 
 export default function BinderPage() {
+  const { t } = useTranslation("binder");
+  const { t: tCommon } = useTranslation();
+  const { t: tGlossary } = useTranslation("glossary");
+  const { t: tCards } = useTranslation("cards");
   const [view, setView] = useQueryState(
     "view",
     parseAsStringLiteral(BINDER_VIEWS).withDefault("binders"),
@@ -189,13 +198,13 @@ export default function BinderPage() {
     try {
       if (binderDialog.mode === "create") {
         await binder.bindersQuery.createBinder.mutateAsync(values);
-        notify.info(`Created binder “${values.name}”.`);
+        notify.info(t("notices.created", { name: values.name }));
       } else {
         await binder.bindersQuery.updateBinder.mutateAsync({
           id: binderDialog.binder.id,
           ...values,
         });
-        notify.info(`Updated binder “${values.name}”.`);
+        notify.info(t("notices.updated", { name: values.name }));
       }
       setBinderDialog(null);
     } catch (error) {
@@ -207,23 +216,16 @@ export default function BinderPage() {
     const count = unallocatedOwnedCopies.filter(
       (copy) => copy.binder_id === target.id,
     ).length;
-    const cardWord = count === 1 ? "card moves" : "cards move";
-    if (
-      !window.confirm(
-        `Delete “${target.name}”? ${count} ${cardWord} to Loose.`,
-      )
-    ) {
+    if (!window.confirm(t("notices.confirmDelete", { name: target.name, count }))) {
       return;
     }
     try {
       await binder.bindersQuery.deleteBinder.mutateAsync(target.id);
       if (selectedBinderId === target.id) void setSelectedBinderId(null);
-      notify.info(`Deleted “${target.name}”; ${count} ${cardWord} to Loose.`);
+      notify.info(t("notices.deleted", { name: target.name, count }));
     } catch (error) {
       notify.error(
-        `Could not delete binder: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
+        tCommon("errors.withMessage", { failure: t("notices.deleteFailed"), message: errorText(error) }),
       );
     }
   }
@@ -236,13 +238,11 @@ export default function BinderPage() {
 
     try {
       await binder.copies.moveCopies.mutateAsync({ ids, binderId: destination });
-      notify.info(`Moved ${ids.length} ${ids.length === 1 ? "copy" : "copies"}.`);
+      notify.info(t("notices.moved", { count: ids.length }));
       setSelectedCardIds(new Set());
     } catch (error) {
       notify.error(
-        `Could not move selected copies: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
+        tCommon("errors.withMessage", { failure: t("notices.moveFailed"), message: errorText(error) }),
       );
     }
   }
@@ -257,8 +257,8 @@ export default function BinderPage() {
     setSelectedCardIds(new Set());
     void runUndoable(
       notify,
-      `Disposed ${copiesText(ids.length)} as ${disposalLabel(status).toLowerCase()}.`,
-      "Could not dispose the selected copies",
+      t("notices.disposed", { copies: copiesText(ids.length), status: disposalLabel(status) }),
+      t("notices.disposeFailed"),
       (undoWindow) => binder.copies.disposeCopies.mutateAsync({ ids, status, undoWindow }),
     );
   }
@@ -269,8 +269,8 @@ export default function BinderPage() {
     setSelectedCardIds(new Set());
     void runUndoable(
       notify,
-      `Deleted ${copiesText(ids.length)}.`,
-      "Could not delete the selected copies",
+      t("notices.deletedCopies", { copies: copiesText(ids.length) }),
+      t("notices.deleteCopiesFailed"),
       (undoWindow) => binder.copies.deleteCopies.mutateAsync({ ids, undoWindow }),
     );
   }
@@ -281,10 +281,10 @@ export default function BinderPage() {
       onSuccess: (wasFavorite) =>
         notify.info(
           wasFavorite
-            ? `Removed ${card.name} from Favorites.`
-            : `Added ${card.name} to Favorites.`,
+            ? tCards("notices.removedFavorite", { name: card.name })
+            : tCards("notices.addedFavorite", { name: card.name }),
         ),
-      onError: (error) => notify.error(`Could not update Favorites: ${error.message}`),
+      onError: (error) => notify.error(t("notices.favoriteFailed", { message: error.message })),
     });
   }
 
@@ -323,15 +323,15 @@ export default function BinderPage() {
   return (
     <section className="page binder-page">
       <header className="page__heading">
-        <h1 className="page__title">Binder</h1>
-        <div className="binder-page__view-switch" role="group" aria-label="Binder view">
+        <h1 className="page__title">{tGlossary("binder")}</h1>
+        <div className="binder-page__view-switch" role="group" aria-label={t("page.viewGroup")}>
           <button
             type="button"
             className="page__control page__button"
             aria-pressed={view === "all"}
             onClick={() => void setView("all")}
           >
-            All cards
+            {t("page.allCards")}
           </button>
           <button
             type="button"
@@ -339,44 +339,44 @@ export default function BinderPage() {
             aria-pressed={view === "binders"}
             onClick={() => void setView("binders")}
           >
-            Binders
+            {t("page.binders")}
           </button>
         </div>
       </header>
 
       {binder.copies.error && (
         <p className="page__message page__message--error" role="alert">
-          Could not load Binder copies: {binder.copies.error.message}
+          {t("page.copiesFailed", { message: binder.copies.error.message })}
         </p>
       )}
       {binder.bindersError && (
         <p className="page__message page__message--error" role="alert">
-          Could not load binders: {binder.bindersError.message}
+          {t("page.bindersFailed", { message: binder.bindersError.message })}
         </p>
       )}
       {binder.realtimeError && (
         <p className="page__message page__message--error" role="alert">
-          Updates from other devices may be delayed: {binder.realtimeError.message}
+          {t("page.updatesDelayed", { message: binder.realtimeError.message })}
         </p>
       )}
       {decks.error && (
         <p className="page__message" role="alert">
-          Could not load decks: {decks.error.message}
+          {t("page.decksFailed", { message: decks.error.message })}
         </p>
       )}
       {cardsQuery.error && (
         <p className="page__message page__message--error" role="alert">
-          Could not load card printings: {cardsQuery.error.message}
+          {t("page.printingsFailed", { message: cardsQuery.error.message })}
         </p>
       )}
       {invalidCardData && (
         <p className="page__message page__message--error" role="alert">
-          Scryfall returned card data in an unexpected format.
+          {t("page.cardsInvalid")}
         </p>
       )}
 
       {view === "binders" && (
-        <section className="binder-page__binders" aria-label="Your binders">
+        <section className="binder-page__binders" aria-label={t("page.yourBinders")}>
           <div className="binder-page__create">
             <button
               type="button"
@@ -384,7 +384,7 @@ export default function BinderPage() {
               onClick={() => setBinderDialog({ mode: "create" })}
               disabled={binder.bindersLoading}
             >
-              Create binder
+              {t("page.create")}
             </button>
           </div>
 
@@ -398,10 +398,10 @@ export default function BinderPage() {
                   <BinderCover
                     color={target.color}
                     onSelect={() => chooseBinder(target.id)}
-                    label={`Open ${target.name}, ${count} ${count === 1 ? "copy" : "copies"}`}
+                    label={t("page.open", { name: target.name, count })}
                   />
                   <h2 className="binder-page__binder-name">{target.name}</h2>
-                  <p className="binder-page__binder-count">{count} {count === 1 ? "copy" : "copies"}</p>
+                  <p className="binder-page__binder-count">{copiesText(count)}</p>
                   <div className="page__card-actions">
                     <button
                       type="button"
@@ -410,10 +410,10 @@ export default function BinderPage() {
                         setBinderDialog({ mode: "modify", binder: target })
                       }
                     >
-                      Modify
+                      {t("page.modify")}
                     </button>
                     <button type="button" className="page__control page__button page__card-action" onClick={() => void deleteBinder(target)}>
-                      Delete
+                      {tCommon("actions.delete")}
                     </button>
                   </div>
                 </article>
@@ -423,10 +423,10 @@ export default function BinderPage() {
               <BinderCover
                 color={LOOSE_BINDER_COLOR}
                 onSelect={() => chooseBinder("loose")}
-                label={`Open Loose, ${looseCopies.length} ${looseCopies.length === 1 ? "copy" : "copies"}`}
+                label={t("page.open", { name: tGlossary("loose"), count: looseCopies.length })}
               />
-              <h2 className="binder-page__binder-name">Loose</h2>
-              <p className="binder-page__binder-count">{looseCopies.length} {looseCopies.length === 1 ? "copy" : "copies"}</p>
+              <h2 className="binder-page__binder-name">{tGlossary("loose")}</h2>
+              <p className="binder-page__binder-count">{copiesText(looseCopies.length)}</p>
             </article>
           </div>
         </section>
@@ -436,7 +436,7 @@ export default function BinderPage() {
         <>
           <div className="page__toolbar">
             <label className="page__label">
-              Show
+              {t("page.show")}
               <select
                 className="page__control"
                 value={selectedBinderId ?? ""}
@@ -445,21 +445,24 @@ export default function BinderPage() {
                   void setSelectedBinderId(event.currentTarget.value || null);
                 }}
               >
-                <option value="">All binders and Loose</option>
-                <option value="loose">Loose</option>
+                <option value="">{t("page.allPlaces")}</option>
+                <option value="loose">{tGlossary("loose")}</option>
                 {binder.binders.map((target) => (
                   <option key={target.id} value={target.id}>
                     {target.name}
                   </option>
                 ))}
-                <option value={HISTORY_FILTER}>History (sold, lost, given away)</option>
+                <option value={HISTORY_FILTER}>{t("page.history")}</option>
               </select>
             </label>
           </div>
 
           <SelectionBar
             count={selectedCardIds.size}
-            summary={`${selectedCardIds.size} ${selectedCardIds.size === 1 ? "card" : "cards"} (${copiesText(selectionCopies.length)})`}
+            summary={t("page.selection", {
+              cards: countText(selectedCardIds.size, "cards"),
+              copies: copiesText(selectionCopies.length),
+            })}
             shownCount={orderedCards.length}
             onSelectAll={() => setSelectedCardIds(new Set(orderedCards.map((card) => card.id)))}
             onClear={() => setSelectedCardIds(new Set())}
@@ -467,14 +470,14 @@ export default function BinderPage() {
             {!isHistory && (
               <>
                 <label className="page__label">
-                  Move to
+                  {t("page.moveTo")}
                   <select
                     className="page__control"
                     value={moveDestination}
                     onChange={(event) => setMoveDestination(event.currentTarget.value)}
                   >
-                    <option value="">Choose destination</option>
-                    <option value="loose">Loose</option>
+                    <option value="">{t("page.chooseDestination")}</option>
+                    <option value="loose">{tGlossary("loose")}</option>
                     {binder.binders.map((target) => (
                       <option key={target.id} value={target.id}>
                         {target.name}
@@ -488,10 +491,10 @@ export default function BinderPage() {
                   onClick={() => void moveSelectedCopies()}
                   disabled={!moveDestination || binder.isPending}
                 >
-                  Move
+                  {t("page.move")}
                 </button>
                 <label className="page__label">
-                  Dispose as
+                  {t("page.disposeAs")}
                   <select
                     className="page__control"
                     value={disposeStatus}
@@ -499,10 +502,10 @@ export default function BinderPage() {
                       setDisposeStatus(event.currentTarget.value as DisposalStatus | "")
                     }
                   >
-                    <option value="">Choose reason</option>
+                    <option value="">{t("page.chooseReason")}</option>
                     {DISPOSAL_STATUSES.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {disposalLabel(option.value)}
                       </option>
                     ))}
                   </select>
@@ -513,7 +516,7 @@ export default function BinderPage() {
                   onClick={disposeSelectedCopies}
                   disabled={!disposeStatus}
                 >
-                  Dispose
+                  {t("page.dispose")}
                 </button>
               </>
             )}
@@ -522,7 +525,7 @@ export default function BinderPage() {
               className="page__control page__button"
               onClick={deleteSelectedCopies}
             >
-              Delete
+              {tCommon("actions.delete")}
             </button>
           </SelectionBar>
 
@@ -539,16 +542,16 @@ export default function BinderPage() {
           )}
 
           {binder.copies.isLoading || decks.isLoading || cardsLoading ? (
-            <p className="page__message" role="status">Loading Binder…</p>
+            <p className="page__message" role="status">{t("page.loading")}</p>
           ) : orderedCards.length > 0 ? (
-            <div className="card-grid" aria-label="Binder cards">
+            <div className="card-grid" aria-label={t("page.cards")}>
               {orderedCards.map((card) => (
                 <article className="binder-page__card" key={card.id}>
                   <SelectionCheckbox
                     checked={selectedCardIds.has(card.id)}
                     onChange={() => toggleCardSelection(card.id)}
-                    label="Select copies"
-                    ariaLabel={`Select all ${isHistory ? "disposed" : "owned"} copies of ${card.name} in this view`}
+                    label={t("page.selectCopies")}
+                    ariaLabel={t(isHistory ? "page.selectDisposed" : "page.selectOwned", { name: card.name })}
                   />
                   <CardTile
                     card={card}
@@ -566,15 +569,15 @@ export default function BinderPage() {
           ) : (
             <p className="page__message">
               {selectedBinderId === HISTORY_FILTER
-                ? "Your Binder has no disposed copies."
+                ? t("page.emptyHistory")
                 : selectedBinderId
-                  ? "No owned copies are in this binder."
-                  : "Your Binder is empty."}
+                  ? t("page.emptyFolder")
+                  : t("page.empty")}
             </p>
           )}
           {rows.length === 0 && viewCards.length > 0 && (
             <p className="page__message">
-              No cards match these filters.
+              {t("page.noMatch")}
             </p>
           )}
         </>

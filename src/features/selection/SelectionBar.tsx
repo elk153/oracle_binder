@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import "./Selection.css";
 
@@ -27,12 +28,13 @@ export default function SelectionBar({
   onClear,
   children,
 }: SelectionBarProps) {
+  const { t } = useTranslation();
   if (shownCount === 0) return null;
   return (
-    <div className="page__toolbar selection-bar" role="toolbar" aria-label="Selection">
+    <div className="page__toolbar selection-bar" role="toolbar" aria-label={t("selection.label")}>
       {count > 0 && (
         <span className="selection-bar__summary" aria-live="polite">
-          {summary} selected
+          {t("selection.selected", { summary })}
         </span>
       )}
       <button
@@ -41,12 +43,12 @@ export default function SelectionBar({
         onClick={onSelectAll}
         disabled={count === shownCount}
       >
-        Select all shown
+        {t("selection.selectAllShown")}
       </button>
       {count > 0 && (
         <>
           <button type="button" className="page__control page__button" onClick={onClear}>
-            Clear
+            {t("selection.clear")}
           </button>
           {children}
         </>

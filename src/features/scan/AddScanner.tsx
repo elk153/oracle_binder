@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "react-i18next";
+import "../../locales/scan.ts";
 import { useState } from "react";
 import useBinders from "../binder/useBinders.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
@@ -9,7 +11,6 @@ import type { AddConfirmation } from "./AddConfirm.tsx";
 import type { CardBrowserCard } from "../card-browser/types.ts";
 import useScanAdd from "./useScanAdd.ts";
 import type { AddedBatch } from "./useScanAdd.ts";
-import { describeTarget, describeType } from "./addSession.ts";
 import type { AddSession } from "./addSession.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
 import { createUndoWindow, isUndoneError } from "../undoWindow.ts";
@@ -24,6 +25,9 @@ type AddedCards = { batch: AddedBatch; count: number; name: string };
 // so scanning resumes at once, and the notification stack offers Undo
 // (D-080).
 export default function AddScanner() {
+  const { t } = useTranslation("scan");
+  const { t: tCommon } = useTranslation();
+  const { t: tGlossary } = useTranslation("glossary");
   const binders = useBinders();
   const decks = useDeckManagement();
   const [session, setSession] = useState<AddSession | null>(null);
@@ -48,18 +52,22 @@ export default function AddScanner() {
     // while this one is saved.
     setPending(null);
     const { name } = confirmation.card;
-    notify.info(`Adding ${confirmation.quantity} × ${name}…`);
+    notify.info(t("add.adding", { count: confirmation.quantity, name }));
 
     const { batch, added, requested, error } = await addCards(session, confirmation);
     if (added === 0) {
-      notify.error(`Could not add ${name}: ${error?.message ?? "the request failed."}`);
+      notify.error(t("add.failed", { name, message: error?.message ?? tCommon("errors.requestFailed") }));
       return;
     }
     offerUndo(
-      error ? `Added ${added} of ${requested} × ${name}.` : `Added ${added} × ${name}.`,
+      error
+        ? t("add.addedSome", { added, requested, name })
+        : t("add.added", { count: added, name }),
       { batch, count: added, name },
     );
-    if (error) notify.error(`Could not add the other ${requested - added} × ${name}: ${error.message}`);
+    if (error) {
+      notify.error(t("add.othersFailed", { count: requested - added, name, message: error.message }));
+    }
   }
 
   // The cards are already saved, so here the undo window does not delay a
@@ -75,14 +83,14 @@ export default function AddScanner() {
 
   async function undoAdd({ batch, count, name }: AddedCards) {
     const { error } = await undo(batch);
-    if (error) notify.error(`Undo failed: ${error.message}`);
-    else notify.info(`Removed ${count} × ${name}.`);
+    if (error) notify.error(t("add.undoFailed", { message: error.message }));
+    else notify.info(t("add.removed", { count, name }));
   }
 
   if (binders.isLoading || decks.isLoading) {
     return (
       <p className="page__message" aria-live="polite" aria-busy="true">
-        Loading your binders and decks…
+        {t("add.loading")}
       </p>
     );
   }
@@ -91,7 +99,7 @@ export default function AddScanner() {
   if (loadError) {
     return (
       <p className="page__message page__message--error" role="alert">
-        Could not load your binders and decks: {loadError.message}
+        {t("add.loadFailed", { message: loadError.message })}
       </p>
     );
   }
@@ -114,15 +122,23 @@ export default function AddScanner() {
     <>
       <div className="scan-add__session">
         <p className="scan-add__summary">
-          Adding to <strong className="scan-add__target">{describeTarget(session.target)}</strong> · {describeType(session.type)}
+          <Trans
+            t={t}
+            i18nKey="add.summary"
+            values={{
+              target: session.target.kind === "loose" ? tGlossary("loose") : session.target.name,
+              type: session.type === "owned" ? t("add.owned") : t("add.proxy"),
+            }}
+            components={{ target: <strong className="scan-add__target" /> }}
+          />
         </p>
         <button
           type="button"
           className="page__control page__button"
           onClick={() => setIsEditing(true)}
-          aria-label="Change the Add session"
+          aria-label={t("add.changeSession")}
         >
-          Change
+          {t("add.change")}
         </button>
       </div>
       <ScanCamera

@@ -1,0 +1,83 @@
+{
+  "page": {
+    "title": "Scan a card",
+    "identifyTitle": "Identify a card",
+    "addTitle": "Add cards",
+    "changeMode": "Change mode",
+    "intro": "What do you want to do?",
+    "identify": "Identify",
+    "identifyText": "Find a card and open its details.",
+    "add": "Add",
+    "addText": "Add cards one after another to a $t(glossary:binder) or a $t(glossary:deck). Requires sign-in.",
+    "signInToAdd": "Sign in to add cards to your $t(glossary:binders) and $t(glossary:decks).",
+    "signIn": "Sign in"
+  },
+  "camera": {
+    "insecure": "The camera only works on a secure (https://) connection.",
+    "unsupported": "This browser can't use the camera.",
+    "denied": "Camera access is blocked. Allow the camera for this site in your browser settings, then try again.",
+    "not-found": "No camera was found on this device.",
+    "in-use": "The camera couldn't start. Close other apps that use it, then try again.",
+    "unknown": "The camera couldn't start.",
+    "tryAgain": "Try again",
+    "view": "Camera view",
+    "starting": "Starting the camera…",
+    "found": "Card found: {{name}}.",
+    "readName": "Read the name instead",
+    "readCollector": "Read the set and number instead"
+  },
+  "guide": {
+    "aiming": "Hold the card close: fill the box with the set and number (bottom left of the card).",
+    "aiming-title": "Put the card name (top left of the card) in the box.",
+    "reading-collector": "Reading the set and number. Hold still.",
+    "reading-title": "Reading the card name. Hold still.",
+    "found": "Card found."
+  },
+  "add": {
+    "adding": "Adding {{count}} × {{name}}…",
+    "failed": "Could not add {{name}}: {{message}}",
+    "addedSome": "Added {{added}} of {{requested}} × {{name}}.",
+    "added": "Added {{count}} × {{name}}.",
+    "othersFailed": "Could not add the other {{count}} × {{name}}: {{message}}",
+    "undoFailed": "Undo failed: {{message}}",
+    "removed": "Removed {{count}} × {{name}}.",
+    "loading": "Loading your $t(glossary:binders) and $t(glossary:decks)…",
+    "loadFailed": "Could not load your $t(glossary:binders) and $t(glossary:decks): {{message}}",
+    "summary": "Adding to <target>{{target}}</target> · {{type}}",
+    "owned": "Owned",
+    "proxy": "$t(glossary:proxy)",
+    "changeSession": "Change the Add session",
+    "change": "Change"
+  },
+  "setup": {
+    "addTo": "Add to",
+    "cardsAre": "Cards are",
+    "ownedCopies": "Owned copies",
+    "proxies": "$t(glossary:proxies)",
+    "decksOnly": "($t(glossary:decks) only)",
+    "details": "Copy details for every card (optional)",
+    "start": "Start scanning"
+  },
+  "confirm": {
+    "label": "Add {{name}}",
+    "changePrinting": "Change printing",
+    "printing": "Printing",
+    "loadingPrintings": "Loading printings…",
+    "printingsFailed": "Could not load printings: {{message}}",
+    "unknownSet": "Unknown set",
+    "finish": "Finish",
+    "language": "Language",
+    "readOnCard": " (read on the card)",
+    "notSet": "Not set",
+    "quantity": "Quantity",
+    "oneLess": "One less",
+    "oneMore": "One more",
+    "add": "Add {{count}}",
+    "skip": "Skip"
+  },
+  "errors": {
+    "textUnread": "The text could not be read.",
+    "unexpectedCard": "Scryfall returned an unexpected card.",
+    "proxiesDecksOnly": "$t(glossary:proxies) can only be added to a $t(glossary:deck)."
+  }
+}

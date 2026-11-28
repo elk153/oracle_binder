@@ -1,0 +1,83 @@
+{
+  "page": {
+    "title": "Een kaart scannen",
+    "identifyTitle": "Een kaart herkennen",
+    "addTitle": "Kaarten toevoegen",
+    "changeMode": "Modus wijzigen",
+    "intro": "Wat wil je doen?",
+    "identify": "Herkennen",
+    "identifyText": "Een kaart vinden en de details openen.",
+    "add": "Toevoegen",
+    "addText": "Kaarten een voor een aan een $t(glossary:binder) of $t(glossary:deck) toevoegen. Aanmelden vereist.",
+    "signInToAdd": "Meld je aan om kaarten aan je $t(glossary:binders) en $t(glossary:decks) toe te voegen.",
+    "signIn": "Aanmelden"
+  },
+  "camera": {
+    "insecure": "De camera werkt alleen via een beveiligde (https://) verbinding.",
+    "unsupported": "Deze browser kan de camera niet gebruiken.",
+    "denied": "Cameratoegang is geblokkeerd. Sta de camera voor deze site toe in de browserinstellingen en probeer het opnieuw.",
+    "not-found": "Er is geen camera gevonden op dit apparaat.",
+    "in-use": "De camera kon niet starten. Sluit andere apps die hem gebruiken en probeer het opnieuw.",
+    "unknown": "De camera kon niet starten.",
+    "tryAgain": "Opnieuw proberen",
+    "view": "Camerabeeld",
+    "starting": "Camera wordt gestart…",
+    "found": "Kaart gevonden: {{name}}.",
+    "readName": "In plaats daarvan de naam lezen",
+    "readCollector": "In plaats daarvan set en nummer lezen"
+  },
+  "guide": {
+    "aiming": "Houd de kaart dichtbij: vul het kader met de set en het nummer (linksonder op de kaart).",
+    "aiming-title": "Zet de kaartnaam (linksboven op de kaart) in het kader.",
+    "reading-collector": "Set en nummer worden gelezen. Stilhouden.",
+    "reading-title": "Kaartnaam wordt gelezen. Stilhouden.",
+    "found": "Kaart gevonden."
+  },
+  "add": {
+    "adding": "{{count}} × {{name}} wordt toegevoegd…",
+    "failed": "{{name}} toevoegen is mislukt: {{message}}",
+    "addedSome": "{{added}} van {{requested}} × {{name}} toegevoegd.",
+    "added": "{{count}} × {{name}} toegevoegd.",
+    "othersFailed": "De andere {{count}} × {{name}} toevoegen is mislukt: {{message}}",
+    "undoFailed": "Ongedaan maken is mislukt: {{message}}",
+    "removed": "{{count}} × {{name}} verwijderd.",
+    "loading": "Je $t(glossary:binders) en $t(glossary:decks) worden geladen…",
+    "loadFailed": "Je $t(glossary:binders) en $t(glossary:decks) laden is mislukt: {{message}}",
+    "summary": "Toevoegen aan <target>{{target}}</target> · {{type}}",
+    "owned": "In bezit",
+    "proxy": "$t(glossary:proxy)",
+    "changeSession": "Toevoegsessie wijzigen",
+    "change": "Wijzigen"
+  },
+  "setup": {
+    "addTo": "Toevoegen aan",
+    "cardsAre": "De kaarten zijn",
+    "ownedCopies": "Eigen exemplaren",
+    "proxies": "$t(glossary:proxies)",
+    "decksOnly": "(alleen $t(glossary:decks))",
+    "details": "Details voor elke kaart (optioneel)",
+    "start": "Beginnen met scannen"
+  },
+  "confirm": {
+    "label": "{{name}} toevoegen",
+    "changePrinting": "Andere versie kiezen",
+    "printing": "Versie",
+    "loadingPrintings": "Versies worden geladen…",
+    "printingsFailed": "Versies laden is mislukt: {{message}}",
+    "unknownSet": "Onbekende set",
+    "finish": "Afwerking",
+    "language": "Taal",
+    "readOnCard": " (gelezen op de kaart)",
+    "notSet": "Niet ingesteld",
+    "quantity": "Aantal",
+    "oneLess": "Eén minder",
+    "oneMore": "Eén meer",
+    "add": "{{count}} toevoegen",
+    "skip": "Overslaan"
+  },
+  "errors": {
+    "textUnread": "De tekst kon niet worden gelezen.",
+    "unexpectedCard": "Scryfall gaf een onverwachte kaart.",
+    "proxiesDecksOnly": "$t(glossary:proxies) kunnen alleen aan een $t(glossary:deck) worden toegevoegd."
+  }
+}

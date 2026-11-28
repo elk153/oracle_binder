@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import "../../../locales/cards.ts";
 import { useState } from 'react';
 import CardFrame from './CardFrame.tsx';
 import type { ShapeComponentProps } from '../types.ts';
@@ -8,6 +10,7 @@ import type { ShapeComponentProps } from '../types.ts';
  * time, toggled by the person.
  */
 export default function ToggleFacesCard({ card, showDetailsMetadata = false }: ShapeComponentProps) {
+  const { t } = useTranslation("cards");
   const [activeIndex, setActiveIndex] = useState(0);
   const face = card.faces[activeIndex];
   const nextFace = card.faces.length > 1
@@ -28,9 +31,9 @@ export default function ToggleFacesCard({ card, showDetailsMetadata = false }: S
             type="button"
             className="scryfall-card__flip-button"
             onClick={() => setActiveIndex((i) => (i + 1) % card.faces.length)}
-            aria-label={`Show ${nextFace.name}`}
+            aria-label={t("renderer.show", { name: nextFace.name })}
           >
-            ⟲ Flip to {nextFace.name}
+            {t("renderer.flipTo", { name: nextFace.name })}
           </button>
         </div>
       )}

@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import "../../locales/decks.ts";
+import "../../locales/cards.ts";
 import { useEffect, useMemo, useState } from "react";
 import {
   parseAsString,
@@ -26,6 +29,7 @@ import {
   DISPOSAL_STATUSES,
   countText,
   disposalLabel,
+  errorText,
   runUndoable,
   type DisposalStatus,
 } from "../selection/selectionActions.ts";
@@ -61,6 +65,10 @@ function getDeckCover(
 }
 
 export default function DecksPage() {
+  const { t } = useTranslation("decks");
+  const { t: tCommon } = useTranslation();
+  const { t: tGlossary } = useTranslation("glossary");
+  const { t: tCards } = useTranslation("cards");
   const [view, setView] = useQueryState(
     "view",
     parseAsStringLiteral(DECK_VIEWS).withDefault("decks"),
@@ -178,28 +186,20 @@ export default function DecksPage() {
     try {
       await decks.createDeck(name);
       setNewDeckName("");
-      notify.info(`Created deck “${name}”.`);
+      notify.info(t("notices.created", { name }));
     } catch (error) {
-      notify.error(
-        `Could not create deck: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(tCommon("errors.withMessage", { failure: t("notices.createFailed"), message: errorText(error) }));
     }
   }
 
   async function renameDeck(deck: Deck) {
-    const name = window.prompt("Rename deck", deck.name)?.trim();
+    const name = window.prompt(t("notices.renamePrompt"), deck.name)?.trim();
     if (!name || name === deck.name) return;
     try {
       await decks.renameDeck({ id: deck.id, name });
-      notify.info(`Renamed deck to “${name}”.`);
+      notify.info(t("notices.renamed", { name }));
     } catch (error) {
-      notify.error(
-        `Could not rename deck: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(tCommon("errors.withMessage", { failure: t("notices.renameFailed"), message: errorText(error) }));
     }
   }
 
@@ -207,25 +207,15 @@ export default function DecksPage() {
     const count = decks.deckCards.filter(
       (entry) => entry.deck_id === deck.id,
     ).length;
-    if (
-      !window.confirm(
-        `Delete “${deck.name}”? This permanently removes ${count} ${
-          count === 1 ? "deck entry" : "deck entries"
-        }. Assigned Binder copies will become Loose.`,
-      )
-    ) {
+    if (!window.confirm(t("notices.confirmDelete", { name: deck.name, count }))) {
       return;
     }
     try {
       await decks.deleteDeck(deck.id);
       if (selectedDeckId === deck.id) void setSelectedDeckId(null);
-      notify.info(`Deleted “${deck.name}” and its ${count} deck entries.`);
+      notify.info(t("notices.deleted", { name: deck.name, count }));
     } catch (error) {
-      notify.error(
-        `Could not delete deck: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(tCommon("errors.withMessage", { failure: t("notices.deleteFailed"), message: errorText(error) }));
     }
   }
 
@@ -242,7 +232,9 @@ export default function DecksPage() {
   function fromText() {
     const deckIds = new Set(selectionEntries.map((entry) => entry.deck_id));
     const [only] = deckIds;
-    return deckIds.size === 1 ? (deckNames.get(only) ?? "the deck") : "decks";
+    return deckIds.size === 1
+      ? (deckNames.get(only) ?? t("notices.theDeck"))
+      : tGlossary("decks");
   }
 
   // D-079 bulk actions with an 8-second undo buffer (runUndoable).
@@ -253,14 +245,21 @@ export default function DecksPage() {
     if (owned > 0 && !removeDestination) return;
     const binderId = removeDestination && removeDestination !== "loose" ? removeDestination : null;
     const destination = binderId
-      ? (binder.binders.find((target) => target.id === binderId)?.name ?? "the binder")
-      : "Loose";
+      ? (binder.binders.find((target) => target.id === binderId)?.name ?? t("notices.theBinder"))
+      : tGlossary("loose");
+    const cardsText = countText(ids.length, "cards");
     const text =
-      `Removed ${countText(ids.length, "card")} from ${fromText()}` +
-      (owned > 0 ? `; ${countText(owned, "copy", "copies")} to ${destination}.` : ".");
+      owned > 0
+        ? t("notices.removedWithCopies", {
+            cards: cardsText,
+            from: fromText(),
+            copies: countText(owned, "copies"),
+            destination,
+          })
+        : t("notices.removed", { cards: cardsText, from: fromText() });
     setSelectedEntryIds(new Set());
     setRemoveDestination("");
-    void runUndoable(notify, text, "Could not remove the selected cards", (undoWindow) =>
+    void runUndoable(notify, text, t("notices.removeFailed"), (undoWindow) =>
       decks.removeDeckEntries({ ids, binderId, undoWindow }),
     );
   }
@@ -274,12 +273,14 @@ export default function DecksPage() {
     );
     if (!status || ids.length === 0) return;
     const skipped = selectionEntries.length - ids.length;
+    const disposed = { copies: countText(ids.length, "copies"), status: disposalLabel(status) };
     const text =
-      `Disposed ${countText(ids.length, "copy", "copies")} as ${disposalLabel(status).toLowerCase()}` +
-      (skipped > 0 ? `; ${countText(skipped, "proxy or virtual card", "proxy or virtual cards")} skipped.` : ".");
+      skipped > 0
+        ? t("notices.disposedSkipped", { ...disposed, skipped: t("count.otherCards", { count: skipped }) })
+        : t("notices.disposed", disposed);
     setSelectedEntryIds(new Set());
     setDisposeStatus("");
-    void runUndoable(notify, text, "Could not dispose the selected copies", (undoWindow) =>
+    void runUndoable(notify, text, t("notices.disposeFailed"), (undoWindow) =>
       binder.copies.disposeCopies.mutateAsync({ ids, status, undoWindow }),
     );
   }
@@ -288,11 +289,17 @@ export default function DecksPage() {
     const ids = selectionEntries.map((entry) => entry.id);
     if (ids.length === 0) return;
     const owned = ownedSelection.length;
+    const cardsText = countText(ids.length, "cards");
     const text =
-      `Deleted ${countText(ids.length, "card")} from ${fromText()}` +
-      (owned > 0 ? `, including ${countText(owned, "owned copy", "owned copies")}.` : ".");
+      owned > 0
+        ? t("notices.deletedWithOwned", {
+            cards: cardsText,
+            from: fromText(),
+            owned: t("count.ownedCopies", { count: owned }),
+          })
+        : t("notices.deleted", { cards: cardsText, from: fromText() });
     setSelectedEntryIds(new Set());
-    void runUndoable(notify, text, "Could not delete the selected cards", (undoWindow) =>
+    void runUndoable(notify, text, t("notices.deleteCardsFailed"), (undoWindow) =>
       decks.deleteDeckEntries({ ids, undoWindow }),
     );
   }
@@ -303,10 +310,11 @@ export default function DecksPage() {
       onSuccess: (wasFavorite) =>
         notify.info(
           wasFavorite
-            ? `Removed ${card.name} from Favorites.`
-            : `Added ${card.name} to Favorites.`,
+            ? tCards("notices.removedFavorite", { name: card.name })
+            : tCards("notices.addedFavorite", { name: card.name }),
         ),
-      onError: (error) => notify.error(`Could not update Favorites: ${error.message}`),
+      onError: (error) =>
+        notify.error(tCards("notices.favoriteFailed", { name: card.name, message: error.message })),
     });
   }
 
@@ -356,15 +364,15 @@ export default function DecksPage() {
   return (
     <section className="page deck-page">
       <header className="page__heading">
-        <h1 className="page__title">Decks</h1>
-        <div className="deck-page__view-switch" role="group" aria-label="Deck view">
+        <h1 className="page__title">{tGlossary("decks")}</h1>
+        <div className="deck-page__view-switch" role="group" aria-label={t("page.viewGroup")}>
           <button
             type="button"
             className="page__control page__button"
             aria-pressed={view === "all"}
             onClick={() => void setView("all")}
           >
-            All cards
+            {t("page.allCards")}
           </button>
           <button
             type="button"
@@ -372,54 +380,54 @@ export default function DecksPage() {
             aria-pressed={view === "decks"}
             onClick={() => void setView("decks")}
           >
-            Decks
+            {t("page.decks")}
           </button>
         </div>
       </header>
 
       {decks.error && (
         <p className="page__message page__message--error" role="alert">
-          Could not load decks: {decks.error.message}
+          {t("page.decksFailed", { message: decks.error.message })}
         </p>
       )}
       {binder.copies.error && (
         <p className="page__message page__message--error" role="alert">
-          Could not load Binder copies: {binder.copies.error.message}
+          {t("page.copiesFailed", { message: binder.copies.error.message })}
         </p>
       )}
       {binder.bindersError && (
         <p className="page__message page__message--error" role="alert">
-          Could not load binders: {binder.bindersError.message}
+          {t("page.bindersFailed", { message: binder.bindersError.message })}
         </p>
       )}
       {cardsQuery.error && (
         <p className="page__message page__message--error" role="alert">
-          Could not load card printings: {cardsQuery.error.message}
+          {t("page.printingsFailed", { message: cardsQuery.error.message })}
         </p>
       )}
       {invalidCardData && (
         <p className="page__message page__message--error" role="alert">
-          Scryfall returned card data in an unexpected format.
+          {t("page.cardsInvalid")}
         </p>
       )}
       {binder.realtimeError && (
         <p className="page__message" role="alert">
-          Binder updates from other devices may be delayed: {binder.realtimeError.message}
+          {t("page.binderDelayed", { message: binder.realtimeError.message })}
         </p>
       )}
       {favoritesError && (
         <p className="page__message page__message--error" role="alert">
-          Could not load favorite status: {favoritesError.message}
+          {t("page.favoritesFailed", { message: favoritesError.message })}
         </p>
       )}
       {cardsQuery.isLoading && (
         <p className="page__message" role="status">
-          Loading card printings…
+          {t("page.loadingPrintings")}
         </p>
       )}
 
       {view === "decks" && (
-        <section className="deck-page__decks" aria-label="Your decks">
+        <section className="deck-page__decks" aria-label={t("page.yourDecks")}>
           <form
             className="deck-page__create"
             onSubmit={(event) => {
@@ -428,7 +436,7 @@ export default function DecksPage() {
             }}
           >
             <label className="page__label">
-              New deck
+              {t("page.newDeck")}
               <input
                 className="page__control"
                 value={newDeckName}
@@ -437,7 +445,7 @@ export default function DecksPage() {
               />
             </label>
             <button type="submit" className="page__control page__button" disabled={!newDeckName.trim() || decks.isPending}>
-              Create deck
+              {t("page.create")}
             </button>
           </form>
 
@@ -448,9 +456,7 @@ export default function DecksPage() {
               );
               const cover = deckCovers.get(deck.id);
               const card = cover ? cardsById.get(cover.scryfall_id) : undefined;
-              const countLabel = `${entries.length} ${
-                entries.length === 1 ? "card" : "cards"
-              }`;
+              const countLabel = countText(entries.length, "cards");
               return (
                 <article className="page__cover-card deck-page__deck-card" key={deck.id}>
                   {card && cover ? (
@@ -458,7 +464,7 @@ export default function DecksPage() {
                       card={card}
                       deckEntryKind={cover.kind}
                       onSelect={() => chooseDeck(deck.id)}
-                      selectLabel={`Open ${deck.name}, ${countLabel}`}
+                      selectLabel={t("page.open", { name: deck.name, count: countLabel })}
                       showActions={false}
                     />
                   ) : (
@@ -466,9 +472,9 @@ export default function DecksPage() {
                       type="button"
                       className="deck-page__cover"
                       onClick={() => chooseDeck(deck.id)}
-                      aria-label={`Open ${deck.name}, ${countLabel}`}
+                      aria-label={t("page.open", { name: deck.name, count: countLabel })}
                     >
-                      {entries.length === 0 ? "Empty deck" : "No available cover"}
+                      {entries.length === 0 ? t("page.empty") : t("page.noCover")}
                     </button>
                   )}
                   <div className="deck-page__deck-meta">
@@ -482,7 +488,7 @@ export default function DecksPage() {
                       disabled={decks.isPending}
                       onClick={() => void renameDeck(deck)}
                     >
-                      Rename
+                      {t("page.rename")}
                     </button>
                     <button
                       type="button"
@@ -490,7 +496,7 @@ export default function DecksPage() {
                       disabled={decks.isPending}
                       onClick={() => void deleteDeck(deck)}
                     >
-                      Delete
+                      {tCommon("actions.delete")}
                     </button>
                   </div>
                 </article>
@@ -498,7 +504,7 @@ export default function DecksPage() {
             })}
           </div>
           {!decks.isLoading && !decks.error && decks.decks.length === 0 && (
-            <p className="page__message">You have no decks yet.</p>
+            <p className="page__message">{t("page.noDecks")}</p>
           )}
         </section>
       )}
@@ -507,7 +513,7 @@ export default function DecksPage() {
         <>
           <div className="page__toolbar">
             <label className="page__label">
-              Show
+              {t("page.show")}
               <select
                 className="page__control"
                 value={selectedDeckId ?? ""}
@@ -516,7 +522,7 @@ export default function DecksPage() {
                   void setSelectedDeckId(event.currentTarget.value || null);
                 }}
               >
-                <option value="">All decks</option>
+                <option value="">{t("page.allDecks")}</option>
                 {decks.decks.map((deck) => (
                   <option key={deck.id} value={deck.id}>
                     {deck.name}
@@ -526,7 +532,7 @@ export default function DecksPage() {
             </label>
             {selectedDeckId && (
               <button type="button" className="page__control page__button" onClick={() => void setView("decks")}>
-                Back to decks
+                {t("page.back")}
               </button>
             )}
           </div>
@@ -534,10 +540,12 @@ export default function DecksPage() {
           <SelectionBar
             count={selectionEntries.length}
             summary={
-              countText(selectionEntries.length, "card") +
-              (ownedSelection.length > 0
-                ? ` (${countText(ownedSelection.length, "owned copy", "owned copies")})`
-                : "")
+              ownedSelection.length > 0
+                ? t("page.selection", {
+                    cards: countText(selectionEntries.length, "cards"),
+                    owned: t("count.ownedCopies", { count: ownedSelection.length }),
+                  })
+                : countText(selectionEntries.length, "cards")
             }
             shownCount={filteredEntries.length}
             onSelectAll={() =>
@@ -547,14 +555,14 @@ export default function DecksPage() {
           >
             {ownedSelection.length > 0 && (
               <label className="page__label">
-                Owned copies go to
+                {t("page.ownedGoTo")}
                 <select
                   className="page__control"
                   value={removeDestination}
                   onChange={(event) => setRemoveDestination(event.currentTarget.value)}
                 >
-                  <option value="">Choose destination</option>
-                  <option value="loose">Loose</option>
+                  <option value="">{t("page.chooseDestination")}</option>
+                  <option value="loose">{tGlossary("loose")}</option>
                   {binder.binders.map((target) => (
                     <option key={target.id} value={target.id}>
                       {target.name}
@@ -569,12 +577,12 @@ export default function DecksPage() {
               onClick={removeSelectedEntries}
               disabled={ownedSelection.length > 0 && !removeDestination}
             >
-              Remove from deck
+              {t("page.removeFromDeck")}
             </button>
             {ownedSelection.length > 0 && (
               <>
                 <label className="page__label">
-                  Dispose as
+                  {t("page.disposeAs")}
                   <select
                     className="page__control"
                     value={disposeStatus}
@@ -582,10 +590,10 @@ export default function DecksPage() {
                       setDisposeStatus(event.currentTarget.value as DisposalStatus | "")
                     }
                   >
-                    <option value="">Choose reason</option>
+                    <option value="">{t("page.chooseReason")}</option>
                     {DISPOSAL_STATUSES.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {disposalLabel(option.value)}
                       </option>
                     ))}
                   </select>
@@ -596,7 +604,7 @@ export default function DecksPage() {
                   onClick={disposeSelectedCopies}
                   disabled={!disposeStatus}
                 >
-                  Dispose
+                  {t("page.dispose")}
                 </button>
               </>
             )}
@@ -605,7 +613,7 @@ export default function DecksPage() {
               className="page__control page__button"
               onClick={deleteSelectedEntries}
             >
-              Delete
+              {tCommon("actions.delete")}
             </button>
           </SelectionBar>
 
@@ -622,9 +630,9 @@ export default function DecksPage() {
           )}
 
           {isLoading ? (
-            <p className="page__message" role="status">Loading deck cards…</p>
+            <p className="page__message" role="status">{t("page.loading")}</p>
           ) : filteredEntries.length > 0 ? (
-            <div className="card-grid" aria-label="Deck cards">
+            <div className="card-grid" aria-label={t("page.cards")}>
               {filteredEntries.map(({ entry, card }) => {
                 const binderCopy =
                   entry.kind === "binder"
@@ -635,20 +643,22 @@ export default function DecksPage() {
                 const kindLabel =
                   entry.kind === "binder"
                     ? binderCopy
-                      ? "Owned (in this deck)"
-                      : "Owned copy unavailable"
+                      ? t("page.ownedHere")
+                      : t("page.ownedUnavailable")
                     : entry.kind === "proxy"
-                      ? "Proxy"
-                      : "Virtual";
+                      ? tGlossary("kind.proxy")
+                      : tGlossary("kind.virtual");
                 return (
                   <article className="deck-page__entry" key={entry.id}>
                     <SelectionCheckbox
                       checked={selectedEntryIds.has(entry.id)}
                       onChange={() => toggleEntrySelection(entry.id)}
-                      label="Select"
-                      ariaLabel={`Select ${card.name} (${kindLabel}) in ${
-                        deckNames.get(entry.deck_id) ?? "its deck"
-                      }`}
+                      label={t("page.select")}
+                      ariaLabel={t("page.selectEntry", {
+                        name: card.name,
+                        kind: kindLabel,
+                        deck: deckNames.get(entry.deck_id) ?? t("page.itsDeck"),
+                      })}
                     />
                     <CardTile
                       card={card}
@@ -682,24 +692,22 @@ export default function DecksPage() {
             !invalidCardData && (
               <p className="page__message">
                 {visibleEntries.length > 0
-                  ? "No available card printings were found for these deck entries."
+                  ? t("page.noPrintings")
                   : selectedDeckId
-                    ? "This deck has no cards."
-                    : "Your decks are empty. Add cards with the Decks action on any card."}
+                    ? t("page.deckEmpty")
+                    : t("page.allEmpty")}
               </p>
             )
           )}
           {rows.length === 0 && tableCards.length > 0 && (
-            <p className="page__message">No cards match these filters.</p>
+            <p className="page__message">{t("page.noMatch")}</p>
           )}
           {!cardsQuery.isLoading &&
             !cardsQuery.error &&
             !invalidCardData &&
             cardsMissingFromScryfall > 0 && (
             <p className="page__message">
-              {cardsMissingFromScryfall}{" "}
-              {cardsMissingFromScryfall === 1 ? "entry was" : "entries were"} skipped
-              because the printing is no longer available from Scryfall.
+              {t("page.skipped", { count: cardsMissingFromScryfall })}
             </p>
             )}
         </>

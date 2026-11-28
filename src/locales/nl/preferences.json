@@ -1,0 +1,10 @@
+{
+  "title": "Voorkeuren",
+  "language": "Taal",
+  "theme": "Thema",
+  "account": "Account",
+  "signedInAs": "Aangemeld als {{name}}",
+  "logOut": "Afmelden",
+  "loggingOut": "Bezig met afmelden…",
+  "logOutFailed": "Afmelden is mislukt: {{message}}"
+}
