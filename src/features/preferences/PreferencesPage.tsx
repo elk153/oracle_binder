@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
+import { useHandLayout } from "../../app/AppProviders/HandLayoutContext.ts";
 import { useLanguage } from "../../app/AppProviders/LanguageContext.ts";
 import { useTheme } from "../../app/AppProviders/ThemeContext.ts";
 import LogoutIcon from "../../assets/icons/navigation/LogoutIcon.tsx";
 import SignInOptions from "../auth/SignInOptions.tsx";
 import useSignOut from "../auth/useSignOut.ts";
 import NavThemeToggle from "../navigation/NavThemeToggle.tsx";
-import { UI_LANGUAGES, UI_LANGUAGE_NAMES } from "./preferenceStorage.ts";
+import { HAND_LAYOUTS, UI_LANGUAGES, UI_LANGUAGE_NAMES } from "./preferenceStorage.ts";
 import "../../locales/auth.ts";
 import "../../locales/preferences.ts";
 import "./PreferencesPage.css";
@@ -16,12 +17,14 @@ import "./PreferencesPage.css";
  * navbar item. It gathers the personal settings that used to sit in the
  * navbar (theme, Log out), the interface language and, when signed out, the
  * sign-in buttons. Language and theme are saved on the device and, when
- * signed in, to the account (PreferencesSync).
+ * signed in, to the account (PreferencesSync). D-081 adds the layout of the
+ * hand of the day on small screens, saved the same way.
  */
 export default function PreferencesPage() {
   const { user, isLoading } = useAuth();
   const { theme } = useTheme();
   const { language, setLanguage } = useLanguage();
+  const { handLayout, setHandLayout } = useHandLayout();
   const { t } = useTranslation("preferences");
   const { t: tAuth } = useTranslation("auth");
   const { t: tCommon } = useTranslation();
@@ -70,6 +73,31 @@ export default function PreferencesPage() {
             {tCommon(theme === "dark" ? "theme.dark" : "theme.light")}
           </span>
         </div>
+      </section>
+
+      <section className="preferences-page__section" aria-labelledby="preferences-hand-layout">
+        <h2 id="preferences-hand-layout" className="preferences-page__section-title">
+          {t("handLayout")}
+        </h2>
+        <div className="preferences-page__choices" role="group" aria-labelledby="preferences-hand-layout">
+          {HAND_LAYOUTS.map((layout) => (
+            <button
+              key={layout}
+              type="button"
+              className={`preferences-page__choice${
+                handLayout === layout ? " preferences-page__choice--selected" : ""
+              }`}
+              aria-pressed={handLayout === layout}
+              aria-describedby="preferences-hand-layout-hint"
+              onClick={() => setHandLayout(layout)}
+            >
+              {t(layout === "carousel" ? "handLayoutCarousel" : "handLayoutSpotlight")}
+            </button>
+          ))}
+        </div>
+        <p id="preferences-hand-layout-hint" className="preferences-page__text">
+          {t(handLayout === "carousel" ? "handLayoutCarouselHint" : "handLayoutSpotlightHint")}
+        </p>
       </section>
 
       <section className="preferences-page__section" aria-labelledby="preferences-account">

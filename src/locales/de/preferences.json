@@ -6,5 +6,10 @@
   "signedInAs": "Angemeldet als {{name}}",
   "logOut": "Abmelden",
   "loggingOut": "Abmeldung läuft…",
-  "logOutFailed": "Abmelden fehlgeschlagen: {{message}}"
+  "logOutFailed": "Abmelden fehlgeschlagen: {{message}}",
+  "handLayout": "$t(glossary:handOfTheDay) auf kleinen Bildschirmen",
+  "handLayoutCarousel": "Karussell",
+  "handLayoutCarouselHint": "Wischen Sie durch die Karten; die mittlere liegt oben, ihre Nachbarn ragen seitlich hervor.",
+  "handLayoutSpotlight": "Spotlight",
+  "handLayoutSpotlightHint": "Eine große Karte, darunter die ganze Hand als kleiner Fächer zur Auswahl."
 }

@@ -6,5 +6,10 @@
   "signedInAs": "Aangemeld als {{name}}",
   "logOut": "Afmelden",
   "loggingOut": "Bezig met afmelden…",
-  "logOutFailed": "Afmelden is mislukt: {{message}}"
+  "logOutFailed": "Afmelden is mislukt: {{message}}",
+  "handLayout": "$t(glossary:handOfTheDay) op kleine schermen",
+  "handLayoutCarousel": "Carrousel",
+  "handLayoutCarouselHint": "Veeg door de kaarten; de middelste ligt bovenop en de buren steken aan de zijkanten uit.",
+  "handLayoutSpotlight": "Spotlight",
+  "handLayoutSpotlightHint": "Eén grote kaart, met de hele hand als kleine waaier eronder om uit te kiezen."
 }
