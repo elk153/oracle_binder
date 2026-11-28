@@ -73,3 +73,19 @@ export function filterByLanguages<T extends WithLang>(
 ): T[] {
   return prints.filter((print) => selected.has(langOf(print)));
 }
+
+/**
+ * D-074: the printings to offer when one language is wanted (the scanner's
+ * "Change printing"): that language's printings, or the English ones when
+ * the card has none in it. The current printing is always kept, so a
+ * select showing it never loses its value.
+ */
+export function printingsInLanguage<T extends WithLang & { id: string }>(
+  prints: readonly T[],
+  code: string,
+  current: T,
+): T[] {
+  const inLanguage = prints.filter((print) => langOf(print) === code);
+  const chosen = inLanguage.length > 0 ? inLanguage : prints.filter((print) => langOf(print) === "en");
+  return chosen.some((print) => print.id === current.id) ? chosen : [current, ...chosen];
+}

@@ -33,6 +33,8 @@ type BinderCopyFormProps = {
   decks: Deck[];
   initialCopy?: BinderCopy;
   initialDeckId?: string;
+  /** D-074: the language a new copy starts with (its printing's language). */
+  initialLanguage?: string | null;
   onSave: (values: CopyFormValues) => void;
   onCancel: () => void;
   isSaving: boolean;
@@ -61,6 +63,7 @@ export default function BinderCopyForm({
   decks,
   initialCopy,
   initialDeckId,
+  initialLanguage,
   onSave,
   onCancel,
   isSaving,
@@ -81,7 +84,7 @@ export default function BinderCopyForm({
   );
   const [condition, setCondition] = useState(initialCopy?.condition ?? "");
   const [finish, setFinish] = useState(initialCopy?.finish ?? "");
-  const [language, setLanguage] = useState(initialCopy?.language ?? "");
+  const [language, setLanguage] = useState(initialCopy?.language ?? initialLanguage ?? "");
   const [purchasePrice, setPurchasePrice] = useState(
     initialCopy?.purchase_price?.toString() ?? "",
   );

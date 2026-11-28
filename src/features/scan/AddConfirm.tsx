@@ -1,7 +1,12 @@
-import { useId, useMemo, useState } from "react";
-import useFetchUrl from "../../hooks/useFetchUrl.ts";
-import { isCardBrowserCard } from "../card-browser/types.ts";
+import { useId, useState } from "react";
+import useCardPrintings from "../card-browser/useCardPrintings.ts";
+import { printingsInLanguage } from "../card-browser/printingLanguages.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
+import {
+  languageCodeOfName,
+  languageCodeOfPrinted,
+  languageNameOfCode,
+} from "../cardLanguages.ts";
 import { FINISHES, LANGUAGES } from "../binder/copyOptions.ts";
 import { guessFinish } from "./addSession.ts";
 import type { Finish } from "./addSession.ts";
@@ -37,7 +42,14 @@ function imageOf(card: CardBrowserCard): string | undefined {
 
 function printingLabel(card: CardBrowserCard): string {
   const set = card.set_name ?? card.set?.toUpperCase() ?? "Unknown set";
-  return `${set} #${card.collector_number ?? "?"}`;
+  // D-074: a non-English printing names its language.
+  const language = card.lang && card.lang !== "en" ? ` · ${languageNameOfCode(card.lang) ?? card.lang}` : "";
+  return `${set} #${card.collector_number ?? "?"}${language}`;
+}
+
+// D-074: the language a non-English printing is in, as the app names it.
+function foreignLanguageOf(card: CardBrowserCard): string | null {
+  return card.lang && card.lang !== "en" ? languageNameOfCode(card.lang) : null;
 }
 
 // Confirm step of the scanner's Add mode (D-064), shown over the camera for
@@ -58,24 +70,27 @@ export default function AddConfirm({
   const [finishIndex, setFinishIndex] = useState(() =>
     FINISHES.indexOf(guessFinish(read.foilMark, card.finishes)),
   );
-  // The printed language wins over the session default when the app knows it.
+  // The printed language wins over the session default when the app knows
+  // it; then the language of a non-English printing (D-074).
   const readLanguage = languageNameOf(read.language);
-  const [language, setLanguage] = useState(readLanguage ?? defaultLanguage ?? "");
+  const [language, setLanguage] = useState(
+    readLanguage ?? foreignLanguageOf(card) ?? defaultLanguage ?? "",
+  );
   const languageId = useId();
   const [quantity, setQuantity] = useState(1);
   const finishId = useId();
 
   // The printings load only once "Change printing" is opened: no URL, no
-  // request. Same query key as the card details overlay, so they share the
-  // cache.
-  const printsQuery = useFetchUrl(
-    "cardPrints",
-    isChoosingPrinting ? card.prints_search_uri : undefined,
-  );
-  const prints = useMemo(
-    () => (printsQuery.data ?? []).filter(isCardBrowserCard),
-    [printsQuery.data],
-  );
+  // request. Same loader and cache as the card details overlay (all
+  // languages, D-074); the list shows the printings in the wanted language:
+  // the chosen one, else the one read on the card, else the printing's own.
+  const printings = useCardPrintings(isChoosingPrinting ? card.prints_search_uri : undefined);
+  const wantedLanguage =
+    (showFinish ? languageCodeOfName(language) : null) ??
+    languageCodeOfPrinted(read.language) ??
+    printing.lang ??
+    "en";
+  const prints = printingsInLanguage(printings.prints, wantedLanguage, printing);
 
   const image = imageOf(printing);
 
@@ -84,7 +99,8 @@ export default function AddConfirm({
       <div className="scan-confirm__card">
         {image && <img className="scan-confirm__image" src={image} alt="" />}
         <div className="scan-confirm__details">
-          <h2 className="scan-confirm__name">{printing.name}</h2>
+          {/* D-074: a non-English printing shows its printed name. */}
+          <h2 className="scan-confirm__name">{printing.printed_name ?? printing.name}</h2>
           <p className="scan-confirm__printing">{printingLabel(printing)}</p>
           {!isChoosingPrinting && (
             <button
@@ -101,11 +117,11 @@ export default function AddConfirm({
       {isChoosingPrinting && (
         <label className="field">
           Printing
-          {printsQuery.isLoading ? (
+          {printings.isLoading ? (
             <span className="scan-confirm__hint" role="status">Loading printings…</span>
-          ) : printsQuery.error ? (
+          ) : printings.error ? (
             <span className="scan-confirm__hint" role="alert">
-              Could not load printings: {printsQuery.error.message}
+              Could not load printings: {printings.error.message}
             </span>
           ) : (
             <select
@@ -169,7 +185,20 @@ export default function AddConfirm({
             id={languageId}
             className="field__input"
             value={language}
-            onChange={(event) => setLanguage(event.currentTarget.value)}
+            onChange={(event) => {
+              const name = event.currentTarget.value;
+              setLanguage(name);
+              // D-074: when the printings are loaded, follow the language
+              // with the same set and number in it, if Scryfall has one.
+              const code = languageCodeOfName(name);
+              const same = printings.prints.find(
+                (print) =>
+                  print.lang === code &&
+                  print.set === printing.set &&
+                  print.collector_number === printing.collector_number,
+              );
+              if (same) setPrinting(same);
+            }}
           >
             <option value="">Not set</option>
             {LANGUAGES.map((name) => (

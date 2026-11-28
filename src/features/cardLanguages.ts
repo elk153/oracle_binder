@@ -72,3 +72,19 @@ export function languageNameOfPrinted(printed: string | null | undefined): CardL
     )?.name ?? null
   );
 }
+
+/** Scryfall's code for a printed code ("FR" → "fr", "JP" → "ja"), or null. */
+export function languageCodeOfPrinted(printed: string | null | undefined): CardLanguageCode | null {
+  if (!printed) return null;
+  const wanted = printed.toUpperCase();
+  return (
+    CARD_LANGUAGES.find((language) =>
+      (language.printed as readonly string[]).includes(wanted),
+    )?.code ?? null
+  );
+}
+
+/** Scryfall's code for an app name ("French" → "fr"), or null. */
+export function languageCodeOfName(name: string | null | undefined): CardLanguageCode | null {
+  return CARD_LANGUAGES.find((language) => language.name === name)?.code ?? null;
+}

@@ -3,10 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import CardRenderer from "../scryfall-card-renderer/CardRenderer.tsx";
 import OracleText from "../scryfall-card-renderer/components/OracleText.tsx";
 import IconClose from "../../assets/icons/IconClose.tsx";
-import fetchScryfallPages from "../../services/fetchScryfallPages.ts";
 import useScryfallCardsSearch from "./useScryfallCardsSearch.ts";
 import fetchCardRulings from "./fetchCardRulings.ts";
 import CardTile from "./CardTile.tsx";
+import useCardPrintings from "./useCardPrintings.ts";
 import { languageNameOfCode } from "../cardLanguages.ts";
 import {
   defaultPrintingLanguages,
@@ -52,7 +52,6 @@ type CardDetailsOverlayProps = {
 };
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
-const NO_PRINTS: unknown[] = [];
 
 /** D-074: true when Scryfall has printed (non-English) text for this printing. */
 function hasPrintedText(card: CardBrowserCard): boolean {
@@ -60,22 +59,6 @@ function hasPrintedText(card: CardBrowserCard): boolean {
   return parts.some(
     (part) => Boolean(part.printed_name || part.printed_type_line || part.printed_text),
   );
-}
-
-/**
- * D-074: Scryfall's printings list leaves out other languages unless
- * `include_multilingual=true` is added. Returns the URL unchanged when it
- * can't be parsed.
- */
-function withAllLanguages(uri: string | undefined): string | undefined {
-  if (!uri) return uri;
-  try {
-    const url = new URL(uri);
-    url.searchParams.set("include_multilingual", "true");
-    return url.toString();
-  } catch {
-    return uri;
-  }
 }
 
 export default function CardDetailsOverlay({
@@ -136,9 +119,6 @@ export default function CardDetailsOverlay({
     activeFace?.image_uris?.normal ??
     displayCard?.image_uris?.normal;
   const rulingsUri = originalCard?.rulings_uri;
-  // D-074: every printing in every language is loaded once (all pages);
-  // the language checkboxes then filter it locally, with no new request.
-  const printsUri = withAllLanguages(originalCard?.prints_search_uri);
   const rulingsQuery = useQuery({
     queryKey: ["fetchedUrl", "cardRulingsNormalized", rulingsUri],
     queryFn: () => {
@@ -148,26 +128,11 @@ export default function CardDetailsOverlay({
     enabled: Boolean(rulingsUri),
     staleTime: DAY_IN_MS,
   });
-  // Not a "fetchedUrl" key on purpose: those are saved in localStorage, and
-  // a list of several hundred printings would fill it.
-  const printsQuery = useQuery({
-    queryKey: ["cardPrintings", printsUri],
-    queryFn: ({ signal }) => {
-      if (!printsUri) throw new Error("This card has no printings URL.");
-      return fetchScryfallPages(printsUri, { signal });
-    },
-    enabled: Boolean(printsUri),
-    staleTime: DAY_IN_MS,
-  });
-  const printValues = printsQuery.data?.data ?? NO_PRINTS;
-  const invalidPrintData = printValues.some((value) => !isCardBrowserCard(value));
-  const prints = useMemo(
-    () =>
-      invalidPrintData
-        ? []
-        : printValues.filter(isCardBrowserCard),
-    [invalidPrintData, printValues],
-  );
+  // D-074: every printing in every language, loaded once (all pages); the
+  // language pills then filter it locally, with no new request.
+  const printings = useCardPrintings(originalCard?.prints_search_uri);
+  const prints = printings.prints;
+  const invalidPrintData = printings.invalid;
   const languages = useMemo(() => printingLanguages(prints), [prints]);
   // null until the person clicks a language: then the defaults apply.
   const [chosenLanguages, setChosenLanguages] = useState<ReadonlySet<string> | null>(null);
@@ -393,15 +358,15 @@ export default function CardDetailsOverlay({
                 })}
               </div>
             )}
-            {printsQuery.data?.truncated && (
+            {printings.truncated && (
               <p className="card-detail__languages-note">
-                Showing the first {prints.length} of {printsQuery.data.totalCards ?? "more"} printings.
+                Showing the first {prints.length} of {printings.totalCards ?? "more"} printings.
               </p>
             )}
-            {printsQuery.isLoading && <p role="status">Loading printings…</p>}
-            {printsQuery.error && (
+            {printings.isLoading && <p role="status">Loading printings…</p>}
+            {printings.error && (
               <p className="card-detail__error" role="alert">
-                Could not load printings: {printsQuery.error.message}
+                Could not load printings: {printings.error.message}
               </p>
             )}
             {invalidPrintData && (
@@ -409,7 +374,7 @@ export default function CardDetailsOverlay({
                 Scryfall returned print data in an unexpected format.
               </p>
             )}
-            {!printsQuery.isLoading && !printsQuery.error && !invalidPrintData && (
+            {!printings.isLoading && !printings.error && !invalidPrintData && (
               <div className="card-detail__print-grid">
                 {shownPrints.map((print) => (
                   <article className="card-detail__print" key={print.id}>

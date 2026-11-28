@@ -10,6 +10,7 @@ import {
   defaultPrintingLanguages,
   filterByLanguages,
   printingLanguages,
+  printingsInLanguage,
   toggleLanguage,
 } from "../../src/features/card-browser/printingLanguages.ts";
 
@@ -56,4 +57,19 @@ test("only the ticked languages' printings are shown, in their order", () => {
   const shown = filterByLanguages(PRINTS, new Set(["en", "fr"])).map((print) => print.id);
   assert.deepEqual(shown, ["a", "b", "c", "e"]);
   assert.deepEqual(filterByLanguages(PRINTS, new Set()), []);
+});
+
+test("one language: its printings, else English, always with the current one", () => {
+  const prints = [
+    { id: "a", lang: "fr" },
+    { id: "b", lang: "en" },
+    { id: "c", lang: "fr" },
+    { id: "d", lang: "ja" },
+  ];
+  const ids = (list: { id: string }[]) => list.map((print) => print.id);
+  assert.deepEqual(ids(printingsInLanguage(prints, "fr", prints[0])), ["a", "c"]);
+  // No Korean printing: the English ones, plus the current printing first.
+  assert.deepEqual(ids(printingsInLanguage(prints, "ko", prints[3])), ["d", "b"]);
+  // Nothing loaded yet: just the current printing.
+  assert.deepEqual(ids(printingsInLanguage([], "fr", prints[0])), ["a"]);
 });

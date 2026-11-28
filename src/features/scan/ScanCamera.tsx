@@ -81,7 +81,7 @@ function toLookupRequest(reading: StripReading): LookupRequest {
     return null;
   }
   if (reading.parsed) {
-    return { line: reading.parsed };
+    return { line: reading.parsed, language: reading.language };
   }
   return reading.name ? { name: reading.name } : null;
 }

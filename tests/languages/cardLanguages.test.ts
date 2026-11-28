@@ -10,6 +10,8 @@ import {
   CARD_LANGUAGES,
   CARD_LANGUAGE_CODES,
   CARD_LANGUAGE_NAMES,
+  languageCodeOfName,
+  languageCodeOfPrinted,
   languageNameOfCode,
   languageNameOfPrinted,
 } from "../../src/features/cardLanguages.ts";
@@ -50,4 +52,15 @@ test("all 20 Scryfall languages are listed (scryfall.com/docs/api/languages, 202
   assert.equal(CARD_LANGUAGES.length, 20);
   assert.equal(languageNameOfCode("dw"), "Dwarvish");
   assert.equal(languageNameOfCode("tlh"), "Klingon");
+});
+
+test("printed codes and names map back to Scryfall codes (D-074 phase 2)", () => {
+  assert.equal(languageCodeOfPrinted("FR"), "fr");
+  assert.equal(languageCodeOfPrinted("jp"), "ja");
+  assert.equal(languageCodeOfPrinted("CT"), "zht");
+  assert.equal(languageCodeOfPrinted("XX"), null);
+  assert.equal(languageCodeOfPrinted(null), null);
+  assert.equal(languageCodeOfName("French"), "fr");
+  assert.equal(languageCodeOfName("Simplified Chinese"), "zhs");
+  assert.equal(languageCodeOfName(""), null);
 });
