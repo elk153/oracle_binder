@@ -36,5 +36,28 @@
     "selected": "{{summary}} geselecteerd",
     "selectAllShown": "Alles selecteren",
     "clear": "Wissen"
+  },
+  "errors": {
+    "requestFailed": "Het verzoek is mislukt.",
+    "withMessage": "{{failure}}: {{message}}"
+  },
+  "status": {
+    "owned": "In bezit",
+    "sold": "Verkocht",
+    "lost": "Verloren",
+    "given_away": "Weggegeven"
+  },
+  "count": {
+    "copies_one": "{{count}} exemplaar",
+    "copies_other": "{{count}} exemplaren",
+    "cards_one": "{{count}} kaart",
+    "cards_other": "{{count}} kaarten"
+  },
+  "actions": {
+    "cancel": "Annuleren",
+    "saving": "Bezig met opslaan…",
+    "delete": "Verwijderen",
+    "edit": "Bewerken",
+    "close": "Sluiten"
   }
 }

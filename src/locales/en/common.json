@@ -36,5 +36,28 @@
     "selected": "{{summary}} selected",
     "selectAllShown": "Select all shown",
     "clear": "Clear"
+  },
+  "errors": {
+    "requestFailed": "The request failed.",
+    "withMessage": "{{failure}}: {{message}}"
+  },
+  "status": {
+    "owned": "Owned",
+    "sold": "Sold",
+    "lost": "Lost",
+    "given_away": "Given away"
+  },
+  "count": {
+    "copies_one": "{{count}} copy",
+    "copies_other": "{{count}} copies",
+    "cards_one": "{{count}} card",
+    "cards_other": "{{count}} cards"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close"
   }
 }

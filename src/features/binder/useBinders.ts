@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/binder.ts";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
@@ -22,7 +24,7 @@ export default function useBinders() {
   const query = useQuery({
     queryKey,
     queryFn: async () => {
-      if (!user) throw new Error("Sign in to load binders.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       const { data, error } = await supabase
         .from("binders")
         .select("*")
@@ -43,7 +45,7 @@ export default function useBinders() {
 
   const createBinder = useMutation<Binder, Error, BinderValues>({
     mutationFn: async ({ name, color }) => {
-      if (!user) throw new Error("Sign in to create a binder.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       const id = crypto.randomUUID();
       markLocalRealtimeChange("binders", user.id, [id]);
       try {
@@ -67,7 +69,7 @@ export default function useBinders() {
 
   const updateBinder = useMutation<Binder, Error, BinderValues & { id: string }>({
     mutationFn: async ({ id, name, color }) => {
-      if (!user) throw new Error("Sign in to modify a binder.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       markLocalRealtimeChange("binders", user.id, [id]);
       try {
         const { data, error } = await supabase
@@ -92,7 +94,7 @@ export default function useBinders() {
 
   const deleteBinder = useMutation<void, Error, string>({
     mutationFn: async (id) => {
-      if (!user) throw new Error("Sign in to delete a binder.");
+      if (!user) throw new Error(i18n.t("binder:errors.signIn"));
       const affectedCopyIds = (
         queryClient.getQueryData<Tables<"binder_cards">[]>(
           binderCopiesQueryKey(user.id),

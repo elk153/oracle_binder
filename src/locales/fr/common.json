@@ -33,8 +33,31 @@
   },
   "selection": {
     "label": "Sélection",
-    "selected": "{{summary}} sélectionné(s)",
+    "selected": "Sélection : {{summary}}",
     "selectAllShown": "Tout sélectionner",
     "clear": "Effacer"
+  },
+  "errors": {
+    "requestFailed": "La requête a échoué.",
+    "withMessage": "{{failure}} : {{message}}"
+  },
+  "status": {
+    "owned": "Possédé",
+    "sold": "Vendu",
+    "lost": "Perdu",
+    "given_away": "Donné"
+  },
+  "count": {
+    "copies_one": "{{count}} exemplaire",
+    "copies_other": "{{count}} exemplaires",
+    "cards_one": "{{count}} carte",
+    "cards_other": "{{count}} cartes"
+  },
+  "actions": {
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer"
   }
 }

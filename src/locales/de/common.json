@@ -36,5 +36,28 @@
     "selected": "{{summary}} ausgewählt",
     "selectAllShown": "Alle angezeigten auswählen",
     "clear": "Leeren"
+  },
+  "errors": {
+    "requestFailed": "Die Anfrage ist fehlgeschlagen.",
+    "withMessage": "{{failure}}: {{message}}"
+  },
+  "status": {
+    "owned": "Im Besitz",
+    "sold": "Verkauft",
+    "lost": "Verloren",
+    "given_away": "Verschenkt"
+  },
+  "count": {
+    "copies_one": "{{count}} Exemplar",
+    "copies_other": "{{count}} Exemplare",
+    "cards_one": "{{count}} Karte",
+    "cards_other": "{{count}} Karten"
+  },
+  "actions": {
+    "cancel": "Abbrechen",
+    "saving": "Wird gespeichert…",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "close": "Schließen"
   }
 }

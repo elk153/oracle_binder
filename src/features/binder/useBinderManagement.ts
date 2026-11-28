@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import "../../locales/binder.ts";
 import { useState } from "react";
 import type { CardBrowserCard } from "../card-browser/types.ts";
 import type { CopyFormValues } from "./BinderCopyForm.tsx";
@@ -7,6 +9,7 @@ import { useNotify } from "../notifications/NotificationContext.ts";
 import {
   countText,
   disposalLabel,
+  errorText,
   runUndoable,
 } from "../selection/selectionActions.ts";
 
@@ -17,9 +20,12 @@ function isDisposalStatus(
 }
 
 function confirmDeckConversion(action: string): boolean {
-  return window.confirm(
-    `${action} If this copy is in a deck, its deck entry will remain as a virtual card.`,
-  );
+  return window.confirm(i18n.t("binder:notices.confirmDeck", { action }));
+}
+
+/** "<failure>: <message>" in the current language. */
+function failureText(failure: string, error: unknown): string {
+  return i18n.t("errors.withMessage", { failure, message: errorText(error) });
 }
 
 // Messages go to the app-wide notification stack (D-080): confirmations as
@@ -53,17 +59,13 @@ export default function useBinderManagement() {
       };
       if (deckId) {
         await copies.addCopyToDeck.mutateAsync({ copy, deckId });
-        notify.info(`Added ${card.name} to the selected deck.`);
+        notify.info(i18n.t("binder:notices.addedToDeck", { name: card.name }));
       } else {
         await copies.addCopy.mutateAsync(copy);
-        notify.info(`Added ${card.name} to your Binder.`);
+        notify.info(i18n.t("binder:notices.addedToBinder", { name: card.name }));
       }
     } catch (error) {
-      notify.error(
-        `Could not add ${card.name}: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(failureText(i18n.t("binder:notices.addFailed", { name: card.name }), error));
     }
   }
 
@@ -73,9 +75,9 @@ export default function useBinderManagement() {
       const nextStatus = values.status ?? copy.status;
       if (copy.status === "owned" && nextStatus !== "owned") {
         if (!isDisposalStatus(nextStatus)) {
-          throw new Error("Choose a valid disposal status.");
+          throw new Error(i18n.t("binder:notices.invalidStatus"));
         }
-        if (!confirmDeckConversion(`Mark this copy as ${nextStatus.replaceAll("_", " ")}?`)) {
+        if (!confirmDeckConversion(i18n.t("binder:notices.markAs", { status: disposalLabel(nextStatus) }))) {
           return false;
         }
         const disposalChanges = { ...copyValues };
@@ -85,7 +87,7 @@ export default function useBinderManagement() {
           status: nextStatus,
           changes: disposalChanges,
         });
-        notify.info("Binder copy updated.");
+        notify.info(i18n.t("binder:notices.copyUpdated"));
         return true;
       }
 
@@ -111,14 +113,10 @@ export default function useBinderManagement() {
       } else {
         await copies.updateCopy.mutateAsync({ id: copy.id, changes });
       }
-      notify.info("Binder copy updated.");
+      notify.info(i18n.t("binder:notices.copyUpdated"));
       return true;
     } catch (error) {
-      notify.error(
-        `Could not update binder copy: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(failureText(i18n.t("binder:notices.updateFailed"), error));
       return false;
     }
   }
@@ -129,8 +127,8 @@ export default function useBinderManagement() {
   function disposeCopy(copyId: string, status: "sold" | "lost" | "given_away") {
     void runUndoable(
       notify,
-      `Disposed ${countText(1, "copy", "copies")} as ${disposalLabel(status).toLowerCase()}.`,
-      "Could not dispose the copy",
+      i18n.t("binder:notices.disposed", { copies: countText(1, "copies"), status: disposalLabel(status) }),
+      i18n.t("binder:notices.disposeOneFailed"),
       (undoWindow) => copies.disposeCopies.mutateAsync({ ids: [copyId], status, undoWindow }),
     );
   }
@@ -145,21 +143,17 @@ export default function useBinderManagement() {
           disposal_price: null,
         },
       });
-      notify.info("Copy restored to owned.");
+      notify.info(i18n.t("binder:notices.restored"));
     } catch (error) {
-      notify.error(
-        `Could not restore binder copy: ${
-          error instanceof Error ? error.message : "The request failed."
-        }`,
-      );
+      notify.error(failureText(i18n.t("binder:notices.restoreFailed"), error));
     }
   }
 
   function deleteCopy(copyId: string) {
     void runUndoable(
       notify,
-      "Deleted 1 copy.",
-      "Could not delete the copy",
+      i18n.t("binder:notices.deletedCopies", { copies: countText(1, "copies") }),
+      i18n.t("binder:notices.deleteOneFailed"),
       (undoWindow) => copies.deleteCopies.mutateAsync({ ids: [copyId], undoWindow }),
     );
   }

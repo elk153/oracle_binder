@@ -1,26 +1,29 @@
+import i18n from "i18next";
 import { createUndoWindow, isUndoneError, type UndoWindow } from "../undoWindow.ts";
 import type { NotifyApi } from "../notifications/NotificationContext.ts";
 
-// Shared by the Binder and Decks selection bars (D-079).
+// Shared by the Binder and Decks selection bars (D-079). Not a component, so
+// the texts come from i18n.t directly (D-075), in the current language.
 
 export const DISPOSAL_STATUSES = [
-  { value: "sold", label: "Sold" },
-  { value: "lost", label: "Lost" },
-  { value: "given_away", label: "Given away" },
+  { value: "sold" },
+  { value: "lost" },
+  { value: "given_away" },
 ] as const;
 export type DisposalStatus = (typeof DISPOSAL_STATUSES)[number]["value"];
 
+/** "Sold", "Vendu", … (common `status.*`). */
 export function disposalLabel(status: DisposalStatus): string {
-  return DISPOSAL_STATUSES.find((option) => option.value === status)?.label ?? status;
+  return i18n.t(`status.${status}`);
 }
 
-/** "1 copy", "3 copies"; `plural` defaults to the word plus "s". */
-export function countText(count: number, singular: string, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
+/** "1 copy", "3 cards", … in the current language (common `count.*`). */
+export function countText(count: number, unit: "copies" | "cards") {
+  return i18n.t(`count.${unit}`, { count });
 }
 
 export function errorText(error: unknown) {
-  return error instanceof Error ? error.message : "The request failed.";
+  return error instanceof Error ? error.message : i18n.t("errors.requestFailed");
 }
 
 /**
@@ -41,6 +44,6 @@ export async function runUndoable(
     await run(undoWindow);
   } catch (error) {
     if (isUndoneError(error)) return;
-    notify.error(`${failure}: ${errorText(error)}`);
+    notify.error(i18n.t("errors.withMessage", { failure, message: errorText(error) }));
   }
 }
