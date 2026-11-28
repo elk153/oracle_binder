@@ -32,7 +32,7 @@ Naming and usage rules for each file format in this repo. Each entry has **Obser
 - **Tokens:** colors, global z-index values, corner radii and the two shared durations come from `src/styles/tokens.css`; no hex, `rgb()`/`hsl()` or named colors anywhere else (`splash.css` is the exception because it loads before the tokens). Mix a token with `color-mix()` instead of writing a new color.
 - **No `!important`:** only `base.css` uses it, for the reduced-motion rule. Win a conflict with a more specific class or a later file instead.
 - **Focus and motion:** do not add per-component focus rings or `prefers-reduced-motion` transition overrides; `base.css` provides both. Override the ring only for a different `outline-offset`.
-- **Breakpoints:** use only the values listed in the `tokens.css` header (480, 540, 760, 860/861, 1040px).
+- **Breakpoints:** use only the values listed in the `tokens.css` header (480, 540, 760, 860/861px).
 - **Check:** `npm run lint:css` (stylelint, `stylelint.config.mjs`) enforces the color, `!important` and element-selector rules.
 
 ## Docs and diagrams

@@ -58,18 +58,6 @@
   }
 }
 
-@media (min-width: 861px) and (max-width: 1040px) {
-  .nav-bar--desktop .nav-label {
-    display: none;
-  }
-
-  .nav-bar--desktop .nav-item {
-    min-width: 2rem;
-    justify-content: center;
-    padding: 0.4rem;
-  }
-}
-
 /* The bar is `position: fixed`, so it doesn't reserve layout space. The page
    content's top padding lives in .app-v2__main (App.css) and .page
    (styles/layout.css), not in this file. */
