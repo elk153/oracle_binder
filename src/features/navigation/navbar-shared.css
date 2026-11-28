@@ -140,6 +140,18 @@
   transition: fill 0.6s ease, opacity var(--duration-slow) ease, filter 0.6s ease;
 }
 
+/* The navbar's own icons at rest: per-theme tokens (tokens.css, "Navbar icons
+   at rest"). The same icons elsewhere (card tiles, notifications) keep the
+   defaults above. */
+.nav-item .nc-trace {
+  opacity: var(--nav-icon-trace-opacity);
+}
+
+.nav-item .nc-core {
+  fill: var(--nav-icon-core);
+  opacity: var(--nav-icon-core-opacity);
+}
+
 /* --- Selected state: the eerie color shines through the trace --- */
 .nav-item.is-active .nc-trace {
   stroke: var(--text-accent);
