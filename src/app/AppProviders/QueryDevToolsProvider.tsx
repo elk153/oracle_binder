@@ -27,9 +27,9 @@ export default function QueryDevToolsProvider({
   return (
     <Suspense>
       {/* Every corner holds a control (D-075), so the open button sits at
-          the middle of the left edge: "top-left" moved down by
+          the middle of the right edge: "top-right" moved down by
           QueryDevToolsProvider.css. Development only. */}
-      <ReactQueryDevtools client={queryClient} initialIsOpen={false} buttonPosition="top-left" />
+      <ReactQueryDevtools client={queryClient} initialIsOpen={false} buttonPosition="top-right" />
       {children}
     </Suspense>
   );
