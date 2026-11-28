@@ -1,5 +1,15 @@
 -- D-075: grants, RLS and checks of public.user_preferences.
+--
+-- Runs locally (`npx supabase test db`) or on the linked project:
+--   npx supabase db query --remote --file supabase/tests/user_preferences_rls_test.sql
+-- Everything below happens in one transaction that ends with ROLLBACK, so the
+-- test users, rows and, if it was not there, the pgTAP extension are all gone
+-- afterwards.
 begin;
+-- pgTAP provides plan(), ok(), throws_ok() and the rest. Supabase installs
+-- extensions in the `extensions` schema, so it goes on the search path too.
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(20);
 
 insert into auth.users (id, email)
