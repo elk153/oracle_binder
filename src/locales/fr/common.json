@@ -59,5 +59,17 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "close": "Fermer"
+  },
+  "value": {
+    "heading": "Valeur de la collection",
+    "label": "Valeur de {{name}}",
+    "owned": "$t(glossary:kind.owned)",
+    "proxies": "$t(glossary:proxies)",
+    "virtual": "$t(glossary:kind.virtual)",
+    "withoutPrice_one": "{{count}} sans prix",
+    "withoutPrice_other": "{{count}} sans prix",
+    "source": "Prix Scryfall (EUR)",
+    "sourceWithDate": "Prix Scryfall (EUR) · {{date}}",
+    "loading": "Chargement des prix…"
   }
 }

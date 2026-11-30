@@ -27,17 +27,27 @@ function whenBrowserIdle(callback: () => void): () => void {
 const IMAGE_WAIT_LIMIT_MS = 15_000;
 
 // Height is not checked: an image that is still loading can be 0 px high
-// (the card tiles get their height from the image itself).
+// (the card tiles get their height from the image itself). Left and right are
+// checked too: the small-screen carousel (D-081) keeps its side cards outside
+// the window, and their lazy images never load until scrolled to.
 function isInViewport(element: Element): boolean {
   const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.bottom >= 0 && rect.top < window.innerHeight;
+  return (
+    rect.width > 0 &&
+    rect.bottom >= 0 &&
+    rect.top < window.innerHeight &&
+    rect.right > 0 &&
+    rect.left < window.innerWidth
+  );
 }
 
 /**
  * Runs `callback` once every image the user can see in `<main>` has loaded
  * (or failed). Images below the fold are ignored: with `loading="lazy"` they
  * may never load. The callback gets `true` when it had to wait for at least
- * one image. Returns a function that cancels the wait.
+ * one image that then loaded, and `false` when the time limit ran out (the
+ * screen counts as settled then, so a stalled image cannot restart the wait
+ * forever). Returns a function that cancels the wait.
  */
 function whenVisibleImagesLoaded(
   callback: (hadToWait: boolean) => void,
@@ -59,15 +69,15 @@ function whenVisibleImagesLoaded(
       image.removeEventListener("error", handleSettled);
     }
   };
-  const finish = () => {
+  const finish = (hadToWait: boolean) => {
     cleanup();
-    callback(true);
+    callback(hadToWait);
   };
   function handleSettled() {
     remaining -= 1;
-    if (remaining === 0) finish();
+    if (remaining === 0) finish(true);
   }
-  const timer = window.setTimeout(finish, IMAGE_WAIT_LIMIT_MS);
+  const timer = window.setTimeout(() => finish(false), IMAGE_WAIT_LIMIT_MS);
   for (const image of pending) {
     image.addEventListener("load", handleSettled);
     image.addEventListener("error", handleSettled);

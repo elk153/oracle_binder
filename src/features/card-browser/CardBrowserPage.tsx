@@ -21,6 +21,7 @@ import { createDeckEntryActions } from "../decks/deckEntryActions.ts";
 import useCardBrowserResults from "./useCardBrowserResults.ts";
 import SearchControls from "../search/SearchControls.tsx";
 import type { CardPlaceEntry, CardPlaces } from "../card-filters/types.ts";
+import HomeValueDashboard from "../value/HomeValueDashboard.tsx";
 import "./CardBrowserPage.css";
 
 type DeckEntryKind = "binder" | "proxy" | "virtual";
@@ -287,6 +288,15 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
             </p>
           )}
         </header>
+      )}
+
+      {/* D-076: the collection value, above the hand, on Home only. */}
+      {mode === "mulligan" && user && (
+        <HomeValueDashboard
+          copies={binder.copies.copies}
+          entries={decks.deckCards}
+          isLoading={binder.copies.isLoading || decks.isLoading}
+        />
       )}
 
       {isRandomRoute && (

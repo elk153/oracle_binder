@@ -33,6 +33,8 @@ import {
   runUndoable,
   type DisposalStatus,
 } from "../selection/selectionActions.ts";
+import { summarizeValue } from "../value/collectionValue.ts";
+import ValueSummary from "../value/ValueSummary.tsx";
 import "./DecksPage.css";
 
 const DECK_VIEWS = ["all", "decks"] as const;
@@ -118,6 +120,26 @@ export default function DecksPage() {
     () => new Map(cards.map((card) => [card.id, card])),
     [cards],
   );
+  // D-076: a deck's value under its cover. Its Binder entries count as owned
+  // through the copy they point to (for the copy's finish); null while the
+  // prices load.
+  const copiesById = useMemo(
+    () => new Map(binder.copies.copies.map((copy) => [copy.id, copy])),
+    [binder.copies.copies],
+  );
+  const pricesReady =
+    !binder.copies.isLoading && (cardIds.length === 0 || cardsQuery.data !== undefined);
+  const valueOf = (entries: readonly DeckCard[]) => {
+    if (!pricesReady) return null;
+    const copies = entries.flatMap((entry) => {
+      const copy =
+        entry.kind === "binder" && entry.binder_card_id
+          ? copiesById.get(entry.binder_card_id)
+          : undefined;
+      return copy ? [copy] : [];
+    });
+    return summarizeValue(copies, entries, cardsById);
+  };
 
   useEffect(() => {
     if (
@@ -481,6 +503,11 @@ export default function DecksPage() {
                     <h2 className="deck-page__deck-name">{deck.name}</h2>
                     <span className="deck-page__count">{countLabel}</span>
                   </div>
+                  <ValueSummary
+                    compact
+                    summary={valueOf(entries)}
+                    label={tCommon("value.label", { name: deck.name })}
+                  />
                   <div className="page__card-actions">
                     <button
                       type="button"
