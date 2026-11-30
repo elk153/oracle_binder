@@ -7,6 +7,43 @@ Release versions follow the CalVer policy in [AGENTS.md](./AGENTS.md).
 
 ## [Unreleased]
 
+## [2026.11.10] - 2026-11-30
+
+### Added
+
+- Collection value: when you are signed in, Home shows what your cards are
+  worth above the hand of the day, in three figures: the cards you own, your
+  proxies and your virtual cards. Prices are Scryfall's (EUR), with the date
+  they were fetched; cards without a price are counted as "n without price",
+  not as 0 €. Foil and etched copies use the foil price.
+- The Binder list shows the value of each binder and of Loose under its
+  cover; the deck list shows the three figures under each deck.
+- The hand of the day on phones and tablets (860 px wide and below): choose
+  a carousel (the default; swipe through the cards, the middle one on top)
+  or a spotlight (one large card, with the whole hand as a small fan below)
+  on the Preferences page. The choice is remembered on the device and, when
+  you are signed in, on your account.
+
+### Changed
+
+- The full navigation bar with labels shows down to 861 px wide; below
+  that, the bar at the bottom takes over.
+- In the dark theme the navigation bar icons are easier to see when not
+  selected.
+- Less empty space under the navigation bar on desktop pages without the
+  filter bar (Home, the Binder and deck lists, Preferences, Scan).
+
+### Fixed
+
+- On phones, Home now prepares the search suggestions and the next pages in
+  the background, as it already did on larger screens.
+
+### Database
+
+- Migration `20261128192010_hand_layout` (saved hand of the day layout per
+  account) is required before this release is deployed. It is already
+  applied to the linked project.
+
 ## [2026.11.9] - 2026-11-28
 
 ### Added
