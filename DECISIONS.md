@@ -154,26 +154,6 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - With option B the snapshot table needs least-privilege grants, an anon `select` policy by token, and a way for the owner to list and delete their shares.
 - Source: "[Issues] Decision plan review"
 
-## D-076: Collection value dashboard on Home, Binder and Decks
-
-- Status: Implemented (2026-11-28, branch `feature/d-076-value-dashboard`)
-- Release: pending (on dev)
-- Date: 2026-11-22
-- Issue: #29 (with D-077, D-078)
-- Decision: Show the **current value** of the user's cards, using the Scryfall EUR prices the app already receives, split into three figures: **owned**, **proxies** and **virtual**.
-  - **Home:** a small dashboard **above the hand of the day** (D-073), for signed-in users only: the three totals for the whole collection (owned Binder copies including Loose and deck copies; proxy deck entries; virtual deck entries).
-  - **Binder list:** under each binder cover (and Loose), the same dashboard for that binder's cards. Binders hold only owned copies, so it shows the owned value; the layout stays the same so the lists look alike.
-  - **Deck list:** under each deck cover, the three figures for that deck's entries.
-  - Prices: a foil or etched copy uses `eur_foil` (falling back to `eur`), a non-foil copy `eur`. Cards without a EUR price are counted and shown as "n without price", not as 0 €. Disposed copies and favorites are not counted.
-- Why: Issue #29 asks for value at every level, with Home as the summary. Scryfall prices are already in every card the app loads, so a first version needs no new data source and no database change.
-- Alternatives considered: One total instead of three (mixes cards owned with cards not owned). Including purchase price and profit/loss (useful, possible next step; not asked for now). Waiting for better prices (D-077) before showing anything.
-- Consequences:
-  - Home needs the whole collection hydrated from Scryfall. It must load in the background after Home is visible (D-071), using the cached batch requests (`useScryfallCardsForIds`), and show a placeholder until then.
-  - Scryfall's prices are a daily reference, not a market quote; the dashboard labels them as "Scryfall price (EUR)" with the date. D-077 may replace the source.
-  - The binder/deck covers and Home get a new shared component (e.g. `ValueSummary`).
-- Implementation (2026-11-28): `src/features/value/`. `collectionValue.ts` holds the pure rules (tested in `tests/value/collectionValue.test.ts`): `priceOf(card, finish)` (Foil and Etched foil use `eur_foil`, then `eur`; others `eur`; Scryfall has no EUR etched price) and `summarizeValue(copies, entries, cardsById)`, which counts owned copies (status `owned`) as owned, proxy and virtual entries apart, skips deck entries of kind `binder` (their copy is already owned), counts cards without a price as "n without price" and rounds totals to cents. `ValueSummary` shows the three figures (a figure with no priced card shows "—"); `compact` under covers, `ownedOnly` for binders (proxies and virtual "—"). Home: `HomeValueDashboard` above the hand heading (mulligan mode, signed in), fed with the copies and deck entries `CardBrowserPage` already loads; it hydrates their printings (`useScryfallCardsForIds`, source `collection-value`) only once `isBackgroundReady` is true, read from `App`'s outlet context (`src/app/backgroundReady.ts`, `useAppOutlet`). Binder list: each binder and Loose show their unallocated owned copies' value from the cards the page already hydrates. Deck list: each deck's entries, its Binder entries valued through their copy's finish. The date in "Scryfall price (EUR) · date" is when the app fetched the prices (`dataUpdatedAt`): Scryfall card objects carry no price date. Texts in `common.json` (`value.*`). Browser-checked signed in on 28 Nov 2026 (dev server, 560 px and 1280 px): Home, the binder list and the deck list agree (binders plus decks give Home's owned total and its "without price" count; the decks' proxies and virtual give Home's), no page overflow, no console errors. That check found that on small screens `useBackgroundReady` (D-071) never turned true: the carousel's side cards (D-081) sit outside the window, their lazy images never load, the image check counted them as on screen (it checked only top and bottom), and each 15 s time limit restarted the wait. Fixed in `src/hooks/useBackgroundReady.ts`: the check also tests left and right, and reaching the time limit counts as settled. This also lets the D-071 background work (card-name catalog, page preloads) run on small-screen Home again.
-- Source: "[Issues] Decision plan review"
-
 ## D-077: More accurate card prices: compare data sources
 
 - Status: Decided 2026-11-30: keep Scryfall; no change to the app. The evaluation below is kept for later use.
@@ -231,20 +211,3 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
 - Note (2026-11-30, from D-077): Scryfall stays the price source and keeps no history. The likely way to show history is cardbase.dev, requested for one printing at a time from the card details overlay; that would make the jobs below unnecessary for a per-card chart. Collection-wide history (a chart on Home) would still need them, or cardbase.dev's daily bulk download.
 - Source: "[Issues] Decision plan review"
-
-## D-081: Hand of the day on small screens: carousel or spotlight, chosen in the preferences
-
-- Status: Implemented (2026-11-28, branch `bug/hand-of-the-day-mobile`)
-- Release: pending (on dev)
-- Date: 2026-11-28
-- Decision: At **860 px and below**, the mobile/desktop breakpoint where the navbar moves to the bottom (previously 540 px), the hand of the day (D-073) is no longer a sideways-scrolling fan that showed only the first two cards. It uses one of two layouts, which the user picks on the preferences page ("Hand of the day on small screens"):
-  - **Carousel (default):** the cards scroll sideways and snap to the middle; the middle card is on top, its neighbours peek out smaller and tilted, the edges fade, and dots plus "4 / 7 · name" show the position. Tapping a neighbour brings it to the middle; tapping the middle card opens the details overlay.
-  - **Spotlight:** one large card with its action icons, previous/next buttons and swipe; below it, the whole hand as a small fan that works as an index (tap, or slide a finger along it).
-  - Above 860 px (desktop navbar) the desktop fan (D-073) is unchanged.
-  - The choice is remembered like the theme and language (D-075): on the device (`oracle-binder.hand-layout`) and, when signed in, in the new column `user_preferences.hand_layout` (`carousel` | `spotlight`, default `carousel`).
-- Why: On a phone the fan showed two cards, did not show that more cards were off-screen, and the only way to bring a card on top was the details overlay. Mobile carousel guidance (NN/g, Baymard, Smashing Magazine) says cut-off neighbours are the strongest "more this way" cue, with dots as a supporting cue that works up to about 7–8 items; card games on phones enlarge one card from a compact hand.
-- Alternatives considered: Three mock-ups were tried in the dev server on the branch: **A · compact fan** (all seven cards fit, tap to raise and enlarge one; dropped), **B · carousel** and **C · spotlight** (both kept, B as default).
-- Consequences:
-  - Supabase migration `20261128192010_hand_layout` (rollback in `supabase/rollback/`) adds the column, its check and a column-level `update (hand_layout)` grant. It is additive (not `### Breaking`), but it **must be applied before the app is deployed**: `PreferencesSync` selects and upserts `hand_layout`, so without the column the account sync of theme and language stops too (the device copies keep working).
-  - New public-contract item: the `oracle-binder.hand-layout` localStorage key.
-  - New translations in `preferences` and `cards` (four languages).
