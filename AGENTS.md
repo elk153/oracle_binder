@@ -177,12 +177,15 @@ Component structure, CSS and Scryfall response handling are not part of it. Any 
 | `main` | Released code only; production is deployed from it (Netlify) and every merge into it carries a release tag `vYYYY.M.MICRO` |
 
 - Open pull requests with `--base dev`. A pull request into `main` would also carry every unreleased `dev` commit. Pull requests are squash-merged into `dev` (title ends with `(#N)`).
+- GitHub deletes a pull request's branch when it is merged (repository setting "Automatically delete head branches", on since 30 Nov 2026). Afterwards run `git fetch --prune` and delete the local branch (`git branch -D <name>`: a squash merge leaves the branch's own commits out of `dev`, so `-d` refuses). **A branch that still exists means work that is not finished**, except the side branches kept on purpose (below).
+- When the developer asks, a change can go into `dev` without a pull request (as D-077 did): with `dev` unchanged since the branch was cut, `git merge --ff-only <branch>` on `dev`, push `dev`, then delete the branch locally and on `origin`.
+- Kept on purpose, not merged: `feature/scan` (D-065 step 3, the low-light help that read cards worse; see D-065 in `DECISIONS_HISTORY.md`).
 - When `dev` moves on while a pull request is open and the two conflict, merge `dev` into the feature branch (no rebase, so no force-push), resolve, rerun the checks, and push.
 - Nothing reaches `main` except through a release branch (or a hotfix branch, below) that passed the regression tests, and a release tag is created for every release.
 
 **Release flow** (solo developer). An agent releases only when asked; a request to release covers every step below, including the push.
 
-1. **Daily work:** feature branches (`feature/<name>`) are merged into `dev` through pull requests. `package.json` keeps the last released version; `CHANGELOG.md` collects nothing until release time.
+1. **Daily work:** feature branches (`feature/<name>`) are merged into `dev` through pull requests (or directly, when asked; see above), and the branch is deleted once merged. `package.json` keeps the last released version; `CHANGELOG.md` collects nothing until release time.
 2. **Regular release** from `dev`:
    1. `git switch -c release/YYYY.M.MICRO dev` (the version the release will get, per the bump table).
    2. Regression tests on the release branch, before anything is merged into `main`: `npm run typecheck`, `npm run lint`, `npm run lint:css`, the tests (`node --experimental-strip-types --test "tests/**/*.test.ts"`) and `npm run build` must pass; then serve the build (`npm run preview`) and smoke-test it in a browser: Home shows the hand of the day, a card opens its details, Search returns results, and the Login, Favorites, Binder, Decks and Scan pages load without console errors. A failure stops the release: fix it on `dev` (through a pull request) and cut the release branch again.
@@ -192,13 +195,13 @@ Component structure, CSS and Scryfall response handling are not part of it. Any 
    6. Commit as `Changelog and decision releases for YYYY.M.MICRO`.
    7. `npm version patch -m "Release %s"` (or `npm version YYYY.M.0 -m "Release %s"` for a new month): it commits both package files and creates the annotated tag `vYYYY.M.MICRO`.
    8. `git switch main && git merge --no-ff release/YYYY.M.MICRO` (message `Merge branch 'release/YYYY.M.MICRO' into main`), then `git switch dev && git merge --no-ff main` (`Merge branch 'main' into dev`).
-   9. `git push origin main dev --follow-tags`, then delete the release branch locally (`git branch -d`) and the feature branches merged in this release, locally and on `origin` (only branches whose work is in `dev`).
+   9. `git push origin main dev --follow-tags`, then delete the release branch locally (`git branch -d`) and on `origin`, and any feature branch merged in this release that is still there, locally and on `origin` (only branches whose work is in `dev`: a merged pull request whose head is the branch tip, or a branch that is an ancestor of `dev`).
    10. Close the GitHub issues this release finishes: for each decision moved in step 2.4 that has an `- Issue: #N` line, close issue N with `gh issue close N --reason completed --comment "Released in vYYYY.M.MICRO (D-0xx)."`, but only once **every** decision linked to that issue is implemented and released (an issue split into several decisions stays open until the last one ships). Mention the closed issues in the release summary.
 3. **Hotfix** (a fix that can't wait for `dev`):
    1. Branch from the latest release tag: `git switch -c YYYY.M.MICROa vYYYY.M.MICRO` (for example `2026.11.3a` from `v2026.11.3`). The letter only names the branch; it is not a version, because npm versions can't carry it.
    2. Fix and commit there, and test on the device concerned.
    3. Release it with steps 2.2 to 2.9 on the hotfix branch instead of a release branch: the release gets the next `MICRO` with `npm version patch` (for example `2026.11.4`), the hotfix branch is merged into `main`, then `main` into `dev`.
-   4. Work tried on the hotfix but not kept stays on a side branch (for example `2026.11.3a-low-light`) and is not merged; the decision records why.
+   4. Work tried on the hotfix but not kept stays on a side branch (for example `feature/scan`, D-065's low-light help) and is not merged; the decision records why.
 4. Pre-release builds, only if needed: `2026.12.0-beta.1`.
 
 A release that depends on a Supabase migration needs that migration applied to the linked project before the app is deployed.
