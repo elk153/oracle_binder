@@ -124,5 +124,11 @@
       "into": "Verschmilzt zu <name>{{name}}</name>",
       "from": "Verschmolzen aus <name>{{name}}</name>"
     }
+  },
+  "hand": {
+    "position": "{{position}} / {{count}}",
+    "showCard": "{{name}} zeigen",
+    "previousCard": "Vorherige Karte",
+    "nextCard": "Nächste Karte"
   }
 }

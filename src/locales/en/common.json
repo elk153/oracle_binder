@@ -59,5 +59,17 @@
     "delete": "Delete",
     "edit": "Edit",
     "close": "Close"
+  },
+  "value": {
+    "heading": "Collection value",
+    "label": "Value of {{name}}",
+    "owned": "$t(glossary:kind.owned)",
+    "proxies": "$t(glossary:proxies)",
+    "virtual": "$t(glossary:kind.virtual)",
+    "withoutPrice_one": "{{count}} without price",
+    "withoutPrice_other": "{{count}} without price",
+    "source": "Scryfall price (EUR)",
+    "sourceWithDate": "Scryfall price (EUR) · {{date}}",
+    "loading": "Loading prices…"
   }
 }

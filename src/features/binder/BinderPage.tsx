@@ -37,6 +37,8 @@ import {
   runUndoable,
   type DisposalStatus,
 } from "../selection/selectionActions.ts";
+import { summarizeValue } from "../value/collectionValue.ts";
+import ValueSummary from "../value/ValueSummary.tsx";
 import "./BinderPage.css";
 
 const BINDER_VIEWS = ["all", "binders"] as const;
@@ -145,6 +147,11 @@ export default function BinderPage() {
   const looseCopies = unallocatedOwnedCopies.filter(
     (copy) => copy.binder_id === null,
   );
+  // D-076: the value of one binder's copies under its cover; null while the
+  // prices load. The list view loads every unallocated owned copy's card.
+  const pricesReady = ownedCardIds.length === 0 || cardsQuery.data !== undefined;
+  const valueOf = (copies: readonly BinderCopy[]) =>
+    pricesReady ? summarizeValue(copies, [], cardsById) : null;
   const selectedCopies =
     selectedBinderId === HISTORY_FILTER
       ? historyCopies
@@ -402,6 +409,14 @@ export default function BinderPage() {
                   />
                   <h2 className="binder-page__binder-name">{target.name}</h2>
                   <p className="binder-page__binder-count">{copiesText(count)}</p>
+                  <ValueSummary
+                    compact
+                    ownedOnly
+                    summary={valueOf(
+                      unallocatedOwnedCopies.filter((copy) => copy.binder_id === target.id),
+                    )}
+                    label={tCommon("value.label", { name: target.name })}
+                  />
                   <div className="page__card-actions">
                     <button
                       type="button"
@@ -427,6 +442,12 @@ export default function BinderPage() {
               />
               <h2 className="binder-page__binder-name">{tGlossary("loose")}</h2>
               <p className="binder-page__binder-count">{copiesText(looseCopies.length)}</p>
+              <ValueSummary
+                compact
+                ownedOnly
+                summary={valueOf(looseCopies)}
+                label={tCommon("value.label", { name: tGlossary("loose") })}
+              />
             </article>
           </div>
         </section>

@@ -213,18 +213,21 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          hand_layout: string
           language: string
           theme: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          hand_layout?: string
           language?: string
           theme?: string
           updated_at?: string
           user_id?: string
         }
         Update: {
+          hand_layout?: string
           language?: string
           theme?: string
           updated_at?: string

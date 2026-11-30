@@ -9,6 +9,7 @@ import useDismissSplash from "../hooks/useDismissSplash.ts";
 import useBackgroundReady from "../hooks/useBackgroundReady.ts";
 import { preloadLikelyPages } from "./lazyPages.ts";
 import NotificationProvider from "../features/notifications/NotificationProvider.tsx";
+import type { AppOutletContext } from "./backgroundReady.ts";
 
 export default function App() {
   const isBackgroundReady = useBackgroundReady();
@@ -22,7 +23,8 @@ export default function App() {
       <NotificationProvider>
         <NavBar />
         <main className="app-v2__main">
-          <Outlet />
+          {/* Pages read this with useAppOutlet() (backgroundReady.ts). */}
+          <Outlet context={{ isBackgroundReady } satisfies AppOutletContext} />
         </main>
         {/* Mounted only after the first screen is done (D-071). */}
         {isBackgroundReady && <BackgroundWork />}

@@ -1,9 +1,12 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
+import { useHandLayout } from "../../app/AppProviders/HandLayoutContext.ts";
 import { useLanguage } from "../../app/AppProviders/LanguageContext.ts";
 import { useTheme } from "../../app/AppProviders/ThemeContext.ts";
 import { supabase } from "../../services/supabaseClient.ts";
 import {
+  DEFAULT_HAND_LAYOUT,
+  isHandLayout,
   isTheme,
   isUiLanguage,
   preferencesAtSignIn,
@@ -14,13 +17,15 @@ import {
 async function saveToAccount(preferences: Preferences) {
   // A failed save is not shown: the choice still applies on this device and
   // the next change tries again.
+  const { theme, language, handLayout } = preferences;
   await supabase
     .from("user_preferences")
-    .upsert(preferences, { onConflict: "user_id" });
+    .upsert({ theme, language, hand_layout: handLayout }, { onConflict: "user_id" });
 }
 
 /**
- * D-075: keeps the theme and language the same on every device of an
+ * D-075: keeps the theme and language (and, D-081, the hand layout) the
+ * same on every device of an
  * account. Renders nothing; mounted once inside AuthProvider.
  *
  * - At sign-in, the account's saved preferences win and replace this
@@ -34,6 +39,7 @@ export default function PreferencesSync() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage } = useLanguage();
+  const { handLayout, setHandLayout } = useHandLayout();
   const userId = user?.id ?? null;
   const synced = useRef<{ userId: string; preferences: Preferences } | null>(null);
 
@@ -42,19 +48,24 @@ export default function PreferencesSync() {
   const loadAccount = useEffectEvent(async (id: string, isCancelled: () => boolean) => {
     const { data, error } = await supabase
       .from("user_preferences")
-      .select("language, theme")
+      .select("language, theme, hand_layout")
       .eq("user_id", id)
       .maybeSingle();
     if (isCancelled() || error) return;
 
     const account =
       data && isTheme(data.theme) && isUiLanguage(data.language)
-        ? { theme: data.theme, language: data.language }
+        ? {
+            theme: data.theme,
+            language: data.language,
+            handLayout: isHandLayout(data.hand_layout) ? data.hand_layout : DEFAULT_HAND_LAYOUT,
+          }
         : null;
-    const { use, save } = preferencesAtSignIn({ theme, language }, account);
+    const { use, save } = preferencesAtSignIn({ theme, language, handLayout }, account);
     synced.current = { userId: id, preferences: use };
     setTheme(use.theme);
     setLanguage(use.language);
+    setHandLayout(use.handLayout);
     if (save) await saveToAccount(use);
   });
 
@@ -72,10 +83,17 @@ export default function PreferencesSync() {
     const current = synced.current;
     // Not signed in, or the account is still loading: nothing to save yet.
     if (!userId || current?.userId !== userId) return;
-    if (current.preferences.theme === theme && current.preferences.language === language) return;
-    synced.current = { userId, preferences: { theme, language } };
-    void saveToAccount({ theme, language });
-  }, [userId, theme, language]);
+    const { preferences } = current;
+    if (
+      preferences.theme === theme &&
+      preferences.language === language &&
+      preferences.handLayout === handLayout
+    ) {
+      return;
+    }
+    synced.current = { userId, preferences: { theme, language, handLayout } };
+    void saveToAccount({ theme, language, handLayout });
+  }, [userId, theme, language, handLayout]);
 
   return null;
 }

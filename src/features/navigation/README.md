@@ -81,8 +81,9 @@ system-safe if you don't.
   `/v2` layout, so its relative search destinations resolve under `/v2`.
 - **Search behavior:** searching is handled on `/v2/search`; the navbar only
   provides a route link.
-- **Breakpoints:** 861px is the desktop/mobile split, and the desktop bar
-  hides its labels between 861px and 1040px. The app's full breakpoint list
+- **Breakpoints:** 861px is the desktop/mobile split: the full desktop bar,
+  with labels, down to 861px, then the bottom mobile bar (there is no
+  icon-only desktop step). The app's full breakpoint list
   is in the `src/styles/tokens.css` header; keep the navbar files in line
   with it.
 - **`color-mix()`** is used for glow opacity blending — supported by the

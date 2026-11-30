@@ -15,10 +15,12 @@
                     full-width notice (layout.css, BinderPage.css, DecksPage.css)
      760px          card details overlay switches to one scrolling column
      860px / 861px  mobile <-> desktop: bottom navbar, floating filters at the
-                    bottom, page padding, fixed popovers (max-width: 860px /
+                    bottom, page padding, fixed popovers, small-screen hand
+                    of the day (D-081, useIsSmallScreen.ts) (max-width: 860px /
                     min-width: 861px, so the two never overlap)
-     1040px         desktop navbar hides its labels between 861px and 1040px
-   480, 760 and 1040 are one-offs kept on purpose (D-053 Phase 5); fold one
+   (1040px, where the desktop navbar hid its labels, was folded into 861px:
+   the labelled bar fits down to 861px in all four languages.)
+   480 and 760 are one-offs kept on purpose (D-053 Phase 5); fold one
    into 540 or 860 only after checking the change in a browser.
    ========================================================================== */
 
@@ -101,6 +103,23 @@
   --text-primary: #e2ebd5;    /* Bone White (Slightly green-tinted for sickness) */
   --text-secondary: #8da399;  /* Ghostly Mist Gray */
   --text-accent: #4ef2d2;     /* Raw Eerie Aquamarine (Used sparingly for glowing text) */
+
+  /* Navbar icons at rest (navbar-shared.css, .nav-item only). The outline (.nc-trace) is drawn
+     in --text-secondary at --nav-icon-trace-opacity; the inside (.nc-core) is
+     --nav-icon-core at --nav-icon-core-opacity. A selected item glows in
+     --text-accent instead. Chosen 28 Nov 2026: "A+B" (A's outline, B's inside).
+     Contrast against the bar (#11161a to #1b2426): outline 5.9-6.8:1, inside 1.9-2.2:1.
+     Values compared, kept for a later change:
+       original  outline --text-secondary #8da399 at 0.55 (2.8-2.9:1, below WCAG's 3:1)
+                 inside  --sublayer-bg #000000 at 0.85 (1.1:1, invisible)
+       A         outline --text-secondary #8da399 at 1 (5.9-6.8:1)
+                 inside  Trench Teal #22403f at 1 (1.4-1.6:1)
+       B         outline Bone White #e2ebd5 at 0.72 (7.3-8.1:1; needs a separate
+                 outline color, as --text-secondary is shared with labels)
+                 inside  Swamp Teal #2f5650 at 1 (1.9-2.2:1) */
+  --nav-icon-trace-opacity: 1;
+  --nav-icon-core: #2f5650;   /* Swamp Teal */
+  --nav-icon-core-opacity: 1;
   
   /* 🪄 The Magic Feature: White Light Shadow */
   --eerie-glow: 0 8px 24px -4px rgba(255, 255, 255, 0.18), 
@@ -123,6 +142,12 @@
   --text-primary: #121a1d;    /* Dried Ink Slate */
   --text-secondary: #34463e;  /* Deep lichen green for readable supporting text */
   --text-accent: #006b56;     /* Deep aquamarine for readable highlights */
+
+  /* Navbar icons at rest: the original values, unchanged (see the dark theme).
+     App.css still raises the light outline to 0.85 (:root[data-theme="light"] .AppV2 .nav-icon .nc-trace). */
+  --nav-icon-trace-opacity: 0.55;
+  --nav-icon-core: var(--sublayer-bg);
+  --nav-icon-core-opacity: 0.85;
   
   /* 🪄 The Light Mode Dark Halo Shadow */
 --eerie-glow: 0 8px 24px -4px rgba(0, 0, 0, 0.36),

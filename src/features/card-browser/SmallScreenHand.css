@@ -1,0 +1,206 @@
+/* D-081: the hand of the day at 860 px and below (SmallScreenHand.tsx). */
+
+/* Container queries: card sizes follow the hand's own width, not the window. */
+.small-hand {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.small-hand .browser-card {
+  flex-basis: 100%;
+  width: 100%;
+}
+
+/* ---------- Carousel ---------- */
+
+.small-hand__carousel {
+  --carousel-card-width: min(62cqi, var(--card-image-width));
+
+  display: flex;
+  margin: 0;
+  /* Side padding lets the first and last card reach the middle. */
+  padding: 1.5rem calc(50cqi - var(--carousel-card-width) / 2) 2.5rem;
+  overflow-x: auto;
+  list-style: none;
+  isolation: isolate; /* keeps the cards' z-index inside the hand */
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* The edges fade out, so the cut-off neighbours read as "more this way". Any opaque color works in a mask. */
+  mask-image: linear-gradient(to right, transparent, var(--bg-main) 8%, var(--bg-main) 92%, transparent);
+}
+
+.small-hand__carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.small-hand__carousel-card {
+  position: relative;
+  flex: 0 0 var(--carousel-card-width);
+  width: var(--carousel-card-width);
+  transform-origin: 50% 100%;
+  scroll-snap-align: center;
+  /* --d (signed) and --ad (absolute) are the distance from the middle in cards, set while scrolling. */
+  rotate: calc(var(--d, 0) * 5deg);
+  translate: 0 calc(var(--ad, 0) * 0.9rem);
+  scale: calc(1 - min(var(--ad, 0), 2) * 0.13);
+  filter: brightness(calc(1 - min(var(--ad, 0), 2) * 0.2));
+}
+
+/* Neighbours show 62% of a card (SmallScreenHand.tsx uses the same figure). */
+.small-hand__carousel-card + .small-hand__carousel-card {
+  margin-left: calc(var(--carousel-card-width) * -0.38);
+}
+
+.small-hand__pager {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  margin-top: -1rem;
+  padding-bottom: 1.5rem;
+}
+
+.small-hand__caption {
+  max-width: 90%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font: 600 0.9rem var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small-hand__count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.small-hand__dots {
+  display: flex;
+  gap: 0.15rem;
+}
+
+/* A 1.75rem tap area around a small visible dot. */
+.small-hand__dot {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.small-hand__dot::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--control-radius);
+  background: var(--surface-border);
+  content: "";
+  transition: width var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+.small-hand__dot[aria-current="true"]::before {
+  width: 1.25rem;
+  background: var(--text-accent);
+}
+
+/* ---------- Spotlight ---------- */
+
+.small-hand__stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-top: 0.5rem;
+  touch-action: pan-y; /* sideways swipes change the card, vertical ones still scroll the page */
+}
+
+.small-hand__spot {
+  width: min(64cqi, var(--card-image-width));
+  animation: small-hand-in var(--duration-fast) ease;
+}
+
+@keyframes small-hand-in {
+  from {
+    opacity: 0.4;
+    scale: 0.96;
+  }
+}
+
+.small-hand__arrow {
+  justify-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  color: var(--text-primary);
+  background: transparent;
+  font: 1.5rem/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.small-hand__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.small-hand__mini {
+  /* Each mini card shows 55% of its width, so every card stays tappable. */
+  --mini-width: min(calc(100cqi / (1 + (var(--hand-count) - 1) * 0.55) * 0.9), var(--card-image-width) * 0.4);
+
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 1.25rem 0 1.5rem;
+  list-style: none;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+.small-hand__mini-card {
+  flex: 0 0 var(--mini-width);
+  transform-origin: 50% 100%;
+  rotate: calc(var(--hand-offset) * 5deg);
+  translate: 0 calc(var(--hand-offset) * var(--hand-offset) * 0.2rem);
+  transition: translate var(--duration-fast) ease;
+}
+
+.small-hand__mini-card + .small-hand__mini-card {
+  margin-left: calc(var(--mini-width) * -0.45);
+}
+
+.small-hand__mini-card--active {
+  z-index: 1;
+  translate: 0 calc(var(--hand-offset) * var(--hand-offset) * 0.2rem - 0.9rem);
+}
+
+.small-hand__mini-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  cursor: pointer;
+}
+
+.small-hand__mini-card--active .small-hand__mini-button {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 1px;
+}
+
+.small-hand__mini-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .small-hand__spot {
+    animation: none;
+  }
+}

@@ -6,6 +6,9 @@ import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import CardTile from "./CardTile.tsx";
 import CardDetailsOverlay from "./CardDetailsOverlay.tsx";
+import SmallScreenHand from "./SmallScreenHand.tsx";
+import useIsSmallScreen from "./useIsSmallScreen.ts";
+import { useHandLayout } from "../../app/AppProviders/HandLayoutContext.ts";
 import type { CardAction, CardBrowserCard } from "./types.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
@@ -18,6 +21,7 @@ import { createDeckEntryActions } from "../decks/deckEntryActions.ts";
 import useCardBrowserResults from "./useCardBrowserResults.ts";
 import SearchControls from "../search/SearchControls.tsx";
 import type { CardPlaceEntry, CardPlaces } from "../card-filters/types.ts";
+import HomeValueDashboard from "../value/HomeValueDashboard.tsx";
 import "./CardBrowserPage.css";
 
 type DeckEntryKind = "binder" | "proxy" | "virtual";
@@ -58,6 +62,8 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
   const { t: tGlossary } = useTranslation("glossary");
   const binder = useBinderManagement();
   const decks = useDeckManagement();
+  const { handLayout } = useHandLayout();
+  const isSmallScreen = useIsSmallScreen();
   const cardId = searchParams.get("card");
   const {
     searchQuery,
@@ -284,6 +290,15 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         </header>
       )}
 
+      {/* D-076: the collection value, above the hand, on Home only. */}
+      {mode === "mulligan" && user && (
+        <HomeValueDashboard
+          copies={binder.copies.copies}
+          entries={decks.deckCards}
+          isLoading={binder.copies.isLoading || decks.isLoading}
+        />
+      )}
+
       {isRandomRoute && (
         <header className="page__heading hand__heading">
           <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
@@ -393,7 +408,30 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         <p className="page__message card-browser__message">{t("browser.noCards")}</p>
       )}
 
-      {isRandomRoute && cards.length > 0 && (
+      {/* D-073: the fan above 860 px; D-081: the chosen small-screen layout at 860 px and below. */}
+      {isRandomRoute && cards.length > 0 && isSmallScreen && (
+        <SmallScreenHand
+          layout={handLayout}
+          cards={cards}
+          label={tGlossary("handOfTheDay")}
+          onOpen={openCard}
+          renderCard={(card, { onSelect, showActions }) => (
+            <CardTile
+              card={card}
+              onSelect={onSelect}
+              onAction={showActionNotice}
+              isFavorite={favoriteIds.has(card.id)}
+              isFavoritePending={favoriteActionDisabled}
+              binderCopies={binder.copies.copiesByScryfallId.get(card.id) ?? []}
+              showActions={showActions}
+              {...binderCopyProps}
+              {...deckActionProps}
+            />
+          )}
+        />
+      )}
+
+      {isRandomRoute && cards.length > 0 && !isSmallScreen && (
         <ol className="hand" aria-label={tGlossary("handOfTheDay")}>
           {cards.map((card, index) => (
             <li

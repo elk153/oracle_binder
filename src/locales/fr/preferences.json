@@ -6,5 +6,10 @@
   "signedInAs": "Connecté en tant que {{name}}",
   "logOut": "Se déconnecter",
   "loggingOut": "Déconnexion…",
-  "logOutFailed": "Impossible de se déconnecter : {{message}}"
+  "logOutFailed": "Impossible de se déconnecter : {{message}}",
+  "handLayout": "$t(glossary:handOfTheDay) sur petit écran",
+  "handLayoutCarousel": "Carrousel",
+  "handLayoutCarouselHint": "Faites glisser les cartes ; celle du milieu est au-dessus et ses voisines dépassent sur les côtés.",
+  "handLayoutSpotlight": "Projecteur",
+  "handLayoutSpotlightHint": "Une grande carte, avec toute la main en petit éventail en dessous pour choisir."
 }
