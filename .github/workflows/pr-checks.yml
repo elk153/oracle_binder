@@ -1,0 +1,55 @@
+# Checks every pull request (and every push to dev) with the same commands
+# the release flow requires before a release (AGENTS.md, "Release flow" 2.2):
+# typecheck, ESLint, stylelint, the node:test tests and a production build.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+# A new push to the same pull request cancels the run still going for it.
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, lint, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Lint CSS
+        run: npm run lint:css
+
+      - name: Tests
+        run: node --experimental-strip-types --test "tests/**/*.test.ts"
+
+      # vite.config.ts stops the build when these are missing. The build here
+      # is only a compile check and is never deployed, so placeholders do;
+      # Netlify builds the real site with its own values.
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
