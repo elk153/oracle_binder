@@ -174,7 +174,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-077: More accurate card prices: compare data sources
 
-- Status: Evaluating
+- Status: Decided 2026-11-30: keep Scryfall; no change to the app. The evaluation below is kept for later use.
 - Date: 2026-11-22
 - Issue: #29 (with D-076, D-078)
 - Decision: Evaluate replacing the Scryfall prices used by D-076 with a more accurate source, and pick one. Candidates:
@@ -185,9 +185,32 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: Scryfall shows one daily price per finish taken from its partners; the user wants values closer to what the cards actually sell for.
 - Alternatives considered: Keep Scryfall prices (free, already there; the fallback if no candidate is clearly better). Cardmarket's or TCGplayer's own APIs (access for new developers is restricted; to verify during the evaluation).
 - Consequences:
-  - Not verified yet (22 Nov 2026): cardbase.dev's site renders with JavaScript and its pricing, limits and terms could not be read; Scryfall's bulk-data page refused the automated fetch; MTGJSON file sizes, license and Scryfall id mapping were not checked. The evaluation does this first.
   - A dump or a keyed API means a server-side part (Supabase Edge Function or scheduled job) and a table for prices, with migration, rollback, RLS and pgTAP.
   - Whatever is chosen, D-076's dashboard switches source without changing its layout.
+- Evaluation (28 Nov 2026): official pages read in a browser, files checked by size and sample, prices compared card by card.
+
+  **Main finding: Scryfall's EUR price already is Cardmarket's trend price.** For one page of Foundations printings (Scryfall search, 28 Nov), Scryfall's `eur` equalled Cardmarket's `trend` for 65 of 115 printings and `eur_foil` equalled `trend-foil` for 121 of 156; other figures matched only by chance (≤ 4 each); the rest look like a one-day lag between the two snapshots. MTGJSON's `cardmarket` retail price is the same number as Scryfall's (Lightning Bolt, MSC: 2.00 / foil 2.68 in both on 27 Nov). So switching to MTGJSON or cardbase.dev changes nothing in the value shown; only Cardmarket's own price guide offers other figures (low, average, 1/7/30-day averages).
+
+  | | Scryfall (today) | MTGJSON `AllPricesToday` / `AllPrices` | Cardmarket price guide file | cardbase.dev | JustTCG | TCGplayer API / Cardmarket API |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | EUR source and figure | Cardmarket `trend` (checked above); `eur`, `eur_foil`, `eur_etched` | Cardmarket, same values as Scryfall; also TCGplayer, Card Kingdom, Cardsphere (USD), Cardhoarder (MTGO); `currency` per list, Cardmarket `EUR` | Cardmarket itself: `trend`, `low`, `avg`, `avg1`, `avg7`, `avg30`, each also `-foil` | "sources: scryfall, mtgjson", so the same Cardmarket figure; vendor series with `currency` | No EUR today: only the NA region is live, EU "reserved" | TCGplayer: "no longer granting new API access"; Cardmarket API 2.0 docs return 410, its price-guide request was restricted to widget, third-party and dedicated apps of powersellers/professionals |
+  | Foil / etched | Yes / yes (`eur_etched`) | `normal`, `foil`, `etched` | Foil only (no etched) | Per `finish` | "Normal", "Holofoil"; etched not mentioned | — |
+  | Card id | Scryfall id (the app's own) | MTGJSON `uuid`; `identifiers.scryfallId` via `AllIdentifiers` (237 MB gz) or per-set files | Cardmarket `idProduct` = Scryfall's `cardmarket_id` (on every card object) | Scryfall id | Scryfall id, TCGplayer id, MTGJSON id | — |
+  | Update | Card API: fresh per request; bulk files "every 12–24 hours", prices "dangerously stale after 24 hours" | Daily (files dated 27 Nov 06:16 UTC) | Daily (`createdAt` 27 Nov 15:49 CET) | "Updated daily" | `lastUpdated` per variant | — |
+  | History | None | 90 days in `AllPrices` | None (one day per file) | 30 days anonymous, 365 days with a free account | `priceHistory`, depth not stated | — |
+  | Size / limits | Already in every card the app loads | `AllPricesToday.json.gz` 5.6 MB (54.7 MB unpacked), `AllPrices.json.gz` 147 MB | `price_guide_1.json` 26.7 MB, 130,761 products, no key, plain download | 10 req/min anonymous, 60/min free key, one card per request; daily bulk download with a key | Free 100/day, 10/min, batches of 20 | — |
+  | Cost | Free | Free | Free | Free (Ko-fi supported, no SLA) | Free tier "for personal, non-commercial projects"; a product shown to others "needs a paid plan" ($19/month and up) | — |
+  | Terms for a public app | No paywalling of Scryfall data; prices "daily estimates … no guarantee" | MIT license on the site and its content; nothing specific about price data | **Not verified**: Cardmarket says it made the files "available to all users" so they can use the data when deciding prices; its General Terms page is behind a Cloudflare check and could not be read | Personal, research and commercial use allowed; no redistribution "as a competing data product" | See cost | — |
+  | Server needed | No | Yes (files too big for the browser; uuid mapping) | Yes (27 MB per day; a job keeps the prices of cards users own in a table) | For history in bulk, yes (key and rate limits); per-card calls from the browser are too slow for a collection | Yes (key must stay secret) | — |
+
+  **Recommendation:**
+  1. **Current value: keep Scryfall** (D-076 unchanged). It is Cardmarket's trend, the figure Cardmarket itself shows as the reference price, it is free, needs no server and is already in every card the app loads. MTGJSON and cardbase.dev would show the same number.
+  2. **History (D-078): use cardbase.dev instead of building jobs**, if a value chart is still wanted. It keeps up to 365 days of the same Cardmarket figure, keyed by Scryfall id, so the chart matches the dashboard. A small server part is still needed (free account key, rate limits), but no price table and no daily job of our own. MTGJSON's 90 days are the fallback.
+  3. **Cardmarket's own price guide only if a different figure is wanted** (for example `low` for "what it sells for quickly" or `avg30` for a steadier value). It needs a daily Supabase job, a price table (migration, rollback, RLS, pgTAP) and, first, a check of Cardmarket's terms by hand.
+  JustTCG (no EUR, paid for a public app) and the TCGplayer and Cardmarket APIs (closed) are ruled out.
+- Choice (2026-11-30): **keep Scryfall as it is** for every price in the app, including the D-076 dashboard. Not chosen for now: MTGJSON, Cardmarket's own price guide file, JustTCG.
+  - **Likely later use: cardbase.dev for one-off requests from the card details overlay**, for the selected printing only (for example its price history over time), instead of collection-wide jobs. To settle when it is built: anonymous calls straight from the browser (10 requests per minute per IP, 30 days of history; check that cardbase.dev allows cross-origin requests) or through a small server part with a free account key (60 per minute, 365 days); caching per printing (TanStack Query, like the other Scryfall-id lookups); and a short credit line for the data.
+  - Issue #29 is not finished by this decision: D-078 (history) still decides whether a value chart is built.
 - Source: "[Issues] Decision plan review"
 
 ## D-078: Value history jobs (only if the price source has no history)
@@ -204,6 +227,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: Issue #29 asks for a value evolution chart and a month of history. Jobs are only worth building when the data source does not already keep history.
 - Alternatives considered: Computing history in the browser from snapshots saved on each visit (gaps on days without a visit). No history (drops the chart).
 - Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
+- Note (2026-11-30, from D-077): Scryfall stays the price source and keeps no history. The likely way to show history is cardbase.dev, requested for one printing at a time from the card details overlay; that would make the jobs below unnecessary for a per-card chart. Collection-wide history (a chart on Home) would still need them, or cardbase.dev's daily bulk download.
 - Source: "[Issues] Decision plan review"
 
 ## D-081: Hand of the day on small screens: carousel or spotlight, chosen in the preferences
