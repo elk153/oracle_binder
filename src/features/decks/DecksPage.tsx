@@ -9,6 +9,7 @@ import {
 } from "nuqs";
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import CardTile from "../card-browser/CardTile.tsx";
+import PrintBox from "../card-browser/PrintBox.tsx";
 import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
 import CardFilters from "../card-filters/CardFilters.tsx";
@@ -471,7 +472,7 @@ export default function DecksPage() {
             </button>
           </form>
 
-          <div className="card-grid">
+          <div className="card-grid page__cover-grid">
             {decks.decks.map((deck) => {
               const entries = decks.deckCards.filter(
                 (entry) => entry.deck_id === deck.id,
@@ -480,11 +481,47 @@ export default function DecksPage() {
               const card = cover ? cardsById.get(cover.scryfall_id) : undefined;
               const countLabel = countText(entries.length, "cards");
               return (
-                <article className="page__cover-card deck-page__deck-card" key={deck.id}>
+                <PrintBox
+                  key={deck.id}
+                  text={
+                    <>
+                      <div className="deck-page__deck-meta">
+                        <h2 className="deck-page__deck-name">{deck.name}</h2>
+                        <span className="deck-page__count">{countLabel}</span>
+                      </div>
+                      <ValueSummary
+                        compact
+                        summary={valueOf(entries)}
+                        label={tCommon("value.label", { name: deck.name })}
+                      />
+                    </>
+                  }
+                  footer={
+                    <div className="page__card-actions">
+                      <button
+                        type="button"
+                        className="page__control page__button page__card-action"
+                        disabled={decks.isPending}
+                        onClick={() => void renameDeck(deck)}
+                      >
+                        {t("page.rename")}
+                      </button>
+                      <button
+                        type="button"
+                        className="page__control page__button page__card-action"
+                        disabled={decks.isPending}
+                        onClick={() => void deleteDeck(deck)}
+                      >
+                        {tCommon("actions.delete")}
+                      </button>
+                    </div>
+                  }
+                >
                   {card && cover ? (
                     <CardTile
                       card={card}
                       deckEntryKind={cover.kind}
+                      showKindLabel={false}
                       onSelect={() => chooseDeck(deck.id)}
                       selectLabel={t("page.open", { name: deck.name, count: countLabel })}
                       showActions={false}
@@ -499,34 +536,7 @@ export default function DecksPage() {
                       {entries.length === 0 ? t("page.empty") : t("page.noCover")}
                     </button>
                   )}
-                  <div className="deck-page__deck-meta">
-                    <h2 className="deck-page__deck-name">{deck.name}</h2>
-                    <span className="deck-page__count">{countLabel}</span>
-                  </div>
-                  <ValueSummary
-                    compact
-                    summary={valueOf(entries)}
-                    label={tCommon("value.label", { name: deck.name })}
-                  />
-                  <div className="page__card-actions">
-                    <button
-                      type="button"
-                      className="page__control page__button page__card-action"
-                      disabled={decks.isPending}
-                      onClick={() => void renameDeck(deck)}
-                    >
-                      {t("page.rename")}
-                    </button>
-                    <button
-                      type="button"
-                      className="page__control page__button page__card-action"
-                      disabled={decks.isPending}
-                      onClick={() => void deleteDeck(deck)}
-                    >
-                      {tCommon("actions.delete")}
-                    </button>
-                  </div>
-                </article>
+                </PrintBox>
               );
             })}
           </div>

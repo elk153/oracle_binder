@@ -11,6 +11,7 @@ import {
 import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
 import CardTile from "../card-browser/CardTile.tsx";
+import PrintBox from "../card-browser/PrintBox.tsx";
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
@@ -395,60 +396,73 @@ export default function BinderPage() {
             </button>
           </div>
 
-          <div className="card-grid">
+          <div className="card-grid page__cover-grid">
             {[...binder.binders].map((target) => {
               const count = unallocatedOwnedCopies.filter(
                 (copy) => copy.binder_id === target.id,
               ).length;
               return (
-                <article className="page__cover-card" key={target.id}>
+                <PrintBox
+                  key={target.id}
+                  text={
+                    <>
+                      <h2 className="binder-page__binder-name">{target.name}</h2>
+                      <p className="binder-page__binder-count">{copiesText(count)}</p>
+                      <ValueSummary
+                        compact
+                        ownedOnly
+                        summary={valueOf(
+                          unallocatedOwnedCopies.filter((copy) => copy.binder_id === target.id),
+                        )}
+                        label={tCommon("value.label", { name: target.name })}
+                      />
+                    </>
+                  }
+                  footer={
+                    <div className="page__card-actions">
+                      <button
+                        type="button"
+                        className="page__control page__button page__card-action"
+                        onClick={() =>
+                          setBinderDialog({ mode: "modify", binder: target })
+                        }
+                      >
+                        {t("page.modify")}
+                      </button>
+                      <button type="button" className="page__control page__button page__card-action" onClick={() => void deleteBinder(target)}>
+                        {tCommon("actions.delete")}
+                      </button>
+                    </div>
+                  }
+                >
                   <BinderCover
                     color={target.color}
                     onSelect={() => chooseBinder(target.id)}
                     label={t("page.open", { name: target.name, count })}
                   />
-                  <h2 className="binder-page__binder-name">{target.name}</h2>
-                  <p className="binder-page__binder-count">{copiesText(count)}</p>
+                </PrintBox>
+              );
+            })}
+            <PrintBox
+              text={
+                <>
+                  <h2 className="binder-page__binder-name">{tGlossary("loose")}</h2>
+                  <p className="binder-page__binder-count">{copiesText(looseCopies.length)}</p>
                   <ValueSummary
                     compact
                     ownedOnly
-                    summary={valueOf(
-                      unallocatedOwnedCopies.filter((copy) => copy.binder_id === target.id),
-                    )}
-                    label={tCommon("value.label", { name: target.name })}
+                    summary={valueOf(looseCopies)}
+                    label={tCommon("value.label", { name: tGlossary("loose") })}
                   />
-                  <div className="page__card-actions">
-                    <button
-                      type="button"
-                      className="page__control page__button page__card-action"
-                      onClick={() =>
-                        setBinderDialog({ mode: "modify", binder: target })
-                      }
-                    >
-                      {t("page.modify")}
-                    </button>
-                    <button type="button" className="page__control page__button page__card-action" onClick={() => void deleteBinder(target)}>
-                      {tCommon("actions.delete")}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-            <article className="page__cover-card">
+                </>
+              }
+            >
               <BinderCover
                 color={LOOSE_BINDER_COLOR}
                 onSelect={() => chooseBinder("loose")}
                 label={t("page.open", { name: tGlossary("loose"), count: looseCopies.length })}
               />
-              <h2 className="binder-page__binder-name">{tGlossary("loose")}</h2>
-              <p className="binder-page__binder-count">{copiesText(looseCopies.length)}</p>
-              <ValueSummary
-                compact
-                ownedOnly
-                summary={valueOf(looseCopies)}
-                label={tCommon("value.label", { name: tGlossary("loose") })}
-              />
-            </article>
+            </PrintBox>
           </div>
         </section>
       )}

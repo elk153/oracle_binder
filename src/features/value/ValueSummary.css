@@ -57,9 +57,9 @@
   opacity: 0.4;
 }
 
-/* Under a binder or deck cover: smaller, no frame. */
+/* Above a binder or deck cover, in its print box (D-082): smaller, no frame. */
 .value-summary--compact {
-  padding: 0.25rem 0 0.5rem;
+  padding: 0;
   border: 0;
   background: none;
 }

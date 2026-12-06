@@ -22,13 +22,6 @@
   opacity: 0.65;
 }
 
-/* A deck cover that is a card tile instead of .deck-page__cover. */
-.deck-page__deck-card .browser-card {
-  flex: 0 0 var(--card-image-width);
-  width: var(--card-image-width);
-  margin: 0 auto;
-}
-
 .deck-page__cover {
   display: grid;
   width: var(--card-image-width);
@@ -50,13 +43,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  margin: 0.6rem 0 0.45rem;
+  margin: 0;
 }
 
+/* Clamped to two lines: the text area above the cover has a fixed height (D-082). */
 .deck-page__deck-name {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
   margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-primary);
   font: 600 0.95rem var(--font-ui);
   text-align: center;
@@ -108,11 +106,6 @@
 }
 
 @media (max-width: 540px) {
-  .deck-page__deck-card .browser-card {
-    flex-basis: min(var(--card-image-width), calc(100vw - 2.95rem));
-    width: min(var(--card-image-width), calc(100vw - 2.95rem));
-  }
-
   .deck-page__cover {
     width: min(var(--card-image-width), calc(100vw - 2.95rem));
   }
