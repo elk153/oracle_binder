@@ -269,7 +269,8 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-083: Choose the window width at which the hand of the day switches
 
-- Status: Decided (2026-12-06); in progress on `feature/layout`
+- Status: Implemented (2026-12-06, branch `feature/layout`)
+- Release: pending (on dev)
 - Date: 2026-12-06
 - Decision: The preferences page gets a slider, under the hand of the day layout choice (D-081), that sets the window width at and below which Home shows the small-screen hand (carousel or spotlight) instead of the desktop fan (D-073).
   - **Range:** 620 to 1900 px in steps of 40 (620, 660, …, 860, …, 1900); default 860 px, the switch point until now.
