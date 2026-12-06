@@ -32,11 +32,12 @@
   font-size: 0.8rem;
 }
 
+/* The app's UI font, like every other figure (prices, counts); bold accent. */
 .value-summary__amount {
   margin: 0;
   color: var(--text-accent);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -71,7 +72,6 @@
 }
 
 .value-summary--compact .value-summary__amount {
-  font-family: var(--font-ui);
   font-size: 0.85rem;
 }
 
@@ -81,10 +81,11 @@
   max-width: 36rem;
 }
 
+/* Same as the other section headings (card details' Rulings, Legalities). */
 .home-value__title {
   margin: 0 0 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  font-weight: 600;
+  color: var(--text-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
   text-align: center;
 }
