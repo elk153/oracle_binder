@@ -419,10 +419,10 @@ export default function CardDetailsOverlay({
                         {print.lang && print.lang !== "en" ? ` · ${languageName(print.lang)}` : ""}
                       </p>
                       <div className="card-detail__prices">
-                        <span>
+                        <span className="card-detail__price">
                           {t("details.nonFoil", { price: formatEur(print.prices?.eur, i18n.language) ?? "—" })}
                         </span>
-                        <span className="card-detail__foil-price">
+                        <span className="card-detail__price card-detail__price--foil">
                           {t("details.foil", { price: formatEur(print.prices?.eur_foil, i18n.language) ?? "—" })}
                         </span>
                       </div>

@@ -509,14 +509,21 @@
 }
 
 .card-detail__print-info {
-  height: 7rem;
+  /* Fixed height so the card images line up across a row; the spare room is
+     shared out evenly above, between and below the name, the set / number
+     line and the prices. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  /* 7rem held the two stacked price lines; the pills need one row less. */
+  height: 6.25rem;
   overflow: hidden;
 }
 
 .card-detail__print-name {
   display: -webkit-box;
   overflow: hidden;
-  margin: 0 0 0.35rem;
+  margin: 0;
   color: var(--text-primary);
   font-size: 0.72rem;
   -webkit-box-orient: vertical;
@@ -524,19 +531,29 @@
 }
 
 .card-detail__print-meta {
-  margin: 0 0 0.4rem;
+  margin: 0;
   color: var(--text-secondary);
   font-size: 0.62rem;
 }
 
 .card-detail__prices {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.62rem;
+  flex-wrap: wrap;
+  gap: 0.3rem;
 }
 
-.card-detail__foil-price {
+/* Same pill shape as the legality and language pills. */
+.card-detail__price {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  color: var(--text-primary);
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.card-detail__price--foil {
+  border-color: var(--btn-gold);
   color: var(--btn-gold-hover);
 }
 
