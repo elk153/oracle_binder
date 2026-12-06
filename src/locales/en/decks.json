@@ -84,7 +84,9 @@
     "chooseDeck": "Choose a $t(glossary:deck) first.",
     "chooseCopy": "Choose an owned $t(glossary:binder) copy.",
     "added": "Added {{name}} to the $t(glossary:deck).",
-    "entryUpdated": "$t(glossary:deck) card updated."
+    "entryUpdated": "$t(glossary:deck) card updated.",
+    "coverChosen": "{{deck}} now uses this card as its cover.",
+    "coverAutomatic": "{{deck}} uses the automatic cover again."
   },
   "popover": {
     "label": "{{name}} $t(glossary:deck) entries",
@@ -109,7 +111,9 @@
     "unknownDeck": "Unknown $t(glossary:deck)",
     "inDeck": "In {{name}}",
     "looseCopy": "$t(glossary:loose) copy",
-    "copyGoesTo": "Copy goes to"
+    "copyGoesTo": "Copy goes to",
+    "useAsCover": "Use as $t(glossary:deck) cover",
+    "useAutomaticCover": "Use automatic cover"
   },
   "errors": {
     "signIn": "Sign in to manage your $t(glossary:decks)."

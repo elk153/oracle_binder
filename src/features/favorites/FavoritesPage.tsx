@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router";
 import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import CardTile from "../card-browser/CardTile.tsx";
+import PrintBox from "../card-browser/PrintBox.tsx";
+import PrintInfo from "../card-browser/PrintInfo.tsx";
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
@@ -212,34 +214,35 @@ export default function FavoritesPage() {
           />
           <div className="card-grid favorites-page__list" aria-label={t("favorites.list")}>
             {filteredCards.map((card) => (
-              <CardTile
-                key={card.id}
-                card={card}
-                onSelect={openCard}
-                onAction={handleAction}
-                isFavorite={favoriteIds.has(card.id)}
-                isFavoritePending={favoriteActionDisabled}
-                binderCopies={binder.copies.copiesByScryfallId.get(card.id) ?? []}
-                binders={binder.binders}
-                isBinderPending={binderActionDisabled}
-                canManageBinder={Boolean(user)}
-                onAddBinderCopy={binder.requestAdd}
-                onUpdateBinderCopy={(copy: BinderCopy, values) =>
-                  binder.updateCopy(copy, values)
-                }
-                onDisposeBinderCopy={(copy: BinderCopy, status) =>
-                  binder.disposeCopy(copy.id, status)
-                }
-                onRestoreBinderCopy={(copy: BinderCopy) =>
-                  binder.restoreCopy(copy.id)
-                }
-                onDeleteBinderCopy={(copy: BinderCopy) =>
-                  binder.deleteCopy(copy.id)
-                }
-                deckActions={decks}
-                deckEntryActions={deckEntryActions}
-                canManageDeck={Boolean(user)}
-              />
+              <PrintBox key={card.id} text={<PrintInfo card={card} title={card.name} />}>
+                <CardTile
+                  card={card}
+                  onSelect={openCard}
+                  onAction={handleAction}
+                  isFavorite={favoriteIds.has(card.id)}
+                  isFavoritePending={favoriteActionDisabled}
+                  binderCopies={binder.copies.copiesByScryfallId.get(card.id) ?? []}
+                  binders={binder.binders}
+                  isBinderPending={binderActionDisabled}
+                  canManageBinder={Boolean(user)}
+                  onAddBinderCopy={binder.requestAdd}
+                  onUpdateBinderCopy={(copy: BinderCopy, values) =>
+                    binder.updateCopy(copy, values)
+                  }
+                  onDisposeBinderCopy={(copy: BinderCopy, status) =>
+                    binder.disposeCopy(copy.id, status)
+                  }
+                  onRestoreBinderCopy={(copy: BinderCopy) =>
+                    binder.restoreCopy(copy.id)
+                  }
+                  onDeleteBinderCopy={(copy: BinderCopy) =>
+                    binder.deleteCopy(copy.id)
+                  }
+                  deckActions={decks}
+                  deckEntryActions={deckEntryActions}
+                  canManageDeck={Boolean(user)}
+                />
+              </PrintBox>
             ))}
           </div>
           {rows.length === 0 && (

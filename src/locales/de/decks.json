@@ -84,7 +84,9 @@
     "chooseDeck": "Wähle zuerst ein $t(glossary:deck).",
     "chooseCopy": "Wähle ein eigenes $t(glossary:binder)-Exemplar.",
     "added": "{{name}} zum $t(glossary:deck) hinzugefügt.",
-    "entryUpdated": "$t(glossary:deck)-Karte aktualisiert."
+    "entryUpdated": "$t(glossary:deck)-Karte aktualisiert.",
+    "coverChosen": "{{deck}} verwendet diese Karte jetzt als Titelbild.",
+    "coverAutomatic": "{{deck}} verwendet wieder das automatische Titelbild."
   },
   "popover": {
     "label": "$t(glossary:deck)-Einträge von {{name}}",
@@ -109,7 +111,9 @@
     "unknownDeck": "Unbekanntes $t(glossary:deck)",
     "inDeck": "In {{name}}",
     "looseCopy": "$t(glossary:loose) Exemplar",
-    "copyGoesTo": "Exemplar kommt nach"
+    "copyGoesTo": "Exemplar kommt nach",
+    "useAsCover": "Als $t(glossary:deck)-Titelbild verwenden",
+    "useAutomaticCover": "Automatisches Titelbild verwenden"
   },
   "errors": {
     "signIn": "Melde dich an, um deine $t(glossary:decks) zu verwalten."

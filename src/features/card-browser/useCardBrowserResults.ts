@@ -261,7 +261,13 @@ export default function useCardBrowserResults({
     [rawCards, invalidCardData, isRandomRoute],
   );
 
+  // D-082: the results are printings (not one card per name) in Collection
+  // search, and in advanced Scryfall search with a price filter (unique=prints).
+  const showsPrintings =
+    isPersonalSearch || (isAdvancedSearch && advancedQueryParams.unique === "prints");
+
   return {
+    showsPrintings,
     searchQuery,
     nameSuggestions,
     nameSuggestionsError: isPersonalSearch ? null : cardNamesQuery.error,

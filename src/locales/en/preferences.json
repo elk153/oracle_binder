@@ -11,5 +11,10 @@
   "handLayoutCarousel": "Carousel",
   "handLayoutCarouselHint": "Swipe through the cards; the middle one is on top and its neighbours peek out at the sides.",
   "handLayoutSpotlight": "Spotlight",
-  "handLayoutSpotlightHint": "One large card, with the whole hand as a small fan below it to pick from."
+  "handLayoutSpotlightHint": "One large card, with the whole hand as a small fan below it to pick from.",
+  "handBreakpoint": "Switch to it when the window is",
+  "handBreakpointValue": "{{width}} px or narrower",
+  "handBreakpointNowFan": "This window is {{width}} px wide, so Home shows the fan.",
+  "handBreakpointNowCarousel": "This window is {{width}} px wide, so Home shows the carousel.",
+  "handBreakpointNowSpotlight": "This window is {{width}} px wide, so Home shows the spotlight."
 }

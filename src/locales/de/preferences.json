@@ -11,5 +11,10 @@
   "handLayoutCarousel": "Karussell",
   "handLayoutCarouselHint": "Wischen Sie durch die Karten; die mittlere liegt oben, ihre Nachbarn ragen seitlich hervor.",
   "handLayoutSpotlight": "Spotlight",
-  "handLayoutSpotlightHint": "Eine große Karte, darunter die ganze Hand als kleiner Fächer zur Auswahl."
+  "handLayoutSpotlightHint": "Eine große Karte, darunter die ganze Hand als kleiner Fächer zur Auswahl.",
+  "handBreakpoint": "Verwenden, wenn das Fenster",
+  "handBreakpointValue": "{{width}} px oder schmaler ist",
+  "handBreakpointNowFan": "Dieses Fenster ist {{width}} px breit, daher zeigt die Startseite den Fächer.",
+  "handBreakpointNowCarousel": "Dieses Fenster ist {{width}} px breit, daher zeigt die Startseite das Karussell.",
+  "handBreakpointNowSpotlight": "Dieses Fenster ist {{width}} px breit, daher zeigt die Startseite das Spotlight."
 }

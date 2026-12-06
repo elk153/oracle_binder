@@ -9,6 +9,8 @@ import {
 } from "nuqs";
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import CardTile from "../card-browser/CardTile.tsx";
+import PrintBox from "../card-browser/PrintBox.tsx";
+import PrintInfo from "../card-browser/PrintInfo.tsx";
 import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
 import CardFilters from "../card-filters/CardFilters.tsx";
@@ -35,37 +37,10 @@ import {
 } from "../selection/selectionActions.ts";
 import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
+import { getDeckCover } from "./deckCover.ts";
 import "./DecksPage.css";
 
 const DECK_VIEWS = ["all", "decks"] as const;
-const RARITY_RANK: Record<string, number> = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  mythic: 4,
-};
-
-function getDeckCover(
-  entries: DeckCard[],
-  cardsById: ReadonlyMap<string, CardBrowserCard>,
-): DeckCard | undefined {
-  return [...entries]
-    .sort((left, right) => {
-      const leftCard = cardsById.get(left.scryfall_id);
-      const rightCard = cardsById.get(right.scryfall_id);
-      const rarityDifference =
-        (RARITY_RANK[rightCard?.rarity ?? ""] ?? 0) -
-        (RARITY_RANK[leftCard?.rarity ?? ""] ?? 0);
-      if (rarityDifference !== 0) return rarityDifference;
-      const legendaryDifference =
-        Number(Boolean(rightCard?.type_line?.includes("Legendary"))) -
-        Number(Boolean(leftCard?.type_line?.includes("Legendary")));
-      if (legendaryDifference !== 0) return legendaryDifference;
-      return left.created_at.localeCompare(right.created_at);
-    })
-    .find((entry) => cardsById.has(entry.scryfall_id));
-}
-
 export default function DecksPage() {
   const { t } = useTranslation("decks");
   const { t: tCommon } = useTranslation();
@@ -376,6 +351,7 @@ export default function DecksPage() {
     deckCovers.set(
       deck.id,
       getDeckCover(
+        deck,
         decks.deckCards.filter((entry) => entry.deck_id === deck.id),
         cardsById,
       ),
@@ -471,7 +447,7 @@ export default function DecksPage() {
             </button>
           </form>
 
-          <div className="card-grid">
+          <div className="card-grid page__cover-grid">
             {decks.decks.map((deck) => {
               const entries = decks.deckCards.filter(
                 (entry) => entry.deck_id === deck.id,
@@ -480,7 +456,42 @@ export default function DecksPage() {
               const card = cover ? cardsById.get(cover.scryfall_id) : undefined;
               const countLabel = countText(entries.length, "cards");
               return (
-                <article className="page__cover-card deck-page__deck-card" key={deck.id}>
+                <PrintBox
+                  key={deck.id}
+                  text={
+                    <>
+                      <div className="deck-page__deck-meta">
+                        <h2 className="deck-page__deck-name">{deck.name}</h2>
+                        <span className="deck-page__count">{countLabel}</span>
+                      </div>
+                      <ValueSummary
+                        compact
+                        summary={valueOf(entries)}
+                        label={tCommon("value.label", { name: deck.name })}
+                      />
+                    </>
+                  }
+                  footer={
+                    <div className="page__card-actions">
+                      <button
+                        type="button"
+                        className="page__control page__button page__card-action"
+                        disabled={decks.isPending}
+                        onClick={() => void renameDeck(deck)}
+                      >
+                        {t("page.rename")}
+                      </button>
+                      <button
+                        type="button"
+                        className="page__control page__button page__card-action"
+                        disabled={decks.isPending}
+                        onClick={() => void deleteDeck(deck)}
+                      >
+                        {tCommon("actions.delete")}
+                      </button>
+                    </div>
+                  }
+                >
                   {card && cover ? (
                     <CardTile
                       card={card}
@@ -499,34 +510,7 @@ export default function DecksPage() {
                       {entries.length === 0 ? t("page.empty") : t("page.noCover")}
                     </button>
                   )}
-                  <div className="deck-page__deck-meta">
-                    <h2 className="deck-page__deck-name">{deck.name}</h2>
-                    <span className="deck-page__count">{countLabel}</span>
-                  </div>
-                  <ValueSummary
-                    compact
-                    summary={valueOf(entries)}
-                    label={tCommon("value.label", { name: deck.name })}
-                  />
-                  <div className="page__card-actions">
-                    <button
-                      type="button"
-                      className="page__control page__button page__card-action"
-                      disabled={decks.isPending}
-                      onClick={() => void renameDeck(deck)}
-                    >
-                      {t("page.rename")}
-                    </button>
-                    <button
-                      type="button"
-                      className="page__control page__button page__card-action"
-                      disabled={decks.isPending}
-                      onClick={() => void deleteDeck(deck)}
-                    >
-                      {tCommon("actions.delete")}
-                    </button>
-                  </div>
-                </article>
+                </PrintBox>
               );
             })}
           </div>
@@ -659,7 +643,10 @@ export default function DecksPage() {
           {isLoading ? (
             <p className="page__message" role="status">{t("page.loading")}</p>
           ) : filteredEntries.length > 0 ? (
-            <div className="card-grid" aria-label={t("page.cards")}>
+            <div
+              className={`card-grid deck-page__entries${selectedDeckId ? "" : " deck-page__entries--all"}`}
+              aria-label={t("page.cards")}
+            >
               {filteredEntries.map(({ entry, card }) => {
                 const binderCopy =
                   entry.kind === "binder"
@@ -676,21 +663,43 @@ export default function DecksPage() {
                       ? tGlossary("kind.proxy")
                       : tGlossary("kind.virtual");
                 return (
-                  <article className="deck-page__entry" key={entry.id}>
-                    <SelectionCheckbox
-                      checked={selectedEntryIds.has(entry.id)}
-                      onChange={() => toggleEntrySelection(entry.id)}
-                      label={t("page.select")}
-                      ariaLabel={t("page.selectEntry", {
-                        name: card.name,
-                        kind: kindLabel,
-                        deck: deckNames.get(entry.deck_id) ?? t("page.itsDeck"),
-                      })}
-                    />
+                  <PrintBox
+                    key={entry.id}
+                    kind={
+                      entry.kind === "proxy" || entry.kind === "virtual"
+                        ? entry.kind
+                        : "normal"
+                    }
+                    text={
+                      <PrintInfo
+                        card={card}
+                        title={card.name}
+                        titleAccessory={
+                          <SelectionCheckbox
+                            checked={selectedEntryIds.has(entry.id)}
+                            onChange={() => toggleEntrySelection(entry.id)}
+                            label={t("page.select")}
+                            ariaLabel={t("page.selectEntry", {
+                              name: card.name,
+                              kind: kindLabel,
+                              deck: deckNames.get(entry.deck_id) ?? t("page.itsDeck"),
+                            })}
+                            hideLabel
+                          />
+                        }
+                      >
+                        {/* All cards: which deck the entry is in. */}
+                        {!selectedDeckId && (
+                          <p className="print-info__note">
+                            {deckNames.get(entry.deck_id) ?? t("page.itsDeck")}
+                          </p>
+                        )}
+                      </PrintInfo>
+                    }
+                  >
                     <CardTile
                       card={card}
                       deckEntryKind={entry.kind}
-                      showKindLabel={false}
                       onSelect={() => setCardId(card.id)}
                       onAction={handleCardAction}
                       isFavorite={favoriteIds.has(card.id)}
@@ -703,12 +712,7 @@ export default function DecksPage() {
                       {...binderCardProps}
                       {...deckActionProps}
                     />
-                    <span
-                      className={`deck-page__kind-pill deck-page__kind-pill--${entry.kind}`}
-                    >
-                      {kindLabel}
-                    </span>
-                  </article>
+                  </PrintBox>
                 );
               })}
             </div>

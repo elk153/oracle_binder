@@ -130,5 +130,32 @@
     "showCard": "Afficher {{name}}",
     "previousCard": "Carte précédente",
     "nextCard": "Carte suivante"
+  },
+  "place": {
+    "owned_one": "{{count}} possédée",
+    "owned_other": "{{count}} possédées",
+    "proxies_one": "{{count}} $t(glossary:proxy)",
+    "proxies_other": "{{count}} $t(glossary:proxies)",
+    "virtual_one": "{{count}} virtuelle",
+    "virtual_other": "{{count}} virtuelles"
+  },
+  "priceHistory": {
+    "open": "Afficher l’historique des prix",
+    "title": "Historique des prix : {{name}}",
+    "close": "Fermer l’historique des prix",
+    "nonFoil": "Non foil",
+    "foil": "Foil",
+    "period": "90 derniers jours",
+    "loading": "Chargement de l’historique des prix…",
+    "failed": "Impossible de charger l’historique des prix. Réessayez plus tard.",
+    "none": "Aucun historique des prix n’est disponible pour cette impression.",
+    "today": "Aujourd’hui",
+    "lastInHistory": "{{price}} le {{date}} dans l’historique",
+    "change": "Évolution",
+    "since": "depuis le {{date}}",
+    "lowest": "Plus bas",
+    "highest": "Plus haut",
+    "chartLabel": "Prix du {{from}} au {{to}} : de {{first}} à {{last}}, plus bas {{low}}, plus haut {{high}}. Utilisez les flèches pour lire chaque jour.",
+    "source": "Tendance Cardmarket, de MTGJSON via mtg-price-history, données jusqu’au {{date}}."
   }
 }

@@ -11,5 +11,10 @@
   "handLayoutCarousel": "Carrousel",
   "handLayoutCarouselHint": "Faites glisser les cartes ; celle du milieu est au-dessus et ses voisines dépassent sur les côtés.",
   "handLayoutSpotlight": "Projecteur",
-  "handLayoutSpotlightHint": "Une grande carte, avec toute la main en petit éventail en dessous pour choisir."
+  "handLayoutSpotlightHint": "Une grande carte, avec toute la main en petit éventail en dessous pour choisir.",
+  "handBreakpoint": "L'utiliser quand la fenêtre fait",
+  "handBreakpointValue": "{{width}} px ou moins",
+  "handBreakpointNowFan": "Cette fenêtre fait {{width}} px de large : l'accueil affiche l'éventail.",
+  "handBreakpointNowCarousel": "Cette fenêtre fait {{width}} px de large : l'accueil affiche le carrousel.",
+  "handBreakpointNowSpotlight": "Cette fenêtre fait {{width}} px de large : l'accueil affiche le projecteur."
 }

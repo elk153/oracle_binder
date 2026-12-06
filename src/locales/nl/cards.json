@@ -130,5 +130,32 @@
     "showCard": "{{name}} tonen",
     "previousCard": "Vorige kaart",
     "nextCard": "Volgende kaart"
+  },
+  "place": {
+    "owned_one": "{{count}} in bezit",
+    "owned_other": "{{count}} in bezit",
+    "proxies_one": "{{count}} $t(glossary:proxy)",
+    "proxies_other": "{{count}} $t(glossary:proxies)",
+    "virtual_one": "{{count}} virtueel",
+    "virtual_other": "{{count}} virtueel"
+  },
+  "priceHistory": {
+    "open": "Prijsgeschiedenis tonen",
+    "title": "Prijsgeschiedenis: {{name}}",
+    "close": "Prijsgeschiedenis sluiten",
+    "nonFoil": "Non-foil",
+    "foil": "Foil",
+    "period": "laatste 90 dagen",
+    "loading": "Prijsgeschiedenis laden…",
+    "failed": "De prijsgeschiedenis kon niet worden geladen. Probeer het later opnieuw.",
+    "none": "Er is geen prijsgeschiedenis beschikbaar voor deze druk.",
+    "today": "Vandaag",
+    "lastInHistory": "{{price}} op {{date}} in de geschiedenis",
+    "change": "Verandering",
+    "since": "sinds {{date}}",
+    "lowest": "Laagste",
+    "highest": "Hoogste",
+    "chartLabel": "Prijs van {{from}} tot {{to}}: van {{first}} naar {{last}}, laagste {{low}}, hoogste {{high}}. Gebruik de pijltjestoetsen om elke dag te lezen.",
+    "source": "Cardmarket-trend, van MTGJSON via mtg-price-history, gegevens tot {{date}}."
   }
 }

@@ -13,7 +13,7 @@ type Props = {
    * binder and deck lists keep the same layout (D-076).
    */
   ownedOnly?: boolean;
-  /** Small version under a binder or deck cover: no source line. */
+  /** Small version above a binder or deck cover (D-082): no source line. */
   compact?: boolean;
   /** When the prices were fetched (the query's `dataUpdatedAt`). */
   pricesUpdatedAt?: number;

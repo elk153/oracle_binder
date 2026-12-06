@@ -16,6 +16,11 @@
   margin-bottom: 2rem;
 }
 
+/* D-082: card name, set line and price pills above each favorite. */
+.favorites-page__list {
+  --print-box-text-height: 6.25rem;
+}
+
 @media (max-width: 860px) {
   .favorites-page__list {
     gap: 1rem;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import { useHandLayout } from "../../app/AppProviders/HandLayoutContext.ts";
@@ -7,7 +8,15 @@ import LogoutIcon from "../../assets/icons/navigation/LogoutIcon.tsx";
 import SignInOptions from "../auth/SignInOptions.tsx";
 import useSignOut from "../auth/useSignOut.ts";
 import NavThemeToggle from "../navigation/NavThemeToggle.tsx";
-import { HAND_LAYOUTS, UI_LANGUAGES, UI_LANGUAGE_NAMES } from "./preferenceStorage.ts";
+import { useWindowWidth } from "../card-browser/useWindowWidth.ts";
+import {
+  HAND_BREAKPOINT_MAX,
+  HAND_BREAKPOINT_MIN,
+  HAND_BREAKPOINT_STEP,
+  HAND_LAYOUTS,
+  UI_LANGUAGES,
+  UI_LANGUAGE_NAMES,
+} from "./preferenceStorage.ts";
 import "../../locales/auth.ts";
 import "../../locales/preferences.ts";
 import "./PreferencesPage.css";
@@ -18,13 +27,25 @@ import "./PreferencesPage.css";
  * navbar (theme, Log out), the interface language and, when signed out, the
  * sign-in buttons. Language and theme are saved on the device and, when
  * signed in, to the account (PreferencesSync). D-081 adds the layout of the
- * hand of the day on small screens, saved the same way.
+ * hand of the day on small screens, saved the same way; D-083 the window
+ * width at which Home switches to it.
  */
 export default function PreferencesPage() {
   const { user, isLoading } = useAuth();
   const { theme } = useTheme();
   const { language, setLanguage } = useLanguage();
-  const { handLayout, setHandLayout } = useHandLayout();
+  const { handLayout, setHandLayout, handBreakpoint, setHandBreakpoint } = useHandLayout();
+  // D-083: the slider shows the value while it is dragged and saves it only
+  // when it is let go (or a key is released), so one drag is one save.
+  const [breakpointDraft, setBreakpointDraft] = useState<number | null>(null);
+  const shownBreakpoint = breakpointDraft ?? handBreakpoint;
+  const windowWidth = useWindowWidth();
+  const homeLayout = windowWidth <= shownBreakpoint ? handLayout : "fan";
+
+  function commitBreakpoint() {
+    if (breakpointDraft !== null) setHandBreakpoint(breakpointDraft);
+    setBreakpointDraft(null);
+  }
   const { t } = useTranslation("preferences");
   const { t: tAuth } = useTranslation("auth");
   const { t: tCommon } = useTranslation();
@@ -98,6 +119,43 @@ export default function PreferencesPage() {
         <p id="preferences-hand-layout-hint" className="preferences-page__text">
           {t(handLayout === "carousel" ? "handLayoutCarouselHint" : "handLayoutSpotlightHint")}
         </p>
+        <div className="preferences-page__range">
+          <label className="preferences-page__range-label" htmlFor="preferences-hand-breakpoint">
+            <span>{t("handBreakpoint")}</span>
+            <output className="preferences-page__range-value" htmlFor="preferences-hand-breakpoint">
+              {t("handBreakpointValue", { width: shownBreakpoint })}
+            </output>
+          </label>
+          <input
+            id="preferences-hand-breakpoint"
+            className="preferences-page__range-input"
+            type="range"
+            min={HAND_BREAKPOINT_MIN}
+            max={HAND_BREAKPOINT_MAX}
+            step={HAND_BREAKPOINT_STEP}
+            value={shownBreakpoint}
+            aria-valuetext={t("handBreakpointValue", { width: shownBreakpoint })}
+            aria-describedby="preferences-hand-breakpoint-now"
+            onChange={(event) => setBreakpointDraft(Number(event.currentTarget.value))}
+            onPointerUp={commitBreakpoint}
+            onKeyUp={commitBreakpoint}
+            onBlur={commitBreakpoint}
+          />
+          <p
+            id="preferences-hand-breakpoint-now"
+            className="preferences-page__text preferences-page__range-now"
+            aria-live="polite"
+          >
+            {t(
+              homeLayout === "fan"
+                ? "handBreakpointNowFan"
+                : homeLayout === "carousel"
+                  ? "handBreakpointNowCarousel"
+                  : "handBreakpointNowSpotlight",
+              { width: windowWidth },
+            )}
+          </p>
+        </div>
       </section>
 
       <section className="preferences-page__section" aria-labelledby="preferences-account">

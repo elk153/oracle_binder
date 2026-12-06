@@ -139,10 +139,10 @@
   width: calc(var(--card-image-width) + 1.45rem);
 }
 
-/* One binder or deck in a .card-grid of covers. */
-.page__cover-card {
-  flex: 0 0 calc(var(--card-image-width) + 1.45rem);
-  width: calc(var(--card-image-width) + 1.45rem);
+/* D-082: a .card-grid of binder or deck covers in PrintBoxes; the name, count
+   and value above each cover share this height, so the covers line up. */
+.page__cover-grid {
+  --print-box-text-height: 8.5rem;
 }
 
 /* "Load more" row below a card grid. */
@@ -194,8 +194,7 @@
     flex-direction: column;
   }
 
-  .card-grid .browser-card,
-  .page__cover-card {
+  .card-grid .browser-card {
     flex-basis: min(calc(var(--card-image-width) + 1.45rem), calc(100vw - 1.5rem));
     width: min(calc(var(--card-image-width) + 1.45rem), calc(100vw - 1.5rem));
   }
