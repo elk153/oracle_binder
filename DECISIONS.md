@@ -193,24 +193,47 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Choice (2026-11-30): **keep Scryfall as it is** for every price in the app, including the D-076 dashboard. Not chosen for now: MTGJSON, Cardmarket's own price guide file, JustTCG.
   - **Likely later use: cardbase.dev for one-off requests from the card details overlay**, for the selected printing only (for example its price history over time), instead of collection-wide jobs. To settle when it is built: anonymous calls straight from the browser (10 requests per minute per IP, 30 days of history; check that cardbase.dev allows cross-origin requests) or through a small server part with a free account key (60 per minute, 365 days); caching per printing (TanStack Query, like the other Scryfall-id lookups); and a short credit line for the data.
   - Issue #29 is not finished by this decision: D-078 (history) still decides whether a value chart is built.
+  - 2026-12-06: D-078 settles the per-printing price history differently: cardbase.dev stopped updating on 9 Sep 2026, so the pop-up reads the mtg-price-history static files (built from MTGJSON, current, readable from the browser), last 90 days, Cardmarket EUR only.
 - Source: "[Issues] Decision plan review"
 
-## D-078: Value history jobs (only if the price source has no history)
+## D-078: Price history pop-up for one printing (static files from mtg-price-history)
 
-- Status: Evaluating
-- Date: 2026-11-22
+- Status: Implemented (2026-12-06, branch `feature/d-078-price-history`)
+- Release: pending
+- Date: 2026-11-22 (adapted 2026-12-06: first for cardbase.dev, then, once cardbase.dev turned out to have stopped updating, for the mtg-price-history static files)
 - Issue: #29 (with D-076, D-077)
-- Decision: After D-077 picks a price source, check whether it already provides price history (for example MTGJSON's `AllPrices` documents 90 days). **Only if it does not**, evaluate building the history with scheduled jobs:
-  - a daily Supabase job (pg_cron calling an Edge Function) that stores the day's prices for the cards users own, or only the day's totals per user, binder and deck;
-  - retention of at least 30 days (issue #29 asks for "a month value history"), older rows deleted by the same job;
-  - a value-over-time chart on Home under the D-076 dashboard.
-
-  To settle: store totals per day (small, enough for the chart) or a price per card per day (bigger, shows which card moved); how the job stays within the source's rate limits; and which chart approach (a library needs approval, or a hand-drawn SVG).
-- Why: Issue #29 asks for a value evolution chart and a month of history. Jobs are only worth building when the data source does not already keep history.
-- Alternatives considered: Computing history in the browser from snapshots saved on each visit (gaps on days without a visit). No history (drops the chart).
-- Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
-- Note (2026-11-30, from D-077): Scryfall stays the price source and keeps no history. The likely way to show history is cardbase.dev, requested for one printing at a time from the card details overlay; that would make the jobs below unnecessary for a per-card chart. Collection-wide history (a chart on Home) would still need them, or cardbase.dev's daily bulk download.
-- Source: "[Issues] Decision plan review"
+- Decision: Clicking a price pill of a printing opens a pop-up with that printing's price over the last 90 days, read from the static files of **mtg-price-history** (github.com/Louis1190/mtg-price-history, served on GitHub Pages at `https://louis1190.github.io/mtg-price-history/`), instead of building price-history jobs of our own.
+  - **Where:** every price pill, in every print box (`PrintInfo`, D-082): card details printings, Binder copies, deck entries, Favorites and printing search results. The pill becomes a button; the non-foil pill opens the Cardmarket normal series (`cm.n`), the foil pill the Cardmarket foil series (`cm.f`).
+  - **Data:** Cardmarket's price guide *trend* in EUR only, the same figure as the app's prices (Scryfall's `eur` / `eur_foil`, D-077), so the history continues the pill's value. Checked 2026-12-06: Sol Ring (LEA) ended at €1,061.58 in both. The files hold one price per day from 2026-07-15 on, rebuilt from MTGJSON by that project's own scheduled job (GitHub Actions, up to four times a day).
+  - **Reading it, straight from the browser** (no Edge Function, no key: the files are sent with `access-control-allow-origin: *`):
+    1. `site.json` says where the shard files are (`"shards": ""` = the same site); read once and cached.
+    2. `s/<xyz>.json.gz`, where `xyz` is the first three characters of the Scryfall id: a gzip of `{ "_": { "v": 1, "asOf", "newDays" }, "<scryfallId>": { "<vendor>.<finish>": record } }`, about 10–40 KB (6.8 KB for Sol Ring's). GitHub Pages sends it as `application/gzip`, so the app unpacks it with the browser's `DecompressionStream("gzip")`.
+    3. A record is `[start, end, [offset, cents], …]` in days since 1970-01-01, storing only changes; `null` marks days without data. A small pure decoder (tested) turns it into `[date, price]` points, as in the project's README.
+    4. A file whose `_.v` is not 1 is ignored (the pop-up then says no history is available).
+  - **Period:** the last 90 days up to the file's `asOf`; less while the history is shorter.
+  - **Caching:** one TanStack Query entry per shard file (it serves every printing whose id starts with the same three characters), fetched only when a pop-up opens, kept for a few hours (the files change at most four times a day; GitHub Pages sends `max-age=600`). Not persisted in `localStorage`.
+  - **Pop-up content:**
+    - a line chart drawn by hand in SVG (no chart library), with a hover / tap readout of the date and price, and a text equivalent for screen readers;
+    - the lowest and the highest price of the period, with their dates;
+    - the change over the period, first to last point, in EUR and %;
+    - today's price (the pill's Scryfall value) next to the history's last point;
+    - the source and data date: "Cardmarket trend, from MTGJSON via mtg-price-history, data until <asOf>".
+  - **No history** (no `cm.n` / `cm.f` series for the printing) or a file that cannot be read: the pills stay clickable and the pop-up says no price history is available.
+  - Prices go through `formatEur`, dates through `formatDay` (D-075); new strings in all four languages.
+- Why: Issue #29 asks for value history, and history has to be stored by someone every day: Scryfall and Cardmarket only publish today's price, and MTGJSON's 90 days come as one 147 MB file. These files are already that store, keyed by Scryfall id, current, free, and readable from the browser, so the pop-up needs no job, no price table, no server part and no key. The app is for personal use, which is what the files' prices are provided for.
+- Alternatives considered (2026-12-06):
+  - **cardbase.dev** (first choice of this revision): an API keyed by Scryfall id, with 30 days anonymous or 365 days with a free key. It **stopped updating on 9 Sep 2026**: `meta.as_of` stays 2026-09-09 with or without a key (tested with a free key: Sol Ring's Cardmarket series went back to 2026-06-02, 99 points, but no later than 9 Sep); `GET /v1/status` reports `latest_price_date: 2026-09-09` with every importer last run OK that day around 06:36 UTC; the bulk download has no file for recent dates; `/v1/movers` shows broken values. It also sends no CORS headers (an Edge Function would have been needed) and shares one anonymous limit of 10 requests per minute per IP.
+  - **TCGGraph** (tcggraph.com): maintained, Cardmarket EUR history per printing, but from $29 a month, a server-side key, and Magic's Cardmarket history only since 8 Sep 2026.
+  - **TCG API** (tcgapi.dev): free tier 7 days of history and non-commercial only; 90 days from $19.99 a month; keyed by TCGplayer id; its Cardmarket history is not confirmed in its endpoint docs.
+  - **TCGAPIs** (tcgapis.com): 100 free credits in total, then paid; its own table says Cardmarket has no daily history.
+  - **TCG Strat**: free and browser-friendly but no history and USD only. **TCGCSV**: TCGplayer (USD) daily archives, one file per day, repeated downloads may be banned. **Hugging Face datasets**: one-off snapshots, not current.
+  - **The original D-078 plan**: a daily Supabase job storing prices or totals, and a value chart on Home. Not chosen; a collection-wide chart is not part of this decision.
+  - Other choices (questions answered on 2026-12-06): TCGplayer and Card Kingdom (USD) or buylist prices too (chosen: Cardmarket EUR only); both finishes in one chart (chosen: the clicked pill's); only the card details printings (chosen: every price pill); a chart library (chosen: hand-drawn SVG); 30 days, everything available or range buttons (chosen: the last 90 days); making pills without history not clickable (needs a lookup per printing before showing the pills; chosen: the message in the pop-up); planning a fork of the project's MIT scripts on our own GitHub Actions as a fallback (not chosen: if the files fail, the pop-up says so).
+- Consequences:
+  - **Dependence on one person's project:** its README says it is "not a service with guarantees" and the files "may change shape or disappear". The app depends on it only for this pop-up; if it goes, the pop-up says no history is available and nothing else changes. Revisit then (or if the format version changes).
+  - **Terms:** the price data comes from MTGJSON (MIT; the project's `NOTICE` carries the license) and is provided "as is, for personal use". The pop-up's source line credits it. If the app is ever offered to others or used commercially, this decision is reconsidered first.
+  - No migration, no Edge Function, no secret. The price pills in `PrintInfo` become buttons (keyboard and screen-reader labels) that open the pop-up; a pure, tested decoder and a small hook read the files.
+- Source: "[Issues] Decision plan review"; conversation of 2026-12-06 (price history pop-up)
 
 ## D-082: One framed print box for printings, covers and card copies
 

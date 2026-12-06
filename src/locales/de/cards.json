@@ -138,5 +138,24 @@
     "proxies_other": "{{count}} $t(glossary:proxies)",
     "virtual_one": "{{count}} virtuell",
     "virtual_other": "{{count}} virtuell"
+  },
+  "priceHistory": {
+    "open": "Preisverlauf anzeigen",
+    "title": "Preisverlauf: {{name}}",
+    "close": "Preisverlauf schließen",
+    "nonFoil": "Nicht-Foil",
+    "foil": "Foil",
+    "period": "letzte 90 Tage",
+    "loading": "Preisverlauf wird geladen…",
+    "failed": "Der Preisverlauf konnte nicht geladen werden. Versuche es später erneut.",
+    "none": "Für diesen Druck ist kein Preisverlauf verfügbar.",
+    "today": "Heute",
+    "lastInHistory": "{{price}} am {{date}} im Verlauf",
+    "change": "Veränderung",
+    "since": "seit {{date}}",
+    "lowest": "Tiefstwert",
+    "highest": "Höchstwert",
+    "chartLabel": "Preis vom {{from}} bis {{to}}: von {{first}} auf {{last}}, Tiefstwert {{low}}, Höchstwert {{high}}. Mit den Pfeiltasten jeden Tag ablesen.",
+    "source": "Cardmarket-Trend, von MTGJSON über mtg-price-history, Daten bis {{date}}."
   }
 }
