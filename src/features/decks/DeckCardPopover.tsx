@@ -430,6 +430,17 @@ export default function DeckCardPopover({
                         >
                           {t("popover.save")}
                         </button>
+                        <CoverButton
+                          entry={entry}
+                          decks={actions.decks}
+                          disabled={isBusy}
+                          onChoose={(entryId, success) =>
+                            void runAction(
+                              () => actions.setDeckCover({ deckId: entry.deck_id, entryId }),
+                              success,
+                            )
+                          }
+                        />
                       </div>
                       {entryActions && (
                         <EntryTakeOutActions
@@ -457,6 +468,38 @@ export default function DeckCardPopover({
         </p>
       )}
     </section>
+  );
+}
+
+type CoverButtonProps = {
+  entry: DeckCard;
+  decks: Deck[];
+  disabled: boolean;
+  onChoose: (entryId: string | null, success: string) => void;
+};
+
+/**
+ * D-082: "Use as deck cover" for an entry, or "Use automatic cover" when the
+ * entry already is its deck's chosen cover.
+ */
+function CoverButton({ entry, decks, disabled, onChoose }: CoverButtonProps) {
+  const { t } = useTranslation("decks");
+  const deck = decks.find((item) => item.id === entry.deck_id);
+  if (!deck) return null;
+  const isChosenCover = deck.cover_card_id === entry.id;
+  return (
+    <button
+      type="button"
+      className="binder-button"
+      disabled={disabled}
+      onClick={() =>
+        isChosenCover
+          ? onChoose(null, t("notices.coverAutomatic", { deck: deck.name }))
+          : onChoose(entry.id, t("notices.coverChosen", { deck: deck.name }))
+      }
+    >
+      {isChosenCover ? t("popover.useAutomaticCover") : t("popover.useAsCover")}
+    </button>
   );
 }
 

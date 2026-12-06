@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   getAutomaticDeckCover,
+  getDeckCover,
   isCommanderCandidate,
   type CoverCard,
 } from "../../src/features/decks/deckCover.ts";
@@ -98,4 +99,21 @@ test("a tie goes to the entry added first; unloaded cards are skipped", () => {
   ];
   assert.equal(getAutomaticDeckCover(entries, cards)?.scryfall_id, "early");
   assert.equal(getAutomaticDeckCover([entry("missing", "2025-01-01")], cards), undefined);
+});
+
+test("the chosen cover wins while it is in the deck; otherwise the automatic cover", () => {
+  const cards = new Map<string, CoverCard>([
+    ["legend", { rarity: "mythic", type_line: "Legendary Creature — Dragon" }],
+    ["land", { rarity: "common", type_line: "Basic Land — Forest" }],
+  ]);
+  const entries = [entry("legend", "2026-01-01"), entry("land", "2026-01-02")];
+  assert.equal(
+    getDeckCover({ cover_card_id: "entry-land" }, entries, cards)?.scryfall_id,
+    "land",
+  );
+  assert.equal(getDeckCover({ cover_card_id: null }, entries, cards)?.scryfall_id, "legend");
+  assert.equal(
+    getDeckCover({ cover_card_id: "entry-removed" }, entries, cards)?.scryfall_id,
+    "legend",
+  );
 });

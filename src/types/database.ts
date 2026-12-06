@@ -165,6 +165,7 @@ export type Database = {
       }
       decks: {
         Row: {
+          cover_card_id: string | null
           created_at: string
           format: string | null
           id: string
@@ -174,6 +175,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cover_card_id?: string | null
           created_at?: string
           format?: string | null
           id?: string
@@ -183,6 +185,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          cover_card_id?: string | null
           created_at?: string
           format?: string | null
           id?: string
@@ -191,7 +194,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "decks_cover_card_fkey"
+            columns: ["id", "cover_card_id"]
+            isOneToOne: false
+            referencedRelation: "deck_cards"
+            referencedColumns: ["deck_id", "id"]
+          },
+        ]
       }
       favorites: {
         Row: {

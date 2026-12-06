@@ -37,7 +37,7 @@ import {
 } from "../selection/selectionActions.ts";
 import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
-import { getAutomaticDeckCover } from "./deckCover.ts";
+import { getDeckCover } from "./deckCover.ts";
 import "./DecksPage.css";
 
 const DECK_VIEWS = ["all", "decks"] as const;
@@ -350,7 +350,8 @@ export default function DecksPage() {
   for (const deck of decks.decks) {
     deckCovers.set(
       deck.id,
-      getAutomaticDeckCover(
+      getDeckCover(
+        deck,
         decks.deckCards.filter((entry) => entry.deck_id === deck.id),
         cardsById,
       ),

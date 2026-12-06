@@ -84,7 +84,9 @@
     "chooseDeck": "Kies eerst een $t(glossary:deck).",
     "chooseCopy": "Kies een eigen $t(glossary:binder)-exemplaar.",
     "added": "{{name}} aan het $t(glossary:deck) toegevoegd.",
-    "entryUpdated": "$t(glossary:deck)-kaart bijgewerkt."
+    "entryUpdated": "$t(glossary:deck)-kaart bijgewerkt.",
+    "coverChosen": "{{deck}} gebruikt deze kaart nu als omslag.",
+    "coverAutomatic": "{{deck}} gebruikt weer de automatische omslag."
   },
   "popover": {
     "label": "$t(glossary:deck)-items van {{name}}",
@@ -109,7 +111,9 @@
     "unknownDeck": "Onbekend $t(glossary:deck)",
     "inDeck": "In {{name}}",
     "looseCopy": "$t(glossary:loose) exemplaar",
-    "copyGoesTo": "Exemplaar gaat naar"
+    "copyGoesTo": "Exemplaar gaat naar",
+    "useAsCover": "Gebruiken als $t(glossary:deck)-omslag",
+    "useAutomaticCover": "Automatische omslag gebruiken"
   },
   "errors": {
     "signIn": "Meld je aan om je $t(glossary:decks) te beheren."

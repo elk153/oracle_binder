@@ -54,6 +54,22 @@ function rarityRank(card: CoverCard): number {
 }
 
 /**
+ * The deck's cover: the entry the user chose (`decks.cover_card_id`) while it
+ * is still in the deck and its card is loaded, otherwise the automatic cover.
+ * The chosen entry can briefly be missing (removed with an undo window, or
+ * moved), so the fallback is checked here and not only in the database.
+ */
+export function getDeckCover<TEntry extends CoverEntry & { id: string }>(
+  deck: { cover_card_id: string | null },
+  entries: readonly TEntry[],
+  cardsById: ReadonlyMap<string, CoverCard>,
+): TEntry | undefined {
+  const chosen = entries.find((entry) => entry.id === deck.cover_card_id);
+  if (chosen && cardsById.has(chosen.scryfall_id)) return chosen;
+  return getAutomaticDeckCover(entries, cardsById);
+}
+
+/**
  * The automatic cover: the rarest commander candidate; when the deck has
  * none, the rarest card. A tie goes to the entry added first. Entries whose
  * card is not loaded are skipped.
