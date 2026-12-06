@@ -214,7 +214,8 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-082: One framed print box for printings, covers and card copies
 
-- Status: Decided (2026-12-06); in progress on `feature/layout`
+- Status: Implemented (2026-12-06, branch `feature/layout`)
+- Release: pending (on dev)
 - Date: 2026-12-06
 - Decision: Card details printings, Binder and deck covers, Binder copies, deck entries, Favorites and the search results that show individual printings use one shared box: a frame around a text area and the print, with the text **always above the print**. The text depends on where the box is shown.
   - **Frame:** the card details print box as it is today (`--surface-border` border, `--radius-md` corners, `--bg-card` background, small padding).
