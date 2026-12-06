@@ -11,10 +11,11 @@
   min-width: 0;
 }
 
+/* Same as the set line of a print box (PrintInfo). */
 .price-history__subtitle {
   margin: 0.15rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
 }
 
 .price-history__body {
@@ -29,6 +30,7 @@
 .price-history__status {
   margin: 1.5rem 0;
   color: var(--text-secondary);
+  font-size: 0.85rem;
   text-align: center;
 }
 
@@ -38,6 +40,10 @@
 
   display: grid;
   gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
 }
 
 .price-chart--foil {
@@ -55,17 +61,15 @@
 }
 
 .price-chart__readout-price {
-  color: var(--text-primary);
-  font-size: 1.05rem;
+  color: var(--chart-line);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .price-chart__svg {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
   touch-action: pan-y;
   cursor: crosshair;
 }
@@ -110,42 +114,50 @@
 .price-chart__axis {
   fill: var(--text-secondary);
   font: 9px var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
 
 .price-chart__axis--end {
   text-anchor: end;
 }
 
-/* Facts */
+/* Facts: framed like the collection value summary (D-076). */
 .price-history__facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 1rem;
+  gap: 0.75rem 1rem;
   margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  text-align: center;
 }
 
 .price-history__label {
-  color: var(--text-accent);
-  font-size: 0.72rem;
-  font-weight: 700;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
 }
 
 .price-history__value {
   display: grid;
-  margin: 0.1rem 0 0;
-  color: var(--text-primary);
-  font-size: 1rem;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0;
+  color: var(--text-accent);
+  font-size: 1.1rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .price-history__note {
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 400;
 }
 
-.price-history__change--up {
-  color: var(--text-accent);
+.price-history__change--flat {
+  color: var(--text-primary);
 }
 
 .price-history__change--down {
@@ -155,5 +167,6 @@
 .price-history__source {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  text-align: center;
 }
