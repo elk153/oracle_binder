@@ -71,38 +71,14 @@
   white-space: nowrap;
 }
 
-.deck-page__entry {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
+/* D-082: card name (with the checkbox), set line and price pills above each
+   entry; in All cards, also the deck name. */
+.deck-page__entries {
+  --print-box-text-height: 6.25rem;
 }
 
-.deck-page__kind-pill {
-  max-width: calc(100% - 1rem);
-  justify-self: center;
-  padding: 0.3rem 0.7rem;
-  overflow: hidden;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--control-radius);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-  font: 700 0.72rem var(--font-ui);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.deck-page__kind-pill--proxy {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--text-accent) 72%, var(--surface-border));
-  background: color-mix(in srgb, var(--text-accent) 8%, var(--bg-card));
-}
-
-.deck-page__kind-pill--virtual {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--bg-header) 92%, transparent);
-  filter: grayscale(0.7);
-  opacity: 0.72;
+.deck-page__entries--all {
+  --print-box-text-height: 7rem;
 }
 
 @media (max-width: 540px) {

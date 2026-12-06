@@ -10,6 +10,7 @@ import {
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import CardTile from "../card-browser/CardTile.tsx";
 import PrintBox from "../card-browser/PrintBox.tsx";
+import PrintInfo from "../card-browser/PrintInfo.tsx";
 import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
 import CardFilters from "../card-filters/CardFilters.tsx";
@@ -521,7 +522,6 @@ export default function DecksPage() {
                     <CardTile
                       card={card}
                       deckEntryKind={cover.kind}
-                      showKindLabel={false}
                       onSelect={() => chooseDeck(deck.id)}
                       selectLabel={t("page.open", { name: deck.name, count: countLabel })}
                       showActions={false}
@@ -669,7 +669,10 @@ export default function DecksPage() {
           {isLoading ? (
             <p className="page__message" role="status">{t("page.loading")}</p>
           ) : filteredEntries.length > 0 ? (
-            <div className="card-grid" aria-label={t("page.cards")}>
+            <div
+              className={`card-grid deck-page__entries${selectedDeckId ? "" : " deck-page__entries--all"}`}
+              aria-label={t("page.cards")}
+            >
               {filteredEntries.map(({ entry, card }) => {
                 const binderCopy =
                   entry.kind === "binder"
@@ -686,21 +689,43 @@ export default function DecksPage() {
                       ? tGlossary("kind.proxy")
                       : tGlossary("kind.virtual");
                 return (
-                  <article className="deck-page__entry" key={entry.id}>
-                    <SelectionCheckbox
-                      checked={selectedEntryIds.has(entry.id)}
-                      onChange={() => toggleEntrySelection(entry.id)}
-                      label={t("page.select")}
-                      ariaLabel={t("page.selectEntry", {
-                        name: card.name,
-                        kind: kindLabel,
-                        deck: deckNames.get(entry.deck_id) ?? t("page.itsDeck"),
-                      })}
-                    />
+                  <PrintBox
+                    key={entry.id}
+                    kind={
+                      entry.kind === "proxy" || entry.kind === "virtual"
+                        ? entry.kind
+                        : "normal"
+                    }
+                    text={
+                      <PrintInfo
+                        card={card}
+                        title={card.name}
+                        titleAccessory={
+                          <SelectionCheckbox
+                            checked={selectedEntryIds.has(entry.id)}
+                            onChange={() => toggleEntrySelection(entry.id)}
+                            label={t("page.select")}
+                            ariaLabel={t("page.selectEntry", {
+                              name: card.name,
+                              kind: kindLabel,
+                              deck: deckNames.get(entry.deck_id) ?? t("page.itsDeck"),
+                            })}
+                            hideLabel
+                          />
+                        }
+                      >
+                        {/* All cards: which deck the entry is in. */}
+                        {!selectedDeckId && (
+                          <p className="print-info__note">
+                            {deckNames.get(entry.deck_id) ?? t("page.itsDeck")}
+                          </p>
+                        )}
+                      </PrintInfo>
+                    }
+                  >
                     <CardTile
                       card={card}
                       deckEntryKind={entry.kind}
-                      showKindLabel={false}
                       onSelect={() => setCardId(card.id)}
                       onAction={handleCardAction}
                       isFavorite={favoriteIds.has(card.id)}
@@ -713,12 +738,7 @@ export default function DecksPage() {
                       {...binderCardProps}
                       {...deckActionProps}
                     />
-                    <span
-                      className={`deck-page__kind-pill deck-page__kind-pill--${entry.kind}`}
-                    >
-                      {kindLabel}
-                    </span>
-                  </article>
+                  </PrintBox>
                 );
               })}
             </div>

@@ -24,7 +24,7 @@
 }
 
 .print-box--virtual {
-  border: 1.5px dashed var(--surface-border);
+  border: 1.5px dashed var(--btn-gold);
   background:
     repeating-linear-gradient(
       135deg,
@@ -76,6 +76,16 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: 0.62rem;
+}
+
+/* An extra line after the prices (the deck name in All cards). */
+.print-info__note {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .print-info__prices {

@@ -75,6 +75,11 @@
   text-align: center;
 }
 
+/* D-082: card name (with the checkbox), set line and price pills above each copy. */
+.binder-page__copies {
+  --print-box-text-height: 6.25rem;
+}
+
 .binder-page__card {
   position: relative;
 }

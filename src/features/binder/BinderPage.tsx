@@ -12,6 +12,7 @@ import type { CardAction, CardBrowserCard } from "../card-browser/types.ts";
 import { isCardBrowserCard } from "../card-browser/types.ts";
 import CardTile from "../card-browser/CardTile.tsx";
 import PrintBox from "../card-browser/PrintBox.tsx";
+import PrintInfo from "../card-browser/PrintInfo.tsx";
 import CardDetailsOverlay from "../card-browser/CardDetailsOverlay.tsx";
 import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
@@ -579,15 +580,27 @@ export default function BinderPage() {
           {binder.copies.isLoading || decks.isLoading || cardsLoading ? (
             <p className="page__message" role="status">{t("page.loading")}</p>
           ) : orderedCards.length > 0 ? (
-            <div className="card-grid" aria-label={t("page.cards")}>
+            <div className="card-grid binder-page__copies" aria-label={t("page.cards")}>
               {orderedCards.map((card) => (
-                <article className="binder-page__card" key={card.id}>
-                  <SelectionCheckbox
-                    checked={selectedCardIds.has(card.id)}
-                    onChange={() => toggleCardSelection(card.id)}
-                    label={t("page.selectCopies")}
-                    ariaLabel={t(isHistory ? "page.selectDisposed" : "page.selectOwned", { name: card.name })}
-                  />
+                <PrintBox
+                  className="binder-page__card"
+                  key={card.id}
+                  text={
+                    <PrintInfo
+                      card={card}
+                      title={card.name}
+                      titleAccessory={
+                        <SelectionCheckbox
+                          checked={selectedCardIds.has(card.id)}
+                          onChange={() => toggleCardSelection(card.id)}
+                          label={t("page.selectCopies")}
+                          ariaLabel={t(isHistory ? "page.selectDisposed" : "page.selectOwned", { name: card.name })}
+                          hideLabel
+                        />
+                      }
+                    />
+                  }
+                >
                   <CardTile
                     card={card}
                     onSelect={() => setCardId(card.id)}
@@ -598,7 +611,7 @@ export default function BinderPage() {
                     {...binderCardProps}
                     {...deckActionProps}
                   />
-                </article>
+                </PrintBox>
               ))}
             </div>
           ) : (
