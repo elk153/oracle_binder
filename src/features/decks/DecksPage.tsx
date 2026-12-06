@@ -37,37 +37,10 @@ import {
 } from "../selection/selectionActions.ts";
 import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
+import { getAutomaticDeckCover } from "./deckCover.ts";
 import "./DecksPage.css";
 
 const DECK_VIEWS = ["all", "decks"] as const;
-const RARITY_RANK: Record<string, number> = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  mythic: 4,
-};
-
-function getDeckCover(
-  entries: DeckCard[],
-  cardsById: ReadonlyMap<string, CardBrowserCard>,
-): DeckCard | undefined {
-  return [...entries]
-    .sort((left, right) => {
-      const leftCard = cardsById.get(left.scryfall_id);
-      const rightCard = cardsById.get(right.scryfall_id);
-      const rarityDifference =
-        (RARITY_RANK[rightCard?.rarity ?? ""] ?? 0) -
-        (RARITY_RANK[leftCard?.rarity ?? ""] ?? 0);
-      if (rarityDifference !== 0) return rarityDifference;
-      const legendaryDifference =
-        Number(Boolean(rightCard?.type_line?.includes("Legendary"))) -
-        Number(Boolean(leftCard?.type_line?.includes("Legendary")));
-      if (legendaryDifference !== 0) return legendaryDifference;
-      return left.created_at.localeCompare(right.created_at);
-    })
-    .find((entry) => cardsById.has(entry.scryfall_id));
-}
-
 export default function DecksPage() {
   const { t } = useTranslation("decks");
   const { t: tCommon } = useTranslation();
@@ -377,7 +350,7 @@ export default function DecksPage() {
   for (const deck of decks.decks) {
     deckCovers.set(
       deck.id,
-      getDeckCover(
+      getAutomaticDeckCover(
         decks.deckCards.filter((entry) => entry.deck_id === deck.id),
         cardsById,
       ),
