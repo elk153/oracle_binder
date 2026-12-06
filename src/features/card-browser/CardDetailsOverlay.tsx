@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import "../../locales/cards.ts";
 import { displayLanguageName } from "../../i18n/languageNames.ts";
-import { formatDate, formatEur } from "../../i18n/format.ts";
+import { formatDate } from "../../i18n/format.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import CardRenderer from "../scryfall-card-renderer/CardRenderer.tsx";
@@ -10,6 +10,8 @@ import IconClose from "../../assets/icons/IconClose.tsx";
 import useScryfallCardsSearch from "./useScryfallCardsSearch.ts";
 import fetchCardRulings from "./fetchCardRulings.ts";
 import CardTile from "./CardTile.tsx";
+import PrintBox from "./PrintBox.tsx";
+import PrintInfo from "./PrintInfo.tsx";
 import useCardPrintings from "./useCardPrintings.ts";
 import {
   defaultPrintingLanguages,
@@ -410,23 +412,10 @@ export default function CardDetailsOverlay({
             {!printings.isLoading && !printings.error && !invalidPrintData && (
               <div className="card-detail__print-grid">
                 {shownPrints.map((print) => (
-                  <article className="card-detail__print" key={print.id}>
-                    <div className="card-detail__print-info">
-                      <h3 className="card-detail__print-name">{print.set_name ?? t("details.unknownSet")}</h3>
-                      <p className="card-detail__print-meta">
-                        {print.set?.toUpperCase() ?? "—"} / {print.collector_number ?? "—"}
-                        {print.released_at ? ` · ${formatDate(print.released_at, i18n.language)}` : ""}
-                        {print.lang && print.lang !== "en" ? ` · ${languageName(print.lang)}` : ""}
-                      </p>
-                      <div className="card-detail__prices">
-                        <span className="card-detail__price">
-                          {t("details.nonFoil", { price: formatEur(print.prices?.eur, i18n.language) ?? "—" })}
-                        </span>
-                        <span className="card-detail__price card-detail__price--foil">
-                          {t("details.foil", { price: formatEur(print.prices?.eur_foil, i18n.language) ?? "—" })}
-                        </span>
-                      </div>
-                    </div>
+                  <PrintBox
+                    key={print.id}
+                    text={<PrintInfo card={print} title={print.set_name ?? t("details.unknownSet")} />}
+                  >
                     <CardTile
                       card={print}
                       onSelect={setSelectedPrint}
@@ -447,7 +436,7 @@ export default function CardDetailsOverlay({
                       canManageDeck={canManageDeck}
                       popoverPortalTarget={popoverPortalTarget}
                     />
-                  </article>
+                  </PrintBox>
                 ))}
                 {prints.length === 0 && <p>{t("details.noPrintings")}</p>}
                 {prints.length > 0 && shownPrints.length === 0 && (
