@@ -5,6 +5,8 @@ import "../../locales/cards.ts";
 import CardFilters from "../card-filters/CardFilters.tsx";
 import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import CardTile from "./CardTile.tsx";
+import PrintBox from "./PrintBox.tsx";
+import PrintInfo from "./PrintInfo.tsx";
 import CardDetailsOverlay from "./CardDetailsOverlay.tsx";
 import SmallScreenHand from "./SmallScreenHand.tsx";
 import useIsSmallScreen from "./useIsSmallScreen.ts";
@@ -71,6 +73,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
     nameSuggestionsError,
     isRandomRoute,
     isPersonalSearch,
+    showsPrintings,
     setsQuery,
     invalidSetData,
     mulliganSet,
@@ -170,6 +173,37 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
     return card;
   });
   const total = cards.length;
+
+  // D-082: Collection search shows, above each printing, how many the user
+  // owns (copies, wherever they are) and has as proxies and virtual entries.
+  const placeCounts = useMemo(() => {
+    const counts = new Map<string, { owned: number; proxies: number; virtual: number }>();
+    const countsOf = (id: string) => {
+      const current = counts.get(id) ?? { owned: 0, proxies: 0, virtual: 0 };
+      counts.set(id, current);
+      return current;
+    };
+    for (const copy of binder.copies.copies) {
+      if (copy.status === "owned") countsOf(copy.scryfall_id).owned += 1;
+    }
+    for (const entry of decks.deckCards) {
+      if (entry.kind === "proxy") countsOf(entry.scryfall_id).proxies += 1;
+      if (entry.kind === "virtual") countsOf(entry.scryfall_id).virtual += 1;
+    }
+    return counts;
+  }, [binder.copies.copies, decks.deckCards]);
+
+  function placeText(id: string) {
+    const counts = placeCounts.get(id);
+    if (!counts) return "";
+    return [
+      counts.owned > 0 ? t("place.owned", { count: counts.owned }) : null,
+      counts.proxies > 0 ? t("place.proxies", { count: counts.proxies }) : null,
+      counts.virtual > 0 ? t("place.virtual", { count: counts.virtual }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   // Pushes a history entry, so Back returns to the previous card or page.
   function openCardById(id: string) {
@@ -467,20 +501,48 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
             layout="floating"
             cardPlaces={cardPlaces}
           />
-          <div className="card-grid card-browser__list" aria-label={t("browser.results")}>
-            {orderedCards.map((card) => (
-              <CardTile
-                key={card.id}
-                card={card}
-                onSelect={openCard}
-                onAction={showActionNotice}
-                isFavorite={favoriteIds.has(card.id)}
-                isFavoritePending={favoriteActionDisabled}
-                binderCopies={binder.copies.copiesByScryfallId.get(card.id) ?? []}
-                {...binderCopyProps}
-                {...deckActionProps}
-              />
-            ))}
+          <div
+            className={`card-grid card-browser__list${
+              showsPrintings
+                ? isPersonalSearch
+                  ? " card-browser__list--collection"
+                  : " card-browser__list--printings"
+                : ""
+            }`}
+            aria-label={t("browser.results")}
+          >
+            {orderedCards.map((card) => {
+              const tile = (
+                <CardTile
+                  key={card.id}
+                  card={card}
+                  onSelect={openCard}
+                  onAction={showActionNotice}
+                  isFavorite={favoriteIds.has(card.id)}
+                  isFavoritePending={favoriteActionDisabled}
+                  binderCopies={binder.copies.copiesByScryfallId.get(card.id) ?? []}
+                  {...binderCopyProps}
+                  {...deckActionProps}
+                />
+              );
+              // D-082: printings get the print box; one card per name stays a bare tile.
+              return showsPrintings ? (
+                <PrintBox
+                  key={card.id}
+                  text={
+                    <PrintInfo card={card} title={card.name}>
+                      {isPersonalSearch && (
+                        <p className="print-info__note">{placeText(card.id)}</p>
+                      )}
+                    </PrintInfo>
+                  }
+                >
+                  {tile}
+                </PrintBox>
+              ) : (
+                tile
+              );
+            })}
           </div>
           {rows.length === 0 && (
             <p className="page__message card-browser__message">{t("browser.noMatch")}</p>

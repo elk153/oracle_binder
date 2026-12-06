@@ -231,7 +231,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
     | Binder copies | Card name (with the selection checkbox beside it); set / number · date · language; price pills | — |
     | Deck entries (a deck's cards and All cards) | Card name (with the selection checkbox beside it); set / number · date · language; price pills; in All cards, the deck name | — |
     | Favorites | Card name; set / number · date · language; price pills | — |
-    | Search, Collection source | Card name; set / number · date · language; price pills; place as a count per type (for example "2 in Binder · 1 in decks") | — |
+    | Search, Collection source | Card name; set / number · date · language; price pills; place as a count per type: owned copies (wherever they are), proxies and virtual entries, only the non-zero ones (for example "3 owned · 2 Proxies · 1 virtual") | — |
     | Search, Scryfall advanced search with a price filter (`unique=prints`) | Card name; set / number · date · language; price pills | — |
 
   - **Not framed:** Scryfall searches that return one card per name (simple search, advanced search without a price filter) and the Hand of the day keep the bare card tile.
@@ -251,7 +251,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Natural text height (never cut, images not aligned). Chosen: fixed height per context.
   - Virtual frame in the print box border color or the button gold (`--btn-gold`). First chosen: the border color; changed after seeing it to the button gold for the frame, keeping the border color for the hatch.
   - Deck kind label kept for every entry or only for "Owned, unavailable". Chosen: dropped.
-  - Collection place as a full list of places or "first place +N". Chosen: count per type.
+  - Collection place as a full list of places or "first place +N". Chosen: count per type. Types: Binder / Loose / decks, or Binder / Loose / each deck kind. Chosen: owned, proxies, virtual.
   - Selection checkbox at the top of the text area or where it is now. Chosen: beside the card name.
   - Cover: special and bonus above or equal to mythic (chosen: below common, as now); tie-break by price or newest printing (chosen: first added); only owned, or owned and proxy entries (chosen: all kinds); any face of a double-faced card (chosen: front face); the chosen cover kept on this device only (chosen: in Supabase); saving the printing instead of the entry (chosen: the entry); "Use as deck cover" only on the Decks page, with or without a way back (chosen: every deck popover, with "Use automatic cover").
 - Consequences:

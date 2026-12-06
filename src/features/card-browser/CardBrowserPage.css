@@ -83,3 +83,13 @@
     translate: 0 calc(var(--hand-offset) * var(--hand-offset) * var(--hand-arc));
   }
 }
+
+/* D-082: printing results in print boxes. Collection search adds a line with
+   the owned / proxy / virtual counts. */
+.card-browser__list--printings {
+  --print-box-text-height: 6.25rem;
+}
+
+.card-browser__list--collection {
+  --print-box-text-height: 7rem;
+}

@@ -130,5 +130,13 @@
     "showCard": "{{name}} tonen",
     "previousCard": "Vorige kaart",
     "nextCard": "Volgende kaart"
+  },
+  "place": {
+    "owned_one": "{{count}} in bezit",
+    "owned_other": "{{count}} in bezit",
+    "proxies_one": "{{count}} $t(glossary:proxy)",
+    "proxies_other": "{{count}} $t(glossary:proxies)",
+    "virtual_one": "{{count}} virtueel",
+    "virtual_other": "{{count}} virtueel"
   }
 }
