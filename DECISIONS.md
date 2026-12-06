@@ -198,7 +198,8 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-078: Price history pop-up for one printing (static files from mtg-price-history)
 
-- Status: Decided (2026-12-06), not implemented
+- Status: Implemented (2026-12-06, branch `feature/d-078-price-history`)
+- Release: pending
 - Date: 2026-11-22 (adapted 2026-12-06: first for cardbase.dev, then, once cardbase.dev turned out to have stopped updating, for the mtg-price-history static files)
 - Issue: #29 (with D-076, D-077)
 - Decision: Clicking a price pill of a printing opens a pop-up with that printing's price over the last 90 days, read from the static files of **mtg-price-history** (github.com/Louis1190/mtg-price-history, served on GitHub Pages at `https://louis1190.github.io/mtg-price-history/`), instead of building price-history jobs of our own.

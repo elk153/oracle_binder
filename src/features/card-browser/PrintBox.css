@@ -100,14 +100,32 @@
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
   color: var(--text-primary);
+  background: none;
+  font: inherit;
   font-size: 0.62rem;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .print-info__price--foil {
   border-color: var(--btn-gold);
   color: var(--btn-gold-hover);
 }
+
+/* D-078: each pill is a button that opens the price history. */
+.print-info__price:hover {
+  border-color: var(--text-accent);
+}
+
+.print-info__price--foil:hover {
+  border-color: var(--btn-gold-hover);
+}
+
+.print-info__price:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
 
 @media (max-width: 540px) {
   .print-box {

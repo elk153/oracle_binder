@@ -1,0 +1,159 @@
+/*
+ * D-078: price history pop-up. The backdrop, frame and header come from
+ * the shared dialog classes in binder/Binder.css.
+ */
+
+.price-history {
+  width: min(100%, 30rem);
+}
+
+.price-history__heading {
+  min-width: 0;
+}
+
+.price-history__subtitle {
+  margin: 0.15rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.price-history__body {
+  display: grid;
+  gap: 0.85rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.price-history__status {
+  margin: 1.5rem 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Chart */
+.price-chart {
+  --chart-line: var(--text-accent);
+
+  display: grid;
+  gap: 0.35rem;
+}
+
+.price-chart--foil {
+  --chart-line: var(--btn-gold);
+}
+
+.price-chart__readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.price-chart__readout-price {
+  color: var(--text-primary);
+  font-size: 1.05rem;
+}
+
+.price-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.price-chart__svg:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.price-chart__line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.price-chart__area {
+  fill: color-mix(in srgb, var(--chart-line) 14%, transparent);
+  stroke: none;
+}
+
+.price-chart__grid {
+  stroke: var(--surface-border);
+  stroke-width: 1;
+}
+
+.price-chart__cursor {
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.price-chart__dot {
+  fill: var(--chart-line);
+  stroke: var(--bg-card);
+  stroke-width: 1.5;
+}
+
+.price-chart__axis {
+  fill: var(--text-secondary);
+  font: 9px var(--font-ui);
+}
+
+.price-chart__axis--end {
+  text-anchor: end;
+}
+
+/* Facts */
+.price-history__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0;
+}
+
+.price-history__label {
+  color: var(--text-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.price-history__value {
+  display: grid;
+  margin: 0.1rem 0 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.price-history__note {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.price-history__change--up {
+  color: var(--text-accent);
+}
+
+.price-history__change--down {
+  color: var(--text-error);
+}
+
+.price-history__source {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
