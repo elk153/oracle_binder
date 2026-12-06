@@ -224,6 +224,7 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          hand_breakpoint: number
           hand_layout: string
           language: string
           theme: string
@@ -231,6 +232,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          hand_breakpoint?: number
           hand_layout?: string
           language?: string
           theme?: string
@@ -238,6 +240,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          hand_breakpoint?: number
           hand_layout?: string
           language?: string
           theme?: string

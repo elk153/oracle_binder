@@ -5,7 +5,9 @@ import { useLanguage } from "../../app/AppProviders/LanguageContext.ts";
 import { useTheme } from "../../app/AppProviders/ThemeContext.ts";
 import { supabase } from "../../services/supabaseClient.ts";
 import {
+  DEFAULT_HAND_BREAKPOINT,
   DEFAULT_HAND_LAYOUT,
+  isHandBreakpoint,
   isHandLayout,
   isTheme,
   isUiLanguage,
@@ -17,14 +19,18 @@ import {
 async function saveToAccount(preferences: Preferences) {
   // A failed save is not shown: the choice still applies on this device and
   // the next change tries again.
-  const { theme, language, handLayout } = preferences;
+  const { theme, language, handLayout, handBreakpoint } = preferences;
   await supabase
     .from("user_preferences")
-    .upsert({ theme, language, hand_layout: handLayout }, { onConflict: "user_id" });
+    .upsert(
+      { theme, language, hand_layout: handLayout, hand_breakpoint: handBreakpoint },
+      { onConflict: "user_id" },
+    );
 }
 
 /**
- * D-075: keeps the theme and language (and, D-081, the hand layout) the
+ * D-075: keeps the theme and language (and, D-081, the hand layout; D-083,
+ * the width where the hand switches) the
  * same on every device of an
  * account. Renders nothing; mounted once inside AuthProvider.
  *
@@ -39,7 +45,7 @@ export default function PreferencesSync() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage } = useLanguage();
-  const { handLayout, setHandLayout } = useHandLayout();
+  const { handLayout, setHandLayout, handBreakpoint, setHandBreakpoint } = useHandLayout();
   const userId = user?.id ?? null;
   const synced = useRef<{ userId: string; preferences: Preferences } | null>(null);
 
@@ -48,7 +54,7 @@ export default function PreferencesSync() {
   const loadAccount = useEffectEvent(async (id: string, isCancelled: () => boolean) => {
     const { data, error } = await supabase
       .from("user_preferences")
-      .select("language, theme, hand_layout")
+      .select("language, theme, hand_layout, hand_breakpoint")
       .eq("user_id", id)
       .maybeSingle();
     if (isCancelled() || error) return;
@@ -59,13 +65,20 @@ export default function PreferencesSync() {
             theme: data.theme,
             language: data.language,
             handLayout: isHandLayout(data.hand_layout) ? data.hand_layout : DEFAULT_HAND_LAYOUT,
+            handBreakpoint: isHandBreakpoint(data.hand_breakpoint)
+              ? data.hand_breakpoint
+              : DEFAULT_HAND_BREAKPOINT,
           }
         : null;
-    const { use, save } = preferencesAtSignIn({ theme, language, handLayout }, account);
+    const { use, save } = preferencesAtSignIn(
+      { theme, language, handLayout, handBreakpoint },
+      account,
+    );
     synced.current = { userId: id, preferences: use };
     setTheme(use.theme);
     setLanguage(use.language);
     setHandLayout(use.handLayout);
+    setHandBreakpoint(use.handBreakpoint);
     if (save) await saveToAccount(use);
   });
 
@@ -87,13 +100,15 @@ export default function PreferencesSync() {
     if (
       preferences.theme === theme &&
       preferences.language === language &&
-      preferences.handLayout === handLayout
+      preferences.handLayout === handLayout &&
+      preferences.handBreakpoint === handBreakpoint
     ) {
       return;
     }
-    synced.current = { userId, preferences: { theme, language, handLayout } };
-    void saveToAccount({ theme, language, handLayout });
-  }, [userId, theme, language, handLayout]);
+    const next = { theme, language, handLayout, handBreakpoint };
+    synced.current = { userId, preferences: next };
+    void saveToAccount(next);
+  }, [userId, theme, language, handLayout, handBreakpoint]);
 
   return null;
 }

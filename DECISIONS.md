@@ -266,3 +266,21 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - New strings ("Use as deck cover", "Use automatic cover") need keys in all four languages (D-075).
   - Touches more than two files; implement step by step on a feature branch, each step approved.
 - Source: conversation of 2026-12-06 (harmonize the print boxes)
+
+## D-083: Choose the window width at which the hand of the day switches
+
+- Status: Decided (2026-12-06); in progress on `feature/layout`
+- Date: 2026-12-06
+- Decision: The preferences page gets a slider, under the hand of the day layout choice (D-081), that sets the window width at and below which Home shows the small-screen hand (carousel or spotlight) instead of the desktop fan (D-073).
+  - **Range:** 620 to 1900 px in steps of 40 (620, 660, …, 860, …, 1900); default 860 px, the switch point until now.
+  - **Only the hand moves:** the navbar, the floating filters and every other layout keep switching at 860 px.
+  - **Saved** like the layout choice: on the device (`oracle-binder.hand-breakpoint` in localStorage) and, when signed in, in the account (new column `user_preferences.hand_breakpoint`, integer, default 860, checked to the range and the 40 px steps). At sign-in the account's value wins; an account without saved preferences gets the device's (D-075 rule).
+  - **Feedback while dragging:** the chosen width (for example "1020 px"), the window's current width, and which layout Home shows at that width right now (the fan, or the chosen carousel or spotlight).
+- Why: 860 px suits a phone or a small tablet, but on a narrow desktop window or a large tablet the user may prefer the carousel or spotlight (or keep the fan longer). The navbar stays fixed because its switch is in CSS media queries throughout the app.
+- Alternatives considered (questions answered on 2026-12-06): moving the navbar too; 540–1440 px in steps of 20; named presets; saving on the device only (screen sizes differ per device); showing only the value. Steps of 40 from 600 left out 860, so the range was shifted to 620–1900 to keep 860 as the default (alternatives: default 840 or 880, or steps of 20).
+- Consequences:
+  - A migration with rollback and pgTAP test adds `user_preferences.hand_breakpoint` and its update grant; `src/types/database.ts` gets the column. The migration must be applied to the linked project before the app that reads the column is deployed.
+  - A new localStorage key extends the persisted browser data contract (no breaking change).
+  - `preferenceStorage.ts` gets the range, step, default, a validator and the device read, with tests; the hand layout context and `PreferencesSync` carry the width.
+  - New strings in all four languages (D-075).
+- Source: conversation of 2026-12-06 (hand of the day switch width)

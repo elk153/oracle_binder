@@ -1,5 +1,6 @@
 // D-075: device storage, first-visit language and the sign-in rule.
 // D-081: the hand layout is stored and synced the same way.
+// D-083: so is the width at which the hand switches.
 //
 // Run from the repository root (Node 22, no dependency):
 //
@@ -8,15 +9,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEFAULT_HAND_BREAKPOINT,
+  HAND_BREAKPOINT_STORAGE_KEY,
   HAND_LAYOUT_STORAGE_KEY,
   LANGUAGE_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  isHandBreakpoint,
   isHandLayout,
   isTheme,
   isUiLanguage,
   languageFromBrowser,
   preferencesAtSignIn,
   readStored,
+  readStoredHandBreakpoint,
   writeStored,
 } from "../../src/features/preferences/preferenceStorage.ts";
 
@@ -63,8 +68,8 @@ test("a first visit follows the browser's first offered language", () => {
 });
 
 test("at sign-in the account wins; an empty account takes the device's", () => {
-  const device = { theme: "light", language: "fr", handLayout: "spotlight" } as const;
-  const account = { theme: "dark", language: "de", handLayout: "carousel" } as const;
+  const device = { theme: "light", language: "fr", handLayout: "spotlight", handBreakpoint: 1020 } as const;
+  const account = { theme: "dark", language: "de", handLayout: "carousel", handBreakpoint: 860 } as const;
   assert.deepEqual(preferencesAtSignIn(device, account), { use: account, save: false });
   assert.deepEqual(preferencesAtSignIn(device, null), { use: device, save: true });
 });
@@ -74,4 +79,22 @@ test("reads a saved hand layout, and ignores the retired or unknown ones", () =>
   assert.equal(readStored(storage, HAND_LAYOUT_STORAGE_KEY, isHandLayout), "spotlight");
   const fan = memoryStorage({ [HAND_LAYOUT_STORAGE_KEY]: "fan" });
   assert.equal(readStored(fan, HAND_LAYOUT_STORAGE_KEY, isHandLayout), null, "the fan is not a small-screen layout");
+});
+
+test("the hand width is 620 to 1900 px in steps of 40, with 860 as default", () => {
+  assert.equal(isHandBreakpoint(DEFAULT_HAND_BREAKPOINT), true);
+  for (const valid of [620, 660, 860, 1020, 1900]) assert.equal(isHandBreakpoint(valid), true, `${valid}`);
+  for (const invalid of [580, 870, 1940, 860.5, "860", null]) {
+    assert.equal(isHandBreakpoint(invalid), false, `${invalid}`);
+  }
+});
+
+test("reads a saved hand width, and ignores unreadable or invalid ones", () => {
+  const read = (text: string) => readStoredHandBreakpoint(memoryStorage({ [HAND_BREAKPOINT_STORAGE_KEY]: text }));
+  assert.equal(read("1020"), 1020);
+  assert.equal(read("870"), null, "between two steps");
+  assert.equal(read("1e3"), null);
+  assert.equal(read(" 860"), null);
+  assert.equal(readStoredHandBreakpoint(memoryStorage()), null);
+  assert.equal(readStoredHandBreakpoint(throwing), null);
 });
