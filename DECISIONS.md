@@ -211,3 +211,46 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
 - Note (2026-11-30, from D-077): Scryfall stays the price source and keeps no history. The likely way to show history is cardbase.dev, requested for one printing at a time from the card details overlay; that would make the jobs below unnecessary for a per-card chart. Collection-wide history (a chart on Home) would still need them, or cardbase.dev's daily bulk download.
 - Source: "[Issues] Decision plan review"
+
+## D-082: One framed print box for printings, covers and card copies
+
+- Status: Decided (2026-12-06), not implemented
+- Date: 2026-12-06
+- Decision: Card details printings, Binder and deck covers, Binder copies, deck entries, Favorites and the search results that show individual printings use one shared box: a frame around a text area and the print, with the text **always above the print**. The text depends on where the box is shown.
+  - **Frame:** the card details print box as it is today (`--surface-border` border, `--radius-md` corners, `--bg-card` background, small padding).
+    - **Proxy:** dashed `--text-accent` frame, with a faint diagonal hatch ("watermark") over the box background in the same color. The image itself is shown normally (no outline of its own).
+    - **Virtual:** dashed frame in the print box border color (`--surface-border`, the muted gold-brown), with the same diagonal hatch in that color. The image is shown normally (no grey filter).
+    - Binder copies (owned) and owned deck entries use the normal frame.
+  - **Text area:** the same fixed height for every box in one context, so the card images line up across a row; text that does not fit is clamped with an ellipsis.
+  - **Text by context:**
+
+    | Context | Text above the print | Below the print |
+    | --- | --- | --- |
+    | Card details printings | Unchanged: set name; set / number · date · language; price pills | — |
+    | Binder and deck covers | Unchanged content: name, count, value | Modify/Rename and Delete buttons, inside the frame |
+    | Binder copies | Card name (with the selection checkbox beside it); set / number · date · language; price pills | — |
+    | Deck entries (a deck's cards and All cards) | Card name (with the selection checkbox beside it); set / number · date · language; price pills; in All cards, the deck name | — |
+    | Favorites | Card name; set / number · date · language; price pills | — |
+    | Search, Collection source | Card name; set / number · date · language; price pills; place as a count per type (for example "2 in Binder · 1 in decks") | — |
+    | Search, Scryfall advanced search with a price filter (`unique=prints`) | Card name; set / number · date · language; price pills | — |
+
+  - **Not framed:** Scryfall searches that return one card per name (simple search, advanced search without a price filter) and the Hand of the day keep the bare card tile.
+  - **Deck kind label dropped:** the pill below deck entries ("Owned here", "Owned, unavailable", "Proxy", "Virtual") and the kind label on the card image go. The frame shows proxy and virtual; owned entries have no label, so "Owned, unavailable" (the linked Binder copy is gone) is no longer shown on the tile.
+- Why: The three views grew separately: the card details printings have a framed box with text above the print, covers have their text below the print without a frame, and copies have no text (Binder) or a kind pill below (decks). One box makes the views read as one system, puts what identifies a printing (set, number, price) where the eye starts, and marks proxies and virtual entries on the whole box instead of only on the image.
+- Alternatives considered (questions answered on 2026-12-06):
+  - Scope: only the three views first named; every card grid; also the Hand of the day. Chosen: those three plus Favorites and the search results that show printings.
+  - Cover buttons above the print with the text, or below and outside the frame. Chosen: below the print, inside the frame.
+  - Proxy/virtual marking on the image only (today), on the frame and image, or a greyed whole box. Chosen: dashed frame plus hatch on the box, image normal.
+  - Natural text height (never cut, images not aligned). Chosen: fixed height per context.
+  - Virtual frame in the foil pill gold (`--btn-gold`). Chosen: the print box border color.
+  - Deck kind label kept for every entry or only for "Owned, unavailable". Chosen: dropped.
+  - Collection place as a full list of places or "first place +N". Chosen: count per type.
+  - Selection checkbox at the top of the text area or where it is now. Chosen: beside the card name.
+- Consequences:
+  - A shared component (or shared classes) for the box replaces `card-detail__print`, the bare cover layout in `.page__cover-card` and the `deck-page__kind-pill`; the proxy outline, the virtual grey filter and the kind label in `CardTile.css` go.
+  - Search needs to know whether its results are printings: Collection source, or Scryfall with a price filter (`toScryfallQuery` adds `unique: "prints"`).
+  - Binder copies and deck entries render the card's prices and set line from the printing they already hold; the Collection "count per type" uses the copies and deck entries already loaded.
+  - The fixed text heights add vertical space on the Binder, Decks, Favorites and search grids.
+  - New user-facing strings (the place counts) need keys in all four languages (D-075).
+  - Touches more than two files; implement step by step on a feature branch, each step approved.
+- Source: conversation of 2026-12-06 (harmonize the print boxes)
