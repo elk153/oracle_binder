@@ -3,6 +3,12 @@
  * the shared dialog classes in binder/Binder.css.
  */
 
+/* Rendered in <body>, outside .AppV2, so it sets the app's UI font itself. */
+.price-history-backdrop {
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}
+
 .price-history {
   width: min(100%, 30rem);
 }
