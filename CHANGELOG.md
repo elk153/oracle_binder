@@ -7,6 +7,50 @@ Release versions follow the CalVer policy in [AGENTS.md](./AGENTS.md).
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-06
+
+### Added
+
+- Price history: click a price pill on any card print (card details,
+  Binder, decks, Favorites and printing search results) to see that
+  printing's Cardmarket trend price over the last 90 days. The non-foil pill
+  shows the non-foil price and the foil pill the foil price. The pop-up has
+  a chart (hover, tap or use the arrow keys to read each day), today's
+  price, the change over the period, and the lowest and highest prices with
+  their dates. The data come from MTGJSON through the mtg-price-history
+  project; printings without a history say so.
+- Choose your deck's cover card: in a card's deck menu, "Use as deck cover"
+  makes it the cover, and "Use automatic cover" goes back to the automatic
+  choice. The choice is saved on your account.
+- Preferences: a slider chooses the window width (620 to 1900 px) at which
+  the hand of the day switches from the fan to the carousel or spotlight.
+  It shows the chosen width and which layout Home shows right now.
+- Collection search results show where your cards are: owned copies,
+  proxies and virtual entries, as counts.
+
+### Changed
+
+- Card prints look the same everywhere: card details printings, Binder and
+  deck covers, Binder copies, deck entries, Favorites and printing search
+  results each sit in one frame, with the text above the print (card or set
+  name, set / number · date · language, and the price pills).
+- Proxies have a dashed accent frame and virtual cards a dashed gold frame,
+  both with a faint diagonal pattern; the card image itself is no longer
+  outlined or greyed. The kind label under deck entries ("Owned here",
+  "Proxy", …) is gone.
+- The non-foil and foil prices are shown side by side as pills.
+- The automatic deck cover now prefers a possible commander (a legendary
+  creature, Vehicle or Spacecraft, or a card that says it can be your
+  commander), the rarest one first; without one, the rarest card.
+- The collection value on Home uses the app's usual fonts and styles.
+
+### Database
+
+- Migration `20261206160813_deck_cover` (the chosen deck cover) and
+  migration `20261206192306_hand_breakpoint` (the hand of the day switch
+  width per account) are required before this release is deployed. Both
+  are already applied to the linked project.
+
 ## [2026.11.10] - 2026-11-30
 
 ### Added
