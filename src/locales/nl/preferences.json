@@ -11,5 +11,10 @@
   "handLayoutCarousel": "Carrousel",
   "handLayoutCarouselHint": "Veeg door de kaarten; de middelste ligt bovenop en de buren steken aan de zijkanten uit.",
   "handLayoutSpotlight": "Spotlight",
-  "handLayoutSpotlightHint": "Eén grote kaart, met de hele hand als kleine waaier eronder om uit te kiezen."
+  "handLayoutSpotlightHint": "Eén grote kaart, met de hele hand als kleine waaier eronder om uit te kiezen.",
+  "handBreakpoint": "Gebruiken als het venster",
+  "handBreakpointValue": "{{width}} px of smaller is",
+  "handBreakpointNowFan": "Dit venster is {{width}} px breed, dus de startpagina toont de waaier.",
+  "handBreakpointNowCarousel": "Dit venster is {{width}} px breed, dus de startpagina toont de carrousel.",
+  "handBreakpointNowSpotlight": "Dit venster is {{width}} px breed, dus de startpagina toont de spotlight."
 }

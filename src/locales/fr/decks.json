@@ -84,7 +84,9 @@
     "chooseDeck": "Choisissez d’abord un $t(glossary:deck).",
     "chooseCopy": "Choisissez un exemplaire possédé du $t(glossary:binder).",
     "added": "{{name}} ajoutée au $t(glossary:deck).",
-    "entryUpdated": "Carte du $t(glossary:deck) mise à jour."
+    "entryUpdated": "Carte du $t(glossary:deck) mise à jour.",
+    "coverChosen": "{{deck}} utilise maintenant cette carte comme couverture.",
+    "coverAutomatic": "{{deck}} reprend la couverture automatique."
   },
   "popover": {
     "label": "Entrées de $t(glossary:deck) de {{name}}",
@@ -109,7 +111,9 @@
     "unknownDeck": "$t(glossary:deck) inconnu",
     "inDeck": "Dans {{name}}",
     "looseCopy": "Exemplaire $t(glossary:loose)",
-    "copyGoesTo": "L’exemplaire va vers"
+    "copyGoesTo": "L’exemplaire va vers",
+    "useAsCover": "Utiliser comme couverture du $t(glossary:deck)",
+    "useAutomaticCover": "Utiliser la couverture automatique"
   },
   "errors": {
     "signIn": "Connectez-vous pour gérer vos $t(glossary:decks)."

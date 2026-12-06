@@ -143,6 +143,36 @@ export default function useDeckManagement() {
       ),
   });
 
+  // D-082: the deck's chosen cover entry; null goes back to the automatic cover.
+  const setDeckCover = useMutation<
+    Deck,
+    Error,
+    { deckId: string; entryId: string | null },
+    ListSnapshot[]
+  >({
+    mutationFn: async ({ deckId, entryId }) => {
+      if (!user) throw new Error(i18n.t("decks:errors.signIn"));
+      const { data, error } = await supabase
+        .from("decks")
+        .update({ cover_card_id: entryId })
+        .eq("user_id", user.id)
+        .eq("id", deckId)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onMutate: ({ deckId, entryId }) =>
+      patchLists(queryClient, [
+        [decksKey, updateById<Deck>([deckId], (deck) => ({ ...deck, cover_card_id: entryId }))],
+      ]),
+    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onSuccess: (updated) =>
+      queryClient.setQueryData<Deck[]>(decksKey, (current) =>
+        current?.map((deck) => (deck.id === updated.id ? updated : deck)),
+      ),
+  });
+
   const deleteDeck = useMutation<Deck, Error, string, MarkedContext>({
     mutationFn: async (id) => {
       if (!user) throw new Error(i18n.t("decks:errors.signIn"));
@@ -451,6 +481,7 @@ export default function useDeckManagement() {
     isPending:
       createDeck.isPending ||
       renameDeck.isPending ||
+      setDeckCover.isPending ||
       deleteDeck.isPending ||
       addDeckCard.isPending ||
       updateDeckCard.isPending ||
@@ -460,6 +491,7 @@ export default function useDeckManagement() {
     // buttons must not be locked that long.
     createDeck: createDeck.mutateAsync,
     renameDeck: renameDeck.mutateAsync,
+    setDeckCover: setDeckCover.mutateAsync,
     deleteDeck: deleteDeck.mutateAsync,
     addDeckCard: addDeckCard.mutateAsync,
     updateDeckCard: updateDeckCard.mutateAsync,

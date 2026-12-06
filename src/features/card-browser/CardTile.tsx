@@ -51,8 +51,8 @@ type CardTileProps = {
   /** D-079 take-out actions shown in the deck popover. */
   deckEntryActions?: DeckEntryActions;
   canManageDeck?: boolean;
+  /** Added to the image button's accessible name; the print box frame shows it (D-082). */
   deckEntryKind?: DeckCard["kind"];
-  showKindLabel?: boolean;
   showActions?: boolean;
   popoverPortalTarget?: HTMLElement | null;
 };
@@ -150,7 +150,6 @@ export default function CardTile({
   deckEntryActions,
   canManageDeck = true,
   deckEntryKind,
-  showKindLabel = true,
   showActions = true,
   popoverPortalTarget,
 }: CardTileProps) {
@@ -346,7 +345,7 @@ export default function CardTile({
 
   return (
     <article
-      className={`browser-card${deckEntryKind ? ` browser-card--${deckEntryKind}` : ""}`}
+      className="browser-card"
     >
       <button
         type="button"
@@ -364,11 +363,6 @@ export default function CardTile({
           </span>
         )}
       </button>
-      {entryKindLabel && showKindLabel && (
-        <span className="browser-card__kind-label" aria-hidden="true">
-          {entryKindLabel}
-        </span>
-      )}
 
       {showActions && (
         <div className="browser-card__actions" aria-label={t("actions.group", { name: card.name })}>

@@ -1,0 +1,117 @@
+/* D-082: the framed print box (PrintBox.tsx) and the printing text (PrintInfo.tsx). */
+
+.print-box {
+  box-sizing: border-box;
+  flex: 0 0 calc(var(--card-image-width) + 1.45rem);
+  width: calc(var(--card-image-width) + 1.45rem);
+  padding: 0.6rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+/* Proxy and virtual: a dashed frame and a faint diagonal hatch ("watermark")
+   over the box background; the print itself stays as it is. */
+.print-box--proxy {
+  border: 1.5px dashed var(--text-accent);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--text-accent) 9%, transparent) 0 6px,
+      transparent 6px 14px
+    ),
+    var(--bg-card);
+}
+
+.print-box--virtual {
+  border: 1.5px dashed var(--btn-gold);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--surface-border) 45%, transparent) 0 6px,
+      transparent 6px 14px
+    ),
+    var(--bg-card);
+}
+
+/* Same height in every box of a context, so the prints line up across a row;
+   the spare room is shared out evenly between the lines. A context sets
+   --print-box-text-height on its grid. */
+.print-box__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  height: var(--print-box-text-height, auto);
+  overflow: hidden;
+}
+
+.print-box .browser-card {
+  flex-basis: 100%;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.print-box__footer {
+  margin-top: 0.6rem;
+}
+
+.print-info__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.print-info__title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.print-info__meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+}
+
+/* An extra line after the prices (the deck name in All cards). */
+.print-info__note {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.print-info__prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* Same pill shape as the legality and language pills. */
+.print-info__price {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  color: var(--text-primary);
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.print-info__price--foil {
+  border-color: var(--btn-gold);
+  color: var(--btn-gold-hover);
+}
+
+@media (max-width: 540px) {
+  .print-box {
+    flex-basis: min(calc(var(--card-image-width) + 1.45rem), calc(100vw - 1.5rem));
+    width: min(calc(var(--card-image-width) + 1.45rem), calc(100vw - 1.5rem));
+  }
+}

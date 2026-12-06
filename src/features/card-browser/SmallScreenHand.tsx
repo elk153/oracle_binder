@@ -1,5 +1,5 @@
 /*
- * D-081: the hand of the day at 860 px and below, where the desktop fan
+ * D-081: the hand of the day at the switch width and below (D-083: 860 px unless changed), where the desktop fan
  * (D-073) leaves only the first cards visible. Two layouts, chosen on the
  * preferences page (HandLayoutProvider):
  * - carousel (default): the cards scroll sideways and snap to the middle; the

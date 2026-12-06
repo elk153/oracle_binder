@@ -211,3 +211,77 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Consequences: A job, a table, migration with rollback, RLS, pgTAP, and a free-tier check (Supabase scheduled functions and database size). Depends on D-077.
 - Note (2026-11-30, from D-077): Scryfall stays the price source and keeps no history. The likely way to show history is cardbase.dev, requested for one printing at a time from the card details overlay; that would make the jobs below unnecessary for a per-card chart. Collection-wide history (a chart on Home) would still need them, or cardbase.dev's daily bulk download.
 - Source: "[Issues] Decision plan review"
+
+## D-082: One framed print box for printings, covers and card copies
+
+- Status: Implemented (2026-12-06, branch `feature/layout`)
+- Release: pending (on dev)
+- Date: 2026-12-06
+- Decision: Card details printings, Binder and deck covers, Binder copies, deck entries, Favorites and the search results that show individual printings use one shared box: a frame around a text area and the print, with the text **always above the print**. The text depends on where the box is shown.
+  - **Frame:** the card details print box as it is today (`--surface-border` border, `--radius-md` corners, `--bg-card` background, small padding).
+    - **Proxy:** dashed `--text-accent` frame, with a faint diagonal hatch ("watermark") over the box background in the same color. The image itself is shown normally (no outline of its own).
+    - **Virtual:** dashed frame in the button gold (`--btn-gold`, changed 2026-12-06 after a look in the browser), with the same diagonal hatch in the print box border color (`--surface-border`, the muted gold-brown). The image is shown normally (no grey filter).
+    - Binder copies (owned) and owned deck entries use the normal frame.
+  - **Text area:** the same fixed height for every box in one context, so the card images line up across a row; text that does not fit is clamped with an ellipsis.
+  - **Text by context:**
+
+    | Context | Text above the print | Below the print |
+    | --- | --- | --- |
+    | Card details printings | Unchanged: set name; set / number · date · language; price pills | — |
+    | Binder and deck covers | Unchanged content: name, count, value | Modify/Rename and Delete buttons, inside the frame |
+    | Binder copies | Card name (with the selection checkbox beside it); set / number · date · language; price pills | — |
+    | Deck entries (a deck's cards and All cards) | Card name (with the selection checkbox beside it); set / number · date · language; price pills; in All cards, the deck name | — |
+    | Favorites | Card name; set / number · date · language; price pills | — |
+    | Search, Collection source | Card name; set / number · date · language; price pills; place as a count per type: owned copies (wherever they are), proxies and virtual entries, only the non-zero ones (for example "3 owned · 2 Proxies · 1 virtual") | — |
+    | Search, Scryfall advanced search with a price filter (`unique=prints`) | Card name; set / number · date · language; price pills | — |
+
+  - **Not framed:** Scryfall searches that return one card per name (simple search, advanced search without a price filter) and the Hand of the day keep the bare card tile.
+  - **Deck cover card (added 2026-12-06):**
+    1. **Commander candidates:** a card whose front face is a legendary creature, a legendary Vehicle or a legendary Spacecraft (front face type line), or whose front face's rules text says it can be your commander ("can be your commander"). For double-faced cards only the front face counts.
+    2. **Automatic cover:** the rarest commander candidate in the deck. Rarity order: mythic > rare > uncommon > common > special and bonus (as now, special and bonus rank below common). A tie goes to the entry added to the deck first (as now).
+    3. **No candidate:** the rarest card in the deck, same order and tie-break.
+    4. **Chosen cover:** the user can pick the cover. Every deck popover of a card tile (search, Binder, Decks, card details) shows "Use as deck cover" for each deck the card is in; for the deck whose cover it already is, it shows "Use automatic cover" instead. The choice is saved on the deck in Supabase (a new nullable `decks` column pointing at the chosen `deck_cards` entry), so it is the same on every device. When that entry leaves the deck (removed, deleted, or moved away), the cover goes back to the automatic choice.
+    - All entry kinds (owned, proxy, virtual) can be the cover, automatic or chosen.
+  - **Deck kind label dropped:** the pill below deck entries ("Owned here", "Owned, unavailable", "Proxy", "Virtual") and the kind label on the card image go. The frame shows proxy and virtual; owned entries have no label, so "Owned, unavailable" (the linked Binder copy is gone) is no longer shown on the tile.
+- Why: The three views grew separately: the card details printings have a framed box with text above the print, covers have their text below the print without a frame, and copies have no text (Binder) or a kind pill below (decks). One box makes the views read as one system, puts what identifies a printing (set, number, price) where the eye starts, and marks proxies and virtual entries on the whole box instead of only on the image.
+- Why (cover): A commander deck is recognised by its commander; the old rule picked the rarest card first and used "Legendary" in the type line only as a tie-break, so a mythic sorcery or a legendary land could win.
+- Alternatives considered (questions answered on 2026-12-06):
+  - Scope: only the three views first named; every card grid; also the Hand of the day. Chosen: those three plus Favorites and the search results that show printings.
+  - Cover buttons above the print with the text, or below and outside the frame. Chosen: below the print, inside the frame.
+  - Proxy/virtual marking on the image only (today), on the frame and image, or a greyed whole box. Chosen: dashed frame plus hatch on the box, image normal.
+  - Natural text height (never cut, images not aligned). Chosen: fixed height per context.
+  - Virtual frame in the print box border color or the button gold (`--btn-gold`). First chosen: the border color; changed after seeing it to the button gold for the frame, keeping the border color for the hatch.
+  - Deck kind label kept for every entry or only for "Owned, unavailable". Chosen: dropped.
+  - Collection place as a full list of places or "first place +N". Chosen: count per type. Types: Binder / Loose / decks, or Binder / Loose / each deck kind. Chosen: owned, proxies, virtual.
+  - Selection checkbox at the top of the text area or where it is now. Chosen: beside the card name.
+  - Cover: special and bonus above or equal to mythic (chosen: below common, as now); tie-break by price or newest printing (chosen: first added); only owned, or owned and proxy entries (chosen: all kinds); any face of a double-faced card (chosen: front face); the chosen cover kept on this device only (chosen: in Supabase); saving the printing instead of the entry (chosen: the entry); "Use as deck cover" only on the Decks page, with or without a way back (chosen: every deck popover, with "Use automatic cover").
+- Consequences:
+  - A shared component (or shared classes) for the box replaces `card-detail__print`, the bare cover layout in `.page__cover-card` and the `deck-page__kind-pill`; the proxy outline, the virtual grey filter and the kind label in `CardTile.css` go.
+  - Search needs to know whether its results are printings: Collection source, or Scryfall with a price filter (`toScryfallQuery` adds `unique: "prints"`).
+  - Binder copies and deck entries render the card's prices and set line from the printing they already hold; the Collection "count per type" uses the copies and deck entries already loaded.
+  - The fixed text heights add vertical space on the Binder, Decks, Favorites and search grids.
+  - New user-facing strings (the place counts) need keys in all four languages (D-075).
+  - The chosen cover needs a migration (with rollback) adding a nullable `decks` column that references `deck_cards(id)` with `on delete set null`, so a removed entry clears the choice by itself; RLS must only allow an entry of the same deck and user, with a pgTAP test. The column also has to be added to the update grants and to `src/types/database.ts`.
+  - The cover rules live in one pure, tested function (replacing `getDeckCover` in `DecksPage.tsx`).
+  - New strings ("Use as deck cover", "Use automatic cover") need keys in all four languages (D-075).
+  - Touches more than two files; implement step by step on a feature branch, each step approved.
+- Source: conversation of 2026-12-06 (harmonize the print boxes)
+
+## D-083: Choose the window width at which the hand of the day switches
+
+- Status: Implemented (2026-12-06, branch `feature/layout`)
+- Release: pending (on dev)
+- Date: 2026-12-06
+- Decision: The preferences page gets a slider, under the hand of the day layout choice (D-081), that sets the window width at and below which Home shows the small-screen hand (carousel or spotlight) instead of the desktop fan (D-073).
+  - **Range:** 620 to 1900 px in steps of 40 (620, 660, …, 860, …, 1900); default 860 px, the switch point until now.
+  - **Only the hand moves:** the navbar, the floating filters and every other layout keep switching at 860 px.
+  - **Saved** like the layout choice: on the device (`oracle-binder.hand-breakpoint` in localStorage) and, when signed in, in the account (new column `user_preferences.hand_breakpoint`, integer, default 860, checked to the range and the 40 px steps). At sign-in the account's value wins; an account without saved preferences gets the device's (D-075 rule).
+  - **Feedback while dragging:** the chosen width (for example "1020 px"), the window's current width, and which layout Home shows at that width right now (the fan, or the chosen carousel or spotlight).
+- Why: 860 px suits a phone or a small tablet, but on a narrow desktop window or a large tablet the user may prefer the carousel or spotlight (or keep the fan longer). The navbar stays fixed because its switch is in CSS media queries throughout the app.
+- Alternatives considered (questions answered on 2026-12-06): moving the navbar too; 540–1440 px in steps of 20; named presets; saving on the device only (screen sizes differ per device); showing only the value. Steps of 40 from 600 left out 860, so the range was shifted to 620–1900 to keep 860 as the default (alternatives: default 840 or 880, or steps of 20).
+- Consequences:
+  - A migration with rollback and pgTAP test adds `user_preferences.hand_breakpoint` and its update grant; `src/types/database.ts` gets the column. The migration must be applied to the linked project before the app that reads the column is deployed.
+  - A new localStorage key extends the persisted browser data contract (no breaking change).
+  - `preferenceStorage.ts` gets the range, step, default, a validator and the device read, with tests; the hand layout context and `PreferencesSync` carry the width.
+  - New strings in all four languages (D-075).
+- Source: conversation of 2026-12-06 (hand of the day switch width)

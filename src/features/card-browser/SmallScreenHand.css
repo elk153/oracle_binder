@@ -1,4 +1,4 @@
-/* D-081: the hand of the day at 860 px and below (SmallScreenHand.tsx). */
+/* D-081: the hand of the day at the switch width and below (D-083: 860 px unless changed; SmallScreenHand.tsx). */
 
 /* Container queries: card sizes follow the hand's own width, not the window. */
 .small-hand {

@@ -22,13 +22,6 @@
   opacity: 0.65;
 }
 
-/* A deck cover that is a card tile instead of .deck-page__cover. */
-.deck-page__deck-card .browser-card {
-  flex: 0 0 var(--card-image-width);
-  width: var(--card-image-width);
-  margin: 0 auto;
-}
-
 .deck-page__cover {
   display: grid;
   width: var(--card-image-width);
@@ -50,13 +43,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  margin: 0.6rem 0 0.45rem;
+  margin: 0;
 }
 
+/* Clamped to two lines: the text area above the cover has a fixed height (D-082). */
 .deck-page__deck-name {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
   margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-primary);
   font: 600 0.95rem var(--font-ui);
   text-align: center;
@@ -73,46 +71,17 @@
   white-space: nowrap;
 }
 
-.deck-page__entry {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
+/* D-082: card name (with the checkbox), set line and price pills above each
+   entry; in All cards, also the deck name. */
+.deck-page__entries {
+  --print-box-text-height: 6.25rem;
 }
 
-.deck-page__kind-pill {
-  max-width: calc(100% - 1rem);
-  justify-self: center;
-  padding: 0.3rem 0.7rem;
-  overflow: hidden;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--control-radius);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-  font: 700 0.72rem var(--font-ui);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.deck-page__kind-pill--proxy {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--text-accent) 72%, var(--surface-border));
-  background: color-mix(in srgb, var(--text-accent) 8%, var(--bg-card));
-}
-
-.deck-page__kind-pill--virtual {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--bg-header) 92%, transparent);
-  filter: grayscale(0.7);
-  opacity: 0.72;
+.deck-page__entries--all {
+  --print-box-text-height: 7rem;
 }
 
 @media (max-width: 540px) {
-  .deck-page__deck-card .browser-card {
-    flex-basis: min(var(--card-image-width), calc(100vw - 2.95rem));
-    width: min(var(--card-image-width), calc(100vw - 2.95rem));
-  }
-
   .deck-page__cover {
     width: min(var(--card-image-width), calc(100vw - 2.95rem));
   }

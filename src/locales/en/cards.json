@@ -130,5 +130,13 @@
     "showCard": "Show {{name}}",
     "previousCard": "Previous card",
     "nextCard": "Next card"
+  },
+  "place": {
+    "owned_one": "{{count}} owned",
+    "owned_other": "{{count}} owned",
+    "proxies_one": "{{count}} $t(glossary:proxy)",
+    "proxies_other": "{{count}} $t(glossary:proxies)",
+    "virtual_one": "{{count}} virtual",
+    "virtual_other": "{{count}} virtual"
   }
 }

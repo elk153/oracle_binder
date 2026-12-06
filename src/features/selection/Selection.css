@@ -12,6 +12,12 @@
   font: 0.72rem var(--font-ui);
 }
 
+/* Beside the card name: no row height of its own, no text. */
+.selection-checkbox--box-only {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
 .selection-checkbox__input {
   accent-color: var(--text-accent);
 }
