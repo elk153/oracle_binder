@@ -66,6 +66,39 @@
   overflow-wrap: anywhere;
 }
 
+/* D-083: the switch width of the hand of the day. */
+.preferences-page__range {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+.preferences-page__range-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  color: var(--text-primary);
+}
+
+.preferences-page__range-value {
+  color: var(--text-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.preferences-page__range-input {
+  width: 100%;
+  accent-color: var(--text-accent);
+  cursor: pointer;
+}
+
+.preferences-page__range-now {
+  margin: 0;
+}
+
 .preferences-page__logout {
   --icon-size: 1.2rem;
 

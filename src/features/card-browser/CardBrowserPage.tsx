@@ -9,7 +9,7 @@ import PrintBox from "./PrintBox.tsx";
 import PrintInfo from "./PrintInfo.tsx";
 import CardDetailsOverlay from "./CardDetailsOverlay.tsx";
 import SmallScreenHand from "./SmallScreenHand.tsx";
-import useIsSmallScreen from "./useIsSmallScreen.ts";
+import { useIsWindowAtMost } from "./useWindowWidth.ts";
 import { useHandLayout } from "../../app/AppProviders/HandLayoutContext.ts";
 import type { CardAction, CardBrowserCard } from "./types.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
@@ -64,8 +64,9 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
   const { t: tGlossary } = useTranslation("glossary");
   const binder = useBinderManagement();
   const decks = useDeckManagement();
-  const { handLayout } = useHandLayout();
-  const isSmallScreen = useIsSmallScreen();
+  const { handLayout, handBreakpoint } = useHandLayout();
+  // D-083: the small-screen hand at and below the width chosen in the preferences.
+  const isSmallScreen = useIsWindowAtMost(handBreakpoint);
   const cardId = searchParams.get("card");
   const {
     searchQuery,
@@ -442,7 +443,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         <p className="page__message card-browser__message">{t("browser.noCards")}</p>
       )}
 
-      {/* D-073: the fan above 860 px; D-081: the chosen small-screen layout at 860 px and below. */}
+      {/* D-073: the fan above the switch width; D-081: the chosen small-screen layout at and below it (D-083: 860 px unless changed in the preferences). */}
       {isRandomRoute && cards.length > 0 && isSmallScreen && (
         <SmallScreenHand
           layout={handLayout}

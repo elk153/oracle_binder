@@ -15,9 +15,10 @@
                     full-width notice (layout.css, BinderPage.css, DecksPage.css)
      760px          card details overlay switches to one scrolling column
      860px / 861px  mobile <-> desktop: bottom navbar, floating filters at the
-                    bottom, page padding, fixed popovers, small-screen hand
-                    of the day (D-081, useIsSmallScreen.ts) (max-width: 860px /
-                    min-width: 861px, so the two never overlap)
+                    bottom, page padding, fixed popovers (max-width: 860px /
+                    min-width: 861px, so the two never overlap); also the
+                    default switch of the small-screen hand of the day
+                    (D-081), which the user can move (D-083, useWindowWidth.ts)
    (1040px, where the desktop navbar hid its labels, was folded into 861px:
    the labelled bar fits down to 861px in all four languages.)
    480 and 760 are one-offs kept on purpose (D-053 Phase 5); fold one
