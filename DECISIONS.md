@@ -377,14 +377,15 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-093: Realtime channels
 
-- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Status: Step 1 implemented (2026-12-12); step 2 rejected (2026-12-12)
 - Date: 2026-12-12
 - Decision:
   1. **Decided, fix for review issue 2:** `src/hooks/useRealtimeInvalidation.ts` adds `crypto.randomUUID()` to each channel name (`invalidate-<table>-<userId>-<uuid>`). A quick unmount and remount (React StrictMode, or two hooks at once) then never reuses a channel that is still closing.
-  2. **Evaluating:** one channel per user that listens to all tables and invalidates the matching query keys, in place of one channel per table per hook.
+  2. **Rejected:** one channel per user that listens to all tables and invalidates the matching query keys, in place of one channel per table per hook.
 - Why: With supabase-js 2.x, `channel()` returns the existing channel for a name that is already in use, and `removeChannel` is async. A reused closing channel gives "cannot add postgres_changes callbacks after subscribe()" or lost events.
 - Alternatives considered (question answered on 2026-12-12): Only step 2. Leave both as Evaluating.
-- Consequences: Step 1 is a one-line change. Step 2 means fewer sockets, and it touches every hook that uses Realtime.
+- Step 2 rejected (2026-12-12): all channels already share one WebSocket, and a page mounts at most three hook instances (favorites, binders, binder_cards). A shared channel would need a ref-counted provider touching every Realtime hook for little gain.
+- Consequences: Step 1 is in `src/hooks/realtimeChannelName.ts`, used by `useRealtimeInvalidation`, and tested in `tests/hooks/realtimeChannelName.test.ts`. Before, a StrictMode remount, or any future second instance for the same table on one page, could throw "cannot add `postgres_changes` callbacks after `subscribe()`" (checked in the installed `@supabase/realtime-js`, supabase-js 2.119.2). Not browser-tested.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-094: Shorter RPC updates with `jsonb_populate_record`
