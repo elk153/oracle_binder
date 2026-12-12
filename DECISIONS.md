@@ -390,12 +390,13 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-094: Shorter RPC updates with `jsonb_populate_record`
 
-- Status: Evaluating
+- Status: Rejected (2026-12-12)
 - Date: 2026-12-12
 - Decision: Replace the 10–12 `case when p_copy_changes ? 'field'` blocks per update RPC with `jsonb_populate_record(v_copy, p_copy_changes)`, which merges only the keys present.
 - Why: About 150 fewer SQL lines, and a new column no longer needs a new `case` block.
-- Alternatives considered: Keep the ladders.
-- Consequences: A migration that replaces the functions, with a rollback that restores the old bodies, and pgTAP tests showing that unknown or forbidden keys are still ignored (grants and D-085 checks still apply).
+- Alternatives considered: Keep the ladders (chosen).
+- Rejected (2026-12-12): Only one live function has the ladder, `move_binder_copy_to_location` (11 blocks, about 55 lines, latest body in `20261212145611_value_checks.sql`); the other copies are in older migrations and cannot change, so the saving is about 45 lines, not 150. A new migration would repeat the whole function and its rollback the current body, so the repo would grow. A new column would still need an entry in the list of allowed keys (which must stay, so `id`, `user_id` and `scryfall_id` can never be changed this way) and in the `update … set` list. The rewrite would be a production migration with new pgTAP edge cases (`jsonb_populate_record` conversions) and no bug behind it. Reconsider if copy columns change often or more update RPCs with the same pattern appear.
+- Consequences (had it been chosen): A migration that replaces the functions, with a rollback that restores the old bodies, and pgTAP tests showing that unknown or forbidden keys are still ignored (grants and D-085 checks still apply).
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-095: Dialogs and popovers from the platform or a library
