@@ -297,15 +297,20 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-089: Error reporting and dependency updates
 
-- Status: Evaluating
+- Status: Implemented in the repository (2026-12-12); error reporting deferred
 - Date: 2026-12-12
-- Decision: Not chosen yet (the question was left open on 2026-12-12). Options from the review:
-  - **Dependency updates:** Dependabot (built into GitHub, pull requests to `dev` for npm and GitHub Actions) or Renovate (more grouping and scheduling options, needs its app installed).
-  - **`npm audit --omit=dev` in `pr-checks.yml`.**
-  - **Error reporting:** Sentry (free tier) or none. If chosen, the decision must say what is sent: no user data, no card notes, no tokens.
-- Why: Production errors are invisible today, and dependency updates are manual.
-- Alternatives considered: Keep the current state (manual `npm audit`, no error reporting).
-- Consequences: Sentry sends data to a third party, so it would need its host in the CSP (D-084) and a privacy note. Update pull requests need the checks in D-086 to be useful.
+- Decision (questions answered on 2026-12-12):
+  - **Dependency updates: Dependabot.** `.github/dependabot.yml` opens weekly pull requests (Mondays) into `dev` for npm and GitHub Actions. Minor and patch updates are grouped: `@tanstack/*`, the lint tools (ESLint, `typescript-eslint`, `globals`, stylelint) and the rest; a major version gets its own pull request. At most 5 npm pull requests are open at a time.
+  - **`npm audit --omit=dev --audit-level=high` in `pr-checks.yml`**, after Install: it fails only on a high or critical advisory in a package that reaches the bundle.
+  - **Error reporting: none for now (deferred).** Revisit if the app gets more users.
+- Why: Dependency updates are manual today, and a vulnerable shipped package would go unnoticed. Dependabot is built into GitHub (no app to install), and grouping keeps the pull requests few: on 2026-12-12, 16 of the 28 packages had updates (15 minor or patch, plus TypeScript 6 → 7), which arrive as about 3 grouped pull requests plus 1 major. `npm audit` found 0 vulnerabilities that day, with and without dev packages. Sentry would add a third party, a CSP host (D-084), a privacy note, a filter for user data, card notes and tokens, and about 25 KB of bundle (see D-097), which is too much for a solo app with few users.
+- Alternatives considered: Renovate (more grouping and scheduling, needs its GitHub app; not needed for one developer). Auditing every package at any level (fails more often, mostly on dev tools). Relying on GitHub's Dependabot alerts without a CI step. Sentry with strict filtering (deferred, see above).
+- Consequences:
+  - Each Dependabot pull request runs both CI jobs (D-086); they need no secrets, so they work for Dependabot. Merge them like any pull request (squash into `dev`); a major one may need code changes.
+  - The audit step depends on the day it runs, not on the change: a new advisory fails every pull request until the package is updated, usually by the next Dependabot pull request.
+  - GitHub's "Dependabot security updates" setting opens its pull requests against the default branch (`main`), not `dev`, which the branch rules do not allow. Leave that setting off; security fixes then arrive through the weekly pull requests into `dev`, and Dependabot alerts (a separate setting) can stay on.
+  - The supabase CLI is pinned exactly (AGENTS.md); Dependabot keeps exact pins exact.
+  - Dependabot reads `.github/dependabot.yml` from the default branch (`main`), so update pull requests start only after the release that brings this file to `main`. The audit step applies to pull requests into `dev` as soon as this is merged.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-090: One Scryfall client with a shared request queue
