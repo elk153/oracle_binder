@@ -212,6 +212,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
                 className="field__input"
                 value={location}
                 onChange={(event) => setLocation(event.currentTarget.value)}
+                maxLength={200}
               />
             </label>
             <label className="field">
@@ -221,6 +222,7 @@ export default function AddSessionSetup({ binders, decks, initial, onStart }: Ad
                 rows={2}
                 value={notes}
                 onChange={(event) => setNotes(event.currentTarget.value)}
+                maxLength={2000}
               />
             </label>
           </div>

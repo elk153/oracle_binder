@@ -500,6 +500,7 @@ export default function BinderPage() {
               copies: copiesText(selectionCopies.length),
             })}
             shownCount={orderedCards.length}
+            actionCount={selectionCopies.length}
             onSelectAll={() => setSelectedCardIds(new Set(orderedCards.map((card) => card.id)))}
             onClear={() => setSelectedCardIds(new Set())}
           >

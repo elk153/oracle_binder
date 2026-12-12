@@ -13,7 +13,6 @@ export default function useFetchUrl(
   return useQuery<unknown[], Error>({
     queryKey: ["fetchedUrl", dataPurpose, urlParam],
     queryFn: async () => {
-      console.log(urlParam ? urlParam : "No url param");
       if (!urlParam) return [];
 
       const response = await fetch(urlParam, {
@@ -28,7 +27,6 @@ export default function useFetchUrl(
         throw new Error("[API error] Response did not contain a data list");
       }
 
-      console.log(json.data);
       return json.data;
     },
     staleTime:

@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 
 // Variables the app cannot start without. Without them, src/services/
@@ -29,8 +29,37 @@ function inlineSplashLogo(): Plugin {
   }
 }
 
+// Fills the Supabase host into the built security headers (D-084).
+// public/_headers is copied to dist/ as is; Netlify cannot substitute
+// variables there, so the Content-Security-Policy holds a %SUPABASE_HOST%
+// placeholder that this plugin replaces with the host of VITE_SUPABASE_URL
+// (e.g. abcd.supabase.co). It runs after the copy (closeBundle), so only
+// dist/_headers changes. A placeholder left over would make the policy
+// block every Supabase request, so the build stops instead.
+function supabaseHeaders(supabaseUrl: string): Plugin {
+  let outDir = ''
+  return {
+    name: 'supabase-headers',
+    apply: 'build',
+    // The absolute output folder (dist/), as the bundler resolved it.
+    writeBundle(options) {
+      outDir = options.dir ?? ''
+    },
+    closeBundle() {
+      const file = `${outDir}/_headers`
+      const host = new URL(supabaseUrl).host
+      const headers = readFileSync(file, 'utf8').replaceAll('%SUPABASE_HOST%', host)
+      if (headers.includes('%')) {
+        throw new Error(`${file} still holds a placeholder after the Supabase host was filled in.`)
+      }
+      writeFileSync(file, headers)
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
+  let supabaseUrl = ''
   if (command === 'build') {
     // loadEnv reads the .env files for this mode and the process environment
     // (where Netlify puts its settings); '.' is the project root.
@@ -42,6 +71,7 @@ export default defineConfig(({ command, mode }) => {
           `hosting environment) before running "vite build".`,
       )
     }
+    supabaseUrl = env.VITE_SUPABASE_URL
   }
 
   // "npm run dev:phone" runs Vite in the "phone" mode: it listens on the local
@@ -50,7 +80,20 @@ export default defineConfig(({ command, mode }) => {
   // "npm run dev" stays on http://localhost.
   const isPhone = mode === 'phone'
 
+  // D-088: the app version, as the constant __APP_VERSION__ (declared in
+  // src/types/app-version.d.ts). Only the version string reaches the bundle,
+  // not the rest of package.json.
+  const { version } = JSON.parse(
+    readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+  ) as { version: string }
+
   return {
-    plugins: [react(), inlineSplashLogo(), ...(isPhone ? [basicSsl()] : [])],
+    define: { __APP_VERSION__: JSON.stringify(version) },
+    plugins: [
+      react(),
+      inlineSplashLogo(),
+      ...(command === 'build' ? [supabaseHeaders(supabaseUrl)] : []),
+      ...(isPhone ? [basicSsl()] : []),
+    ],
   }
 })

@@ -283,11 +283,11 @@ export default function BinderCopyForm({
       </label>
       <label className="field field--soft">
         {t("copyForm.location")}
-        <input className="field__input field__input--soft" value={location} onChange={(e) => setLocation(e.currentTarget.value)} />
+        <input className="field__input field__input--soft" value={location} onChange={(e) => setLocation(e.currentTarget.value)} maxLength={200} />
       </label>
       <label className="field field--soft">
         {t("copyForm.notes")}
-        <textarea className="field__input field__input--soft binder-copy-form__notes" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} rows={2} />
+        <textarea className="field__input field__input--soft binder-copy-form__notes" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} rows={2} maxLength={2000} />
       </label>
       <div className="binder-actions">
         <button type="submit" className="binder-button binder-button--primary" disabled={isSaving}>

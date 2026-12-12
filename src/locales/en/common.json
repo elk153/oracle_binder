@@ -35,7 +35,8 @@
     "label": "Selection",
     "selected": "{{summary}} selected",
     "selectAllShown": "Select all shown",
-    "clear": "Clear"
+    "clear": "Clear",
+    "tooMany": "Too many selected: an action changes at most {{max}} at a time."
   },
   "errors": {
     "requestFailed": "The request failed.",

@@ -198,7 +198,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-084: Security headers with a Content-Security-Policy
 
-- Status: Decided (2026-12-12)
+- Status: Implemented (2026-12-12, enforced)
 - Date: 2026-12-12
 - Decision: Add `public/_headers` (Netlify reads it at deploy time) with these headers for every path:
   - `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.scryfall.io; connect-src 'self' https://api.scryfall.com https://louis1190.github.io https://cdn.jsdelivr.net https://<project-ref>.supabase.co wss://<project-ref>.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Replace `<project-ref>` with the project's real reference.
@@ -211,11 +211,12 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - The host list in the review's policy left out `louis1190.github.io` (D-078 price history files); it is added above. Every new external host (fonts, images, APIs) must be added to the policy, or that feature breaks once the policy is enforced.
   - `img-src` adds `blob:` for camera captures and canvas images in the scanner. Confirm this during the report-only step.
   - The review notes that React escapes text and that no escape hatch is used today: no `dangerouslySetInnerHTML`, no `href` built from data, no Markdown renderer. Adding one later (for example Markdown notes or a link field) needs its own decision covering sanitising (DOMPurify) and `http:`/`https:`-only URLs.
+  - Implemented on 2026-12-12 (`feature/hardening`): `public/_headers` holds the headers above with the policy as `Content-Security-Policy-Report-Only`. The Supabase host in `connect-src` is a `%SUPABASE_HOST%` placeholder, so the project reference never has to be copied into the repository: the `supabaseHeaders` plugin in `vite.config.ts` replaces it in `dist/_headers` with the host of `VITE_SUPABASE_URL` after the build, and stops the build if any `%` placeholder is left. `src/types/node-fs.d.ts` declares the two extra `node:fs` forms it uses. Typecheck, lint, lint:css, the tests (217 pass) and a build with the CI placeholder values pass. Served locally with the built headers, Home, Search, Login and Preferences produced no CSP reports in Chromium; the developer then checked the remaining pages on the deployed site, with no violations, so on 2026-12-12 the header was renamed to the enforced `Content-Security-Policy`.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-085: Database value checks and size limits
 
-- Status: Decided (2026-12-12)
+- Status: Implemented in the repository (2026-12-12); migration not yet applied
 - Date: 2026-12-12
 - Decision: One migration, with a rollback and pgTAP tests, that:
   1. **Limits closed sets with CHECK constraints** in the existing style (`check (col in (...))`, like `theme`, `hand_layout` and `deck_cards.kind`). This applies to `binder_cards.status` (`owned`, `sold`, `lost`, `given_away`) and, each nullable as today, to `condition`, `finish`, `language`, `acquisition_type` and `acquisition_format`. The lists are the app's own: `COPY_STATUSES` in `BinderCopyForm.tsx` and `copyOptions.ts`, which takes the languages from `cardLanguages.ts`.
@@ -230,21 +231,29 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Schema constraints are part of the public contract (AGENTS.md "Versioning"): the release lists them under `### Breaking` and `### Database`, and the migration must be applied before the app is deployed.
   - The forms need the same limits (`maxLength`) and the UI must not send more than 500 ids in one bulk action. A larger selection is split into batches, or refused with a message; which one is settled when this is implemented. New messages need keys in all four languages (D-075).
   - Adding a value later (for example a new condition) needs a migration that changes the CHECK.
+  - Implemented on 2026-12-12 (`feature/hardening`):
+    - Migration `20261212145611_value_checks` adds named constraints beside the existing non-blank checks (`binder_cards_<column>_known`, `binders_name_length`, `decks_name_length`, `decks_notes_length`, `binder_cards_location_length`, `binder_cards_notes_length`; lengths count characters). The four bulk functions and `move_binder_copy_to_location` are redefined with `create or replace`, with their earlier bodies plus only the cap or the status check, so their grants stay. The rollback `supabase/rollback/20261212145611_value_checks_reverse.sql` drops the constraints, restores the earlier bodies and the trigger grant.
+    - **The production check:** `supabase/audit/20261212145611_value_checks_audit.sql` is the read-only query to run on the linked project before `db push`. Not yet run on production (it could not be reached from the development environment).
+    - **Above 500 ids** (settled here): the UI refuses instead of splitting into batches, so every bulk action stays all-or-nothing and Undo is unchanged. `SelectionBar` hides the actions above `MAX_BULK_IDS` (500) and shows `selection.tooMany` (en, fr, nl, de); Binder counts the selected copies, not the cards.
+    - The forms already limited binder and deck names to 100; the copy form and the scanner's Add setup now set `maxLength` 200 on location and 2000 on notes. No form edits deck notes, so that limit only applies to direct API calls.
+    - Checks: on a local Supabase database (Docker), the new `supabase/tests/value_checks_test.sql` passes, the rollback removes every change and the migration then applies again, and the audit query lists a planted bad row. The rest of the pgTAP suite passes except `binder_rls_test.sql` and `decks_rls_test.sql`, which stop on `is_null(...)`, a function pgTAP does not have; that error was already there and is not caused by this migration (relevant to D-086). Typecheck, lint, lint:css, the node tests (with the new `tests/binder/valueChecks.test.ts`, which fails when the app and database lists differ) and the build pass.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-086: Run the pgTAP database tests in CI
 
-- Status: Decided (2026-12-12)
+- Status: Implemented (2026-12-12)
 - Date: 2026-12-12
 - Decision: Add a job to `.github/workflows/pr-checks.yml` that runs `supabase start`, `supabase db reset` and `supabase test db` with the pinned `supabase` CLI devDependency (GitHub runners have Docker).
 - Why: `supabase/tests/` holds pgTAP RLS tests, but no workflow runs them, so a migration can break a policy without CI noticing. D-085 adds more tests.
 - Alternatives considered: Keep running them by hand (the current state).
 - Consequences: Pull requests take longer (the Supabase containers start on every run). The job needs no secret, because it uses a local database only.
+  - Implemented on 2026-12-12 (`feature/hardening`): a `database` job in `pr-checks.yml`, beside the existing `checks` job (same triggers), runs `npx supabase start` without the services the tests do not use (Studio, Realtime, Storage, edge functions and the like), then `npx supabase test db`, and always `supabase stop --no-backup`. `supabase db reset` is left out: on a fresh runner `start` already applies every migration to an empty database, so a reset would only restart it.
+  - Two older test files never passed to the end: `binder_rls_test.sql` (1 call) and `decks_rls_test.sql` (6 calls) used `is_null(...)`, which pgTAP does not have, so each stopped at the first call. They now use `is(value, null, description)`. Run the way the job runs it, on a wiped local database, the suite passes: 9 files, 231 tests. First run on GitHub on 2026-12-12, on pull request #53: the `database` job passed in 1 min 20 s (9 files, 231 tests), beside the 28 s `checks` job.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-087: Check the production Supabase auth settings
 
-- Status: Decided (2026-12-12)
+- Status: Implemented (2026-12-12); development redirect entries need `**` (see below)
 - Date: 2026-12-12
 - Decision: Check these in the Supabase dashboard of the production project and record the result (date and what was found) in this decision:
   - the redirect allow-list holds only the app's callback URLs;
@@ -253,11 +262,19 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: `supabase/config.toml` only covers local development; the production settings live in the dashboard (D-015).
 - Alternatives considered: None asked; the review lists it as a check.
 - Consequences: A manual step with nothing to change in the repository, unless a setting has to be changed.
+- Result of the check (2026-12-12): read with `npx supabase config diff --remote`, which compares `supabase/config.toml` with the linked project and changes nothing. Values are summarised here; addresses and account details are left out on purpose.
+  - **Redirect allow-list: does not pass.** It holds 7 entries; 3 are callback URLs (the Netlify site, `localhost:4000` and a GitHub Codespaces address, each with `/v2/auth/callback`). The other 4 are wildcards (`/**`) for the Netlify site, `localhost:4000`, `localhost:5173` and the Codespaces address. The app only ever sends `<origin>/v2/auth/callback?next=…` (`getAuthCallbackUrl` in `src/features/auth/authRedirect.ts`), and no part of it runs on port 4000 (dev 5173, preview 4173). To change in the dashboard: keep the callback URLs of the origins in use (the Netlify site, `http://localhost:5173`, and the Codespaces address only while that codespace is used) and remove the wildcards and the port 4000 entries. Then sign in once on each origin: Supabase sends a redirect it does not accept to the Site URL (Home), so a missing entry shows up as landing on Home instead of the page you started on.
+  - **Rate limits: pass.** Sign-ins and sign-ups 30, token refreshes 150, token verifications 30, anonymous users 30, SMS 30 and Web3 30 match `config.toml` (Supabase's defaults; per 5 minutes per IP). The emails-sent limit cannot be read with the CLI; check it on the dashboard's Rate Limits page.
+  - **Sign-up by email off: passes, with an open question.** `auth.email.enable_signup` is off and GitHub and Discord are on. But custom SMTP is enabled and email confirmations are on, although the app sends no email (D-067). The CLI does not show whether the Email provider itself is still enabled (D-067 turns it off at the end of D-070). To check in the dashboard: whether the Email provider is off, and whether the custom SMTP is still needed.
+  - Not part of the decision: TOTP multi-factor enrolment and verification are on, although the app has no MFA screens. A signed-in user could enrol a factor through the API; nothing in the app requires one.
+- Follow-up (2026-12-12, same day): the developer changed the dashboard. The redirect list now holds four callback URLs (the Netlify site, this Codespace on port 5173, `localhost:5173` and `localhost:4173`) and no wildcards; the Email provider is off (only GitHub and Discord are enabled), custom SMTP is disabled, and TOTP multi-factor is off. A second `config diff` confirmed email sign-up, SMTP and MFA. This also finishes the open dashboard step of D-070 (turning off the Email provider).
+  - Sign-in from the Codespace then returned to the deployed site. Cause: Supabase compares the whole requested address, query included, against the allow-list globs (and always accepts the Site URL's host, which is why the deployed site kept working). The app sends `<origin>/v2/auth/callback?next=…`, so an entry without a wildcard never matches and Supabase falls back to the Site URL. Each development entry therefore needs `**` after the callback path (`…/v2/auth/callback**`); that still only allows the callback route.
+  - Control: `scripts/check-auth-redirects.ts` reads the live Site URL and allow-list with `supabase config diff --remote` (read-only) and reports for each frontend whether the address the app sends matches; it printed `FAIL` for the three development entries before the change. Instructions: `docs/dev-sign-in.md`. The matching rules in the script follow Supabase Auth's glob matching as understood on 2026-12-12; a real sign-in on each frontend stays the final check.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-088: Client hardening: logs, Scryfall links, sign-out and cache version
 
-- Status: Decided (2026-12-12; step 5 implemented the same day)
+- Status: Implemented (2026-12-12)
 - Date: 2026-12-12
 - Decision:
   1. **No debug logging in production** (review issue 5): remove the `console.log` calls in `createApiClient.ts`, `useFetchUrl.ts`, `usePreFetchUrl.ts` and `PersistenceProvider.tsx`, and turn on ESLint's `no-console` rule (allowing `warn` and `error`) so they stay out.
@@ -270,6 +287,12 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Consequences:
   - The buster changes the persisted browser data (`localStorage`, part of the public contract): every release starts with an empty Scryfall cache once. That is a one-time refetch, not a breaking change.
   - Step 5 deletes a file only; steps 1–4 each touch one or two files.
+  - Implemented on 2026-12-12 (`feature/hardening`):
+    1. The eight `console.log` calls are gone; `eslint.config.js` sets `no-console` (allowing `warn` and `error`) for `src/` only, because `scripts/` and `tests/` print on purpose. The remaining `console.log`s in the bundle belong to libraries (Supabase Realtime debug output and an error path).
+    2. `fetchScryfallPages` follows `next_page` only when it starts with `https://api.scryfall.com/` (the trailing slash also refuses look-alike hosts such as `api.scryfall.com.evil.example`); otherwise it stops and reports the list as truncated, like the page limit. The search pages (`useScryfallCardPages`) already checked origin and path. Tests in `tests/services/fetchScryfallPages.test.ts`.
+    3. Settled: remove only the user's queries, not `queryClient.clear()`, so public Scryfall data stays cached. `USER_QUERY_ROOTS` in `src/features/queryKeys.ts` lists `favorites`, `binders`, `binderCopies`, `decks`, `deckCards` and `scryfallCollection` (public card data, but its keys list the user's card ids). None of them is persisted to `localStorage`. `tests/auth/userQueryRoots.test.ts` fails when a query key built from the user's id has a root missing from the list.
+    4. `buster` is `__APP_VERSION__`, which `vite.config.ts` sets from `package.json` with `define` (only the version string reaches the bundle; checked in `dist/`). The "Cache restored" log in `PersistenceProvider` was removed with item 1.
+    - Checks: typecheck, lint, lint:css, the node tests (230 pass) and the build pass. Sign-out clearing was not exercised in a browser.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-089: Error reporting and dependency updates
