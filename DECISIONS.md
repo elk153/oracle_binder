@@ -195,3 +195,200 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Issue #29 is not finished by this decision: D-078 (history) still decides whether a value chart is built.
   - 2026-12-06: D-078 settles the per-printing price history differently: cardbase.dev stopped updating on 9 Sep 2026, so the pop-up reads the mtg-price-history static files (built from MTGJSON, current, readable from the browser), last 90 days, Cardmarket EUR only.
 - Source: "[Issues] Decision plan review"
+
+## D-084: Security headers with a Content-Security-Policy
+
+- Status: Decided (2026-12-12)
+- Date: 2026-12-12
+- Decision: Add `public/_headers` (Netlify reads it at deploy time) with these headers for every path:
+  - `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.scryfall.io; connect-src 'self' https://api.scryfall.com https://louis1190.github.io https://cdn.jsdelivr.net https://<project-ref>.supabase.co wss://<project-ref>.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Replace `<project-ref>` with the project's real reference.
+  - `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`.
+  - **Rollout:** first ship the policy as `Content-Security-Policy-Report-Only`. Then open every page in the browser console (Home, Search, card details and price history, Login and the OAuth return, Favorites, Binder, Decks, Preferences and Scan with OCR running) and fix any violation. Only then rename the header to the enforced `Content-Security-Policy`.
+  - **Tesseract:** the OCR scanner keeps loading its worker, core and language data from jsDelivr. `https://cdn.jsdelivr.net` is allowed in `script-src`, `worker-src` and `connect-src`; the files are not self-hosted.
+- Why: The site sends no security headers today. A CSP stops injected scripts from running and stops the site from being framed. The headers are public by design, so they must never hold a key.
+- Alternatives considered (questions answered on 2026-12-12): Enforce the policy directly (chosen: report-only first). Self-host the Tesseract files under `public/` so no third-party script host is allowed (chosen: allow jsDelivr; simpler, at the cost of trusting that CDN).
+- Consequences:
+  - The host list in the review's policy left out `louis1190.github.io` (D-078 price history files); it is added above. Every new external host (fonts, images, APIs) must be added to the policy, or that feature breaks once the policy is enforced.
+  - `img-src` adds `blob:` for camera captures and canvas images in the scanner. Confirm this during the report-only step.
+  - The review notes that React escapes text and that no escape hatch is used today: no `dangerouslySetInnerHTML`, no `href` built from data, no Markdown renderer. Adding one later (for example Markdown notes or a link field) needs its own decision covering sanitising (DOMPurify) and `http:`/`https:`-only URLs.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-085: Database value checks and size limits
+
+- Status: Decided (2026-12-12)
+- Date: 2026-12-12
+- Decision: One migration, with a rollback and pgTAP tests, that:
+  1. **Limits closed sets with CHECK constraints** in the existing style (`check (col in (...))`, like `theme`, `hand_layout` and `deck_cards.kind`). This applies to `binder_cards.status` (`owned`, `sold`, `lost`, `given_away`) and, each nullable as today, to `condition`, `finish`, `language`, `acquisition_type` and `acquisition_format`. The lists are the app's own: `COPY_STATUSES` in `BinderCopyForm.tsx` and `copyOptions.ts`, which takes the languages from `cardLanguages.ts`.
+  2. **Limits text length:** `binders.name` and `decks.name` to 100 characters, `binder_cards.location` to 200, `binder_cards.notes` and `decks.notes` to 2000.
+  3. **Caps bulk RPC arrays at 500 ids:** `delete_binder_copies`, `dispose_binder_copies`, `remove_deck_entries` and `delete_deck_entries` raise an error above 500.
+  4. **Validates `status` in `move_binder_copy_to_location`** against the same list, as `dispose_binder_copies` does (review issue 4: a stray `"Owned"` would never match the `status = 'owned'` checks in policies and triggers).
+  5. **Removes `grant execute on function public.sync_binder_copy_deck_location() to authenticated`**: it is a trigger function and needs no grant.
+- **Before the migration:** run a read-only query on the production project that lists every value outside these lists and every text longer than its limit, and fix those rows by hand. Only then add the constraints. They are added as normal (validated) constraints, so the migration fails if a stray row is left.
+- Why: The publishable key is public, so anyone signed in can call the API without going through the app. RLS controls *who* writes a row, not *what* goes in it. A fixed list means a stored value can only be one of the known strings, so a closed-set field cannot carry a script or any other unexpected text. Length limits stop megabyte-sized rows that would bloat the database and slow the page down.
+- Alternatives considered (questions answered on 2026-12-12): Postgres enums (they would give union types in `database.ts`, but adding a value needs `ALTER TYPE` and the rollback is harder). `NOT VALID` constraints validated later, or a migration that maps unknown values to null. Limits of 200/5000 or 60/1000. Array caps of 1,000 or 5,000.
+- Consequences:
+  - Schema constraints are part of the public contract (AGENTS.md "Versioning"): the release lists them under `### Breaking` and `### Database`, and the migration must be applied before the app is deployed.
+  - The forms need the same limits (`maxLength`) and the UI must not send more than 500 ids in one bulk action. A larger selection is split into batches, or refused with a message; which one is settled when this is implemented. New messages need keys in all four languages (D-075).
+  - Adding a value later (for example a new condition) needs a migration that changes the CHECK.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-086: Run the pgTAP database tests in CI
+
+- Status: Decided (2026-12-12)
+- Date: 2026-12-12
+- Decision: Add a job to `.github/workflows/pr-checks.yml` that runs `supabase start`, `supabase db reset` and `supabase test db` with the pinned `supabase` CLI devDependency (GitHub runners have Docker).
+- Why: `supabase/tests/` holds pgTAP RLS tests, but no workflow runs them, so a migration can break a policy without CI noticing. D-085 adds more tests.
+- Alternatives considered: Keep running them by hand (the current state).
+- Consequences: Pull requests take longer (the Supabase containers start on every run). The job needs no secret, because it uses a local database only.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-087: Check the production Supabase auth settings
+
+- Status: Decided (2026-12-12)
+- Date: 2026-12-12
+- Decision: Check these in the Supabase dashboard of the production project and record the result (date and what was found) in this decision:
+  - the redirect allow-list holds only the app's callback URLs;
+  - the auth rate limits are set;
+  - sign-up by email stays off (sign-in is GitHub and Discord OAuth only, D-067 to D-070).
+- Why: `supabase/config.toml` only covers local development; the production settings live in the dashboard (D-015).
+- Alternatives considered: None asked; the review lists it as a check.
+- Consequences: A manual step with nothing to change in the repository, unless a setting has to be changed.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-088: Client hardening: logs, Scryfall links, sign-out and cache version
+
+- Status: Decided (2026-12-12; step 5 implemented the same day)
+- Date: 2026-12-12
+- Decision:
+  1. **No debug logging in production** (review issue 5): remove the `console.log` calls in `createApiClient.ts`, `useFetchUrl.ts`, `usePreFetchUrl.ts` and `PersistenceProvider.tsx`, and turn on ESLint's `no-console` rule (allowing `warn` and `error`) so they stay out.
+  2. **Check `next_page` before following it:** `fetchScryfallPages` follows a `next_page` URL only when it starts with `https://api.scryfall.com/`, and stops otherwise.
+  3. **Clear the user's data on sign-out:** on `SIGNED_OUT` (`AuthProvider.tsx`), remove every user query (`binderCopies`, `deckCards`, `binders`, `decks`, `favorites`, and any other user-owned key), not only `["favorites"]`. That way the next person on a shared device does not see the last user's collection.
+  4. **Version the persisted cache:** set `buster` on `PersistQueryClientProvider` to the app version, so a release drops a cached Scryfall shape that the new code no longer reads.
+  5. **Remove `theme-toggle.diff`** (review issue 8). It was an obsolete patch at the repository root: its files (`IconMoon.tsx`, `FloatingNavBar.jsx` and others) no longer exist, because the theme control moved to the preferences page (D-075). Git history keeps it.
+- Why: Each closes a small leak or trust gap found in the review: request logs in every browser, a URL taken from a response and followed without a check, a previous user's collection left in the cache, and old cached data outliving the code that reads it.
+- Alternatives considered (questions answered on 2026-12-12): Each item was chosen separately; all four client items were chosen. `queryClient.clear()` (clears Scryfall data too) or removing only the user keys: to settle when this is implemented.
+- Consequences:
+  - The buster changes the persisted browser data (`localStorage`, part of the public contract): every release starts with an empty Scryfall cache once. That is a one-time refetch, not a breaking change.
+  - Step 5 deletes a file only; steps 1–4 each touch one or two files.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-089: Error reporting and dependency updates
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Not chosen yet (the question was left open on 2026-12-12). Options from the review:
+  - **Dependency updates:** Dependabot (built into GitHub, pull requests to `dev` for npm and GitHub Actions) or Renovate (more grouping and scheduling options, needs its app installed).
+  - **`npm audit --omit=dev` in `pr-checks.yml`.**
+  - **Error reporting:** Sentry (free tier) or none. If chosen, the decision must say what is sent: no user data, no card notes, no tokens.
+- Why: Production errors are invisible today, and dependency updates are manual.
+- Alternatives considered: Keep the current state (manual `npm audit`, no error reporting).
+- Consequences: Sentry sends data to a third party, so it would need its host in the CSP (D-084) and a privacy note. Update pull requests need the checks in D-086 to be useful.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-090: One Scryfall client with a shared request queue
+
+- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Date: 2026-12-12
+- Decision:
+  1. **Decided, fix for review issue 7 (rate limit), with no new dependency:** every Scryfall call (`createApiClient`, `useFetchUrl`, `usePreFetchUrl`, `fetchScryfallPages`, `fetchScryfallCards`) goes through one hand-written module-level queue that starts at most one request per 100 ms (Scryfall allows about 10 per second), in place of the sleep inside each function. Retries use TanStack Query's own `retry` / `retryDelay`, only on 429 and 5xx, with increasing waits (a 4xx other than 429 is not retried).
+  2. **Evaluating:** replace the four hand-rolled fetch wrappers with one small client:
+     - **ky** or **ofetch** for the request wrapper, timeouts and JSON errors;
+     - **p-throttle** or **p-limit** in place of the queue from step 1;
+     - **Valibot** or **Zod** schemas in place of the `isRecord` / `Array.isArray` guards, with the TypeScript types inferred from them.
+
+     Retries stay with TanStack Query, so there is only one retry policy.
+- Why: The 100 ms gap applies only within one call, so parallel hooks can go over Scryfall's limit, and a 429 response is not retried. Today each of the four helpers does its own fetch, error handling and type checks.
+- Alternatives considered (question answered on 2026-12-12): Wait for the library client before fixing the rate limit (chosen: quick fix now).
+- Consequences: Step 1 touches the five call sites (more than two files: plan and approval first, AGENTS.md). Step 2 adds dependencies and needs approval. It keeps the existing staggered batching (D-071) and the query builder.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-091: Optimistic updates that do not undo each other
+
+- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Date: 2026-12-12
+- Decision:
+  1. **Decided, fix for review issue 1:** the single mutations in `useBinderCopies.ts` (`addCopy`, `updateCopy`, `moveCopies` and the others), `useDeckManagement.ts` and `useBinders.ts` roll back with the row-level `restoreRows` (`optimisticCache.ts`) that the bulk actions already use, instead of restoring a snapshot of the whole list.
+  2. **Evaluating:** replace most of `optimisticCache.ts` (211 lines) with TanStack Query v5's own tools, either `invalidateQueries` in `onSettled` or the variables-based optimistic UI (`useMutationState`).
+- Why: When action B succeeds while action A is still pending and A then fails, A's whole-list snapshot removes B's change. B's Realtime echo is skipped as a local change, so the screen stays wrong until the next refetch.
+- Alternatives considered (question answered on 2026-12-12): Invalidate the list in `onError` instead of `restoreRows`. Wait for step 2.
+- Consequences: Step 1 touches three hooks; extend `tests/binder/optimisticCache.test.ts` with the two-action case. D-071's "0 round trips" for Binder/Deck actions must stay true; step 2 is measured against it.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-092: Undo that survives closing the tab
+
+- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Date: 2026-12-12
+- Decision:
+  1. **Decided, fix for review issue 3:** on `pagehide`, `src/features/undoWindow.ts` starts every pending request at once, with no awaited promise before it, and with `fetch(..., { keepalive: true })`, so the browser does not cancel it while the page unloads.
+  2. **Evaluating:** move undo into the database. A soft-delete column (`deleted_at` / `disposed_at`) is set immediately by an RPC, Undo clears it, and a scheduled `pg_cron` job purges old rows. That replaces the 8-second client-side wait.
+- Why: The comment in `undoWindow.ts` says the action is sent when the tab closes, but the request is usually dropped.
+- Alternatives considered (question answered on 2026-12-12): No quick fix and wait for soft delete. Decide soft delete now.
+- Consequences: Step 1 needs a check that the Supabase client call can carry `keepalive` (or a direct `fetch` to the RPC endpoint with the user's token). `keepalive` request bodies are limited to 64 kB in total, which is within D-085's 500-id cap. Step 2 is a schema change: migration, rollback, RLS so that every select hides deleted rows, pgTAP, and `pg_cron` on the project.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-093: Realtime channels
+
+- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Date: 2026-12-12
+- Decision:
+  1. **Decided, fix for review issue 2:** `src/hooks/useRealtimeInvalidation.ts` adds `crypto.randomUUID()` to each channel name (`invalidate-<table>-<userId>-<uuid>`). A quick unmount and remount (React StrictMode, or two hooks at once) then never reuses a channel that is still closing.
+  2. **Evaluating:** one channel per user that listens to all tables and invalidates the matching query keys, in place of one channel per table per hook.
+- Why: With supabase-js 2.x, `channel()` returns the existing channel for a name that is already in use, and `removeChannel` is async. A reused closing channel gives "cannot add postgres_changes callbacks after subscribe()" or lost events.
+- Alternatives considered (question answered on 2026-12-12): Only step 2. Leave both as Evaluating.
+- Consequences: Step 1 is a one-line change. Step 2 means fewer sockets, and it touches every hook that uses Realtime.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-094: Shorter RPC updates with `jsonb_populate_record`
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Replace the 10–12 `case when p_copy_changes ? 'field'` blocks per update RPC with `jsonb_populate_record(v_copy, p_copy_changes)`, which merges only the keys present.
+- Why: About 150 fewer SQL lines, and a new column no longer needs a new `case` block.
+- Alternatives considered: Keep the ladders.
+- Consequences: A migration that replaces the functions, with a rollback that restores the old bodies, and pgTAP tests showing that unknown or forbidden keys are still ignored (grants and D-085 checks still apply).
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-095: Dialogs and popovers from the platform or a library
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Replace the hand-written focus traps and Escape handling in `BinderFormDialog`, `AddBinderCopyDialog`, `PriceHistoryDialog` and `CardDetailsOverlay` with one of these:
+  - the native `<dialog>` with `showModal()` (focus trap, Escape and an inert background built in, no dependency);
+  - **Radix UI** Dialog and Popover;
+  - **React Aria**.
+
+  The libraries also handle popover positioning.
+- Why: Less code and better accessibility than four separate traps.
+- Alternatives considered: Keep the current dialogs.
+- Consequences: A library adds a dependency (approval needed). Native `<dialog>` changes how the dialogs are styled (`::backdrop`).
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-096: A form library for the large forms
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Move `AdvancedSearchForm` (616 lines) and `BinderCopyForm` (302 lines) to **TanStack Form** or **React Hook Form**, validated with the same schemas as D-090 step 2 (Valibot or Zod).
+- Why: Shared validation and less hand-written state code.
+- Alternatives considered: Keep the manual forms.
+- Consequences: Depends on the schema library chosen in D-090. The nuqs URL state of advanced search (D-050 to D-055) must stay as it is.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-097: Main bundle size regression
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Find out why the main chunk grew from 807 kB (D-071 baseline, `docs/perf/d-071-measurements.md`) to 947 kB (275 kB gzip; review issue 6), using **rollup-plugin-visualizer**, and then lazy-load what grew. Whether to keep a size budget in CI is settled after the analysis.
+- Why: The build warns about the size again, and D-071's rule is that startup loads only what Home needs.
+- Alternatives considered (question answered on 2026-12-12): A note in D-071. A decided step that adds the visualizer and a CI size budget now.
+- Consequences: The visualizer is a devDependency (approval needed). Results are compared with D-071's measurements.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-098: Tests for hooks and components
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Add **Vitest** and **Testing Library** for hooks and components, and keep pgTAP for the database. Whether the existing `node:test` tests move to Vitest or both runners stay is part of the evaluation.
+- Why: `node:test` covers pure logic only. The UI logic (optimistic hooks, dialogs, forms) has no tests.
+- Alternatives considered: Keep `node:test` only.
+- Consequences: New devDependencies (approval needed), a new command in AGENTS.md and in `pr-checks.yml`.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
