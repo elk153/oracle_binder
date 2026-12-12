@@ -5,24 +5,11 @@
  * and .binder-actions are shared by every form and popover of the feature.
  */
 
-.binder-dialog-backdrop {
-  position: fixed;
-  z-index: var(--z-dialog);
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: 1rem;
-  background: color-mix(in srgb, var(--bg-main) 74%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
 .binder-dialog {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(100%, 40rem);
+  width: min(100% - 2rem, 40rem);
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
   border: 1px solid var(--surface-border);
@@ -249,11 +236,8 @@
 }
 
 @media (max-width: 860px) {
-  .binder-dialog-backdrop {
-    padding: 0.75rem;
-  }
-
   .binder-dialog {
+    width: min(100% - 1.5rem, 40rem);
     max-height: calc(100dvh - 1.5rem);
   }
 

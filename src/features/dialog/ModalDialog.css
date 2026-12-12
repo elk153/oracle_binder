@@ -1,0 +1,19 @@
+/*
+ * D-095: native <dialog> reset. The box itself is styled by the dialog's own
+ * classes (binder-dialog); the backdrop is the browser's ::backdrop.
+ */
+.modal-dialog {
+  max-width: none;
+  margin: auto;
+  padding: 0;
+}
+
+.modal-dialog:not([open]) {
+  display: none;
+}
+
+.modal-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg-main) 74%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}

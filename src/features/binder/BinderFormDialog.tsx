@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import "../../locales/binder.ts";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import ModalDialog from "../dialog/ModalDialog.tsx";
 import {
   BINDER_COLORS,
   DEFAULT_BINDER_COLOR,
@@ -64,24 +65,6 @@ export default function BinderFormDialog({
     trimmedName === initialName.trim() &&
     color === initialColor;
 
-  // Focus the name field on open and give focus back to the opener on close.
-  useEffect(() => {
-    const opener = document.activeElement;
-    nameRef.current?.focus();
-    nameRef.current?.select();
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus();
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isSaving) onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSaving, onClose]);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!trimmedName || isSaving) return;
@@ -96,95 +79,90 @@ export default function BinderFormDialog({
   }
 
   return (
-    <div
-      className="binder-dialog-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving) onClose();
-      }}
+    // The name field gets focus (and its text selected) on open.
+    <ModalDialog
+      className="binder-dialog binder-dialog--form"
+      labelledBy={titleId}
+      onClose={onClose}
+      canClose={!isSaving}
+      initialFocusRef={nameRef}
     >
-      <section
-        className="binder-dialog binder-dialog--form"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <header className="binder-dialog__header">
-          <h2 id={titleId} className="binder-dialog__title">
-            {mode === "create" ? t("dialog.create") : t("dialog.modify")}
-          </h2>
-          <button
-            type="button"
-            className="binder-dialog__close"
-            aria-label={t("dialog.close")}
-            onClick={onClose}
-            disabled={isSaving}
-          >
-            ×
-          </button>
-        </header>
-
-        <form
-          className="binder-fields binder-form"
-          onSubmit={(event) => void submit(event)}
+      <header className="binder-dialog__header">
+        <h2 id={titleId} className="binder-dialog__title">
+          {mode === "create" ? t("dialog.create") : t("dialog.modify")}
+        </h2>
+        <button
+          type="button"
+          className="binder-dialog__close"
+          aria-label={t("dialog.close")}
+          onClick={onClose}
+          disabled={isSaving}
         >
-          <label className="field field--soft">
-            {t("dialog.name")}
-            <input
-              className="field__input field__input--soft"
-              ref={nameRef}
-              value={name}
-              onChange={(event) => setName(event.currentTarget.value)}
-              maxLength={100}
-              required
-            />
-          </label>
+          ×
+        </button>
+      </header>
 
-          <fieldset className="binder-form__colors">
-            <legend className="binder-form__legend">{t("dialog.coverColor")}</legend>
-            {options.map((option) => (
-              <label key={option.value} className="binder-form__swatch">
-                <input
-                  type="radio"
-                  className="binder-form__radio"
-                  name={colorGroupName}
-                  value={option.value}
-                  checked={color === option.value}
-                  onChange={() => setColor(option.value)}
-                />
-                <span
-                  className="binder-form__chip"
-                  style={{ backgroundColor: option.value }}
-                  aria-hidden="true"
-                />
-                <span className="binder-form__swatch-name">{colorName(option.name)}</span>
-              </label>
-            ))}
-          </fieldset>
+      <form
+        className="binder-fields binder-form"
+        onSubmit={(event) => void submit(event)}
+      >
+        <label className="field field--soft">
+          {t("dialog.name")}
+          <input
+            className="field__input field__input--soft"
+            ref={nameRef}
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+            maxLength={100}
+            required
+          />
+        </label>
 
-          {error && (
-            <p className="binder-form__error" role="alert">
-              {error}
-            </p>
-          )}
+        <fieldset className="binder-form__colors">
+          <legend className="binder-form__legend">{t("dialog.coverColor")}</legend>
+          {options.map((option) => (
+            <label key={option.value} className="binder-form__swatch">
+              <input
+                type="radio"
+                className="binder-form__radio"
+                name={colorGroupName}
+                value={option.value}
+                checked={color === option.value}
+                onChange={() => setColor(option.value)}
+              />
+              <span
+                className="binder-form__chip"
+                style={{ backgroundColor: option.value }}
+                aria-hidden="true"
+              />
+              <span className="binder-form__swatch-name">{colorName(option.name)}</span>
+            </label>
+          ))}
+        </fieldset>
 
-          <div className="binder-actions">
-            <button
-              type="submit"
-              className="binder-button binder-button--primary"
-              disabled={!trimmedName || isSaving || isUnchanged}
-            >
-              {isSaving
-                ? tCommon("actions.saving")
-                : mode === "create"
-                  ? t("dialog.create")
-                  : t("dialog.save")}
-            </button>
-            <button type="button" className="binder-button" onClick={onClose} disabled={isSaving}>
-              {tCommon("actions.cancel")}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+        {error && (
+          <p className="binder-form__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="binder-actions">
+          <button
+            type="submit"
+            className="binder-button binder-button--primary"
+            disabled={!trimmedName || isSaving || isUnchanged}
+          >
+            {isSaving
+              ? tCommon("actions.saving")
+              : mode === "create"
+                ? t("dialog.create")
+                : t("dialog.save")}
+          </button>
+          <button type="button" className="binder-button" onClick={onClose} disabled={isSaving}>
+            {tCommon("actions.cancel")}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }
