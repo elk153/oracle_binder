@@ -23,7 +23,6 @@ export default function usePreFetchUrl(
     void queryClient.prefetchQuery({
       queryKey: ["fetchedUrl", dataPurpose, urlParam],
       queryFn: async () => {
-        console.log(urlParam);
         const response = await fetch(urlParam, {
           headers: { Accept: "application/json" },
         });
@@ -36,7 +35,6 @@ export default function usePreFetchUrl(
           throw new Error("[API error] Response did not contain a data list");
         }
 
-        console.log(json.data);
         return json.data;
       },
       staleTime:

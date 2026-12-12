@@ -80,7 +80,15 @@ export default defineConfig(({ command, mode }) => {
   // "npm run dev" stays on http://localhost.
   const isPhone = mode === 'phone'
 
+  // D-088: the app version, as the constant __APP_VERSION__ (declared in
+  // src/types/app-version.d.ts). Only the version string reaches the bundle,
+  // not the rest of package.json.
+  const { version } = JSON.parse(
+    readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+  ) as { version: string }
+
   return {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [
       react(),
       inlineSplashLogo(),

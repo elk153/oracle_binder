@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { AuthContext } from "./AuthContext.ts";
 import { supabase } from "../../services/supabaseClient.ts";
+import { USER_QUERY_ROOTS } from "../../features/queryKeys.ts";
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -22,7 +23,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(false);
 
       if (event === "SIGNED_OUT") {
-        queryClient.removeQueries({ queryKey: ["favorites"] });
+        for (const root of USER_QUERY_ROOTS) {
+          queryClient.removeQueries({ queryKey: [root] });
+        }
       }
     });
 

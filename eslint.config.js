@@ -21,4 +21,13 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+
+  // D-088: no debug logging in the app. console.warn and console.error stay
+  // allowed for real problems. scripts/ and tests/ print on purpose.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
 ]);

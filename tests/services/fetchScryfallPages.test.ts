@@ -19,7 +19,7 @@ function fakeScryfall(pages: string[][]) {
       object: "list",
       total_cards: pages.flat().length,
       has_more: hasMore,
-      ...(hasMore ? { next_page: `https://api.example/cards?page=${index + 2}` } : {}),
+      ...(hasMore ? { next_page: `https://api.scryfall.com/cards?page=${index + 2}` } : {}),
       data: pages[index].map((id) => ({ id })),
     };
     return new Response(JSON.stringify(body), { status: 200 });
@@ -29,9 +29,38 @@ function fakeScryfall(pages: string[][]) {
 
 const noWait = async () => {};
 
+/** One page with more to come, whose next_page is `nextPage`. */
+function onePageThen(nextPage: string) {
+  const requested: string[] = [];
+  const fetchFn = async (url: string) => {
+    requested.push(url);
+    const body = { object: "list", has_more: true, next_page: nextPage, data: [{ id: "a" }] };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  return { fetchFn, requested };
+}
+
+// D-088: next_page comes from the response; only Scryfall's API is followed.
+for (const nextPage of [
+  "https://evil.example/cards?page=2",
+  "https://api.scryfall.com.evil.example/cards?page=2",
+  "http://api.scryfall.com/cards?page=2",
+]) {
+  test(`does not follow next_page ${nextPage}`, async () => {
+    const { fetchFn, requested } = onePageThen(nextPage);
+    const result = await fetchScryfallPages("https://api.scryfall.com/cards", {
+      fetchFn,
+      wait: noWait,
+    });
+    assert.deepEqual(result.data, [{ id: "a" }]);
+    assert.equal(result.truncated, true);
+    assert.deepEqual(requested, ["https://api.scryfall.com/cards"]);
+  });
+}
+
 test("follows next_page until the last page", async () => {
   const { fetchFn, requested } = fakeScryfall([["a", "b"], ["c"], ["d"]]);
-  const result = await fetchScryfallPages("https://api.example/cards", { fetchFn, wait: noWait });
+  const result = await fetchScryfallPages("https://api.scryfall.com/cards", { fetchFn, wait: noWait });
   assert.deepEqual(result.data, [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]);
   assert.equal(result.totalCards, 4);
   assert.equal(result.truncated, false);
@@ -40,7 +69,7 @@ test("follows next_page until the last page", async () => {
 
 test("stops at maxPages and says the list was cut", async () => {
   const { fetchFn, requested } = fakeScryfall([["a"], ["b"], ["c"]]);
-  const result = await fetchScryfallPages("https://api.example/cards", {
+  const result = await fetchScryfallPages("https://api.scryfall.com/cards", {
     fetchFn,
     wait: noWait,
     maxPages: 2,
@@ -54,7 +83,7 @@ test("stops at maxPages and says the list was cut", async () => {
 test("waits between pages, not before the first", async () => {
   const { fetchFn } = fakeScryfall([["a"], ["b"], ["c"]]);
   const waits: number[] = [];
-  await fetchScryfallPages("https://api.example/cards", {
+  await fetchScryfallPages("https://api.scryfall.com/cards", {
     fetchFn,
     wait: async (ms) => {
       waits.push(ms);
@@ -66,13 +95,13 @@ test("waits between pages, not before the first", async () => {
 
 test("an HTTP error or a response without a data list throws", async () => {
   await assert.rejects(
-    fetchScryfallPages("https://api.example/cards", {
+    fetchScryfallPages("https://api.scryfall.com/cards", {
       fetchFn: async () => new Response("{}", { status: 503, statusText: "Unavailable" }),
     }),
     /503/,
   );
   await assert.rejects(
-    fetchScryfallPages("https://api.example/cards", {
+    fetchScryfallPages("https://api.scryfall.com/cards", {
       fetchFn: async () => new Response(JSON.stringify({ object: "error" }), { status: 200 }),
     }),
     /data list/,

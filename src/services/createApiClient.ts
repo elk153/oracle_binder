@@ -17,7 +17,6 @@ export default function createApiClient(baseUrl: string) {
         .filter(([, value]) => value != null)
         .map(([key, value]) => [key, String(value)]),
     );
-    console.log(filteredParams);
     const query = new URLSearchParams(filteredParams).toString();
     const normalizedPath = path.replace(/^\//, "");
 
@@ -53,14 +52,12 @@ export default function createApiClient(baseUrl: string) {
 
     switch (json.object) {
       case "card":
-        console.log(json);
         return [json];
       case "list":
       case "catalog":
         if (!Array.isArray(json.data) || !json.data.every(isApiRecord)) {
           throw new Error("[API error] List response did not contain object data");
         }
-        console.log(json.data);
         return json.data;
       default:
         throw new Error(`[API Error] Unexpected response object: ${String(json.object)}`);

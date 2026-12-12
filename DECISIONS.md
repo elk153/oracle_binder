@@ -274,7 +274,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-088: Client hardening: logs, Scryfall links, sign-out and cache version
 
-- Status: Decided (2026-12-12; step 5 implemented the same day)
+- Status: Implemented (2026-12-12)
 - Date: 2026-12-12
 - Decision:
   1. **No debug logging in production** (review issue 5): remove the `console.log` calls in `createApiClient.ts`, `useFetchUrl.ts`, `usePreFetchUrl.ts` and `PersistenceProvider.tsx`, and turn on ESLint's `no-console` rule (allowing `warn` and `error`) so they stay out.
@@ -287,6 +287,12 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Consequences:
   - The buster changes the persisted browser data (`localStorage`, part of the public contract): every release starts with an empty Scryfall cache once. That is a one-time refetch, not a breaking change.
   - Step 5 deletes a file only; steps 1–4 each touch one or two files.
+  - Implemented on 2026-12-12 (`feature/hardening`):
+    1. The eight `console.log` calls are gone; `eslint.config.js` sets `no-console` (allowing `warn` and `error`) for `src/` only, because `scripts/` and `tests/` print on purpose. The remaining `console.log`s in the bundle belong to libraries (Supabase Realtime debug output and an error path).
+    2. `fetchScryfallPages` follows `next_page` only when it starts with `https://api.scryfall.com/` (the trailing slash also refuses look-alike hosts such as `api.scryfall.com.evil.example`); otherwise it stops and reports the list as truncated, like the page limit. The search pages (`useScryfallCardPages`) already checked origin and path. Tests in `tests/services/fetchScryfallPages.test.ts`.
+    3. Settled: remove only the user's queries, not `queryClient.clear()`, so public Scryfall data stays cached. `USER_QUERY_ROOTS` in `src/features/queryKeys.ts` lists `favorites`, `binders`, `binderCopies`, `decks`, `deckCards` and `scryfallCollection` (public card data, but its keys list the user's card ids). None of them is persisted to `localStorage`. `tests/auth/userQueryRoots.test.ts` fails when a query key built from the user's id has a root missing from the list.
+    4. `buster` is `__APP_VERSION__`, which `vite.config.ts` sets from `package.json` with `define` (only the version string reaches the bundle; checked in `dist/`). The "Cache restored" log in `PersistenceProvider` was removed with item 1.
+    - Checks: typecheck, lint, lint:css, the node tests (230 pass) and the build pass. Sign-out clearing was not exercised in a browser.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-089: Error reporting and dependency updates

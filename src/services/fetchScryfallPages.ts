@@ -8,6 +8,11 @@
  */
 
 const REQUEST_GAP_MS = 100;
+
+// D-088: next_page comes from the response, so it is followed only when it
+// points at Scryfall's API. Anything else ends the reading, as if the page
+// limit were reached.
+const SCRYFALL_API = "https://api.scryfall.com/";
 export const DEFAULT_MAX_PAGES = 10;
 
 export type ScryfallPages = {
@@ -65,10 +70,12 @@ export default async function fetchScryfallPages(
 
     data.push(...json.data);
     if (typeof json.total_cards === "number") totalCards = json.total_cards;
-    url =
-      json.has_more === true && typeof json.next_page === "string"
-        ? json.next_page
-        : null;
+    const nextPage =
+      json.has_more === true && typeof json.next_page === "string" ? json.next_page : null;
+    if (nextPage !== null && !nextPage.startsWith(SCRYFALL_API)) {
+      return { data, totalCards, truncated: true };
+    }
+    url = nextPage;
   }
 
   return { data, totalCards, truncated: url !== null };

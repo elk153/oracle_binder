@@ -30,9 +30,11 @@ export default function PersistenceProvider({
       persistOptions={{
         persister,
         dehydrateOptions,
-      }}
-      onSuccess={() => {
-        console.log("✅ Cache restored from localStorage");
+        // D-088: the app version (from package.json, vite.config.ts). A cache
+        // saved by another release is dropped at start, so a release never
+        // reads a Scryfall shape cached by older code. Costs one refetch per
+        // release.
+        buster: __APP_VERSION__,
       }}
     >
       {children}
