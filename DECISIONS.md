@@ -392,3 +392,54 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Alternatives considered: Keep `node:test` only.
 - Consequences: New devDependencies (approval needed), a new command in AGENTS.md and in `pr-checks.yml`.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-099: Quicker ways to create binders and decks and to add cards to decks
+
+- Status: Evaluating (direction chosen on 2026-12-12; the option for owned cards is still open)
+- Date: 2026-12-12
+- Decision: Make creating a binder or deck and adding cards to a deck quick and flexible, without a detour through the binder icon.
+
+  **Today:**
+
+  | Task | How |
+  | --- | --- |
+  | Create a binder | Binder page only (`BinderFormDialog`: name and color) |
+  | Create a deck | Decks page, or the "New deck" field in the deck icon's popover (`DeckCardPopover`, name only) |
+  | Put a card you own but have not recorded yet into a deck | Binder icon → Add copy → choose the deck as location in `BinderCopyForm`; the deck icon cannot do it, because its "Binder copy" kind only lists copies that already exist and are in no deck |
+  | Add a proxy or a virtual entry | Deck icon, one entry per click |
+  | Many cards at once | Scan Add mode only (D-064) |
+
+  **Changes:**
+  1. **Owned cards from the deck icon.** The evaluation picks one of:
+
+     | Option | How | Pros | Cons |
+     | --- | --- | --- | --- |
+     | A. "New owned copy" kind | A fourth kind next to Binder copy, Proxy and Virtual creates the Binder copy (Loose, or in the deck as location) and the `kind='binder'` deck entry in one step; the copy details (condition, finish, language, acquisition…) are optional and folded away | Clear: each kind does one thing | Four kinds to choose from |
+     | B. One "Owned" kind with a picker | The owned-copy picker lists the free copies plus "+ New copy" at the top | One kind for everything you own; the common case (a new copy) is one choice | The picker mixes picking and creating |
+
+  2. **Create from the pickers.** Every binder or deck list gets a "+ New binder…" / "+ New deck…" entry: the deck popover, the location list of the add-copy form, the move dialogs and the Scan setup. The new binder or deck is then selected in that list. The binder icon's popover can also create a binder, as the deck popover already creates a deck.
+  3. **Short create form.** A name is required; the other fields are folded under "More" (binder: color, with today's default; deck: format and notes). The Binder and Decks pages use the same form.
+  4. **Quantity.** The deck popover (and the add-copy dialog) gets a quantity: N proxies, N virtual entries or N new owned copies at once.
+  5. **Bulk add from a selection.** With cards selected (the existing selection bar in search, Binder and Decks), "Add to deck" adds them all to one deck, with **one kind chosen for the batch**: owned (selected Binder copies move into the deck, and new copies are created for search results), proxy or virtual.
+  6. **Paste a deck list.** A deck gets "Import list": text in the common format (`4 Lightning Bolt`, optionally `(M11) 149`).
+     - **Printing:** set and number when the line has them, otherwise the printing Scryfall returns for the name.
+     - **Kind:** free owned copies of that card are used first, and the missing count becomes proxy or virtual, chosen once for the whole import.
+     - Lines that match no card are listed after the import (or before, in a preview; to settle during the evaluation), not silently dropped.
+  - **Limit:** one quantity, bulk or paste action adds at most 500 entries, the D-085 cap. Larger actions are split into batches of 500 automatically.
+- Why: Putting a card you own into a deck today takes the binder icon, a form and a location list, and the deck icon looks like the obvious place to do it. Creating a binder means leaving the current page. Building a deck from a list means one click per card.
+- Alternatives considered (questions answered on 2026-12-12):
+  - Owned cards: settle A or B now (chosen: evaluate both).
+  - Create: a global "+" button in the navbar; keep creation on the pages only. Chosen: the pickers and the binder popover.
+  - Create form: name only; the full form. Chosen: name plus an optional fold.
+  - Quick adds: remember the last deck, kind and binder on the device (not chosen).
+  - Paste kind: one kind for the whole list; a review table with a kind per line. Printing: a free owned copy's printing; a picker per line.
+  - Bulk kind: owned from Binder only; the paste rule.
+  - Limit: refuse above 500; settle later.
+- Consequences:
+  - Steps 1 to 4 reuse the existing mutations (`addDeckCard`, `addCopy`, `createDeck`, `createBinder`). Creating a copy and its deck entry together, and adding N or 500 entries, call for insert RPCs that do the work in one transaction (one copy plus entry; arrays capped at 500, as in D-085), with rollback and pgTAP tests. That way a failure does not leave half a batch.
+  - The paste import needs a list parser (a pure, tested function) and Scryfall lookups by name and by set/number through `/cards/collection` (75 identifiers per request), paced by the shared queue (D-090 step 1).
+  - Bulk and paste adds need one notice with Undo for the whole batch (D-080, D-092).
+  - New strings in all four languages (D-075).
+  - Forms and dialogs are touched by D-095 (dialogs) and D-096 (forms); those choices decide how the short create form and the import dialog are built.
+  - Touches more than two files: each step is planned and approved separately, on its own feature branch.
+- Source: conversation of 2026-12-12 (creating binders and decks, adding cards to decks)
