@@ -339,7 +339,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-091: Optimistic updates that do not undo each other
 
-- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Status: Implemented in the repository (2026-12-12); step 2 decided: keep `optimisticCache.ts`, refetch after a failure
 - Date: 2026-12-12
 - Decision:
   1. **Decided, fix for review issue 1:** the single mutations in `useBinderCopies.ts` (`addCopy`, `updateCopy`, `moveCopies` and the others), `useDeckManagement.ts` and `useBinders.ts` roll back with the row-level `restoreRows` (`optimisticCache.ts`) that the bulk actions already use, instead of restoring a snapshot of the whole list.
@@ -347,6 +347,13 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: When action B succeeds while action A is still pending and A then fails, A's whole-list snapshot removes B's change. B's Realtime echo is skipped as a local change, so the screen stays wrong until the next refetch.
 - Alternatives considered (question answered on 2026-12-12): Invalidate the list in `onError` instead of `restoreRows`. Wait for step 2.
 - Consequences: Step 1 touches three hooks; extend `tests/binder/optimisticCache.test.ts` with the two-action case. D-071's "0 round trips" for Binder/Deck actions must stay true; step 2 is measured against it.
+- Step 2 (question answered on 2026-12-12): keep the cache patching in `optimisticCache.ts`, and after a failed single action also refetch the lists it patched. `useMutationState` was not chosen: one action changes several lists (copies, deck entries, decks) that many components read (Binder, Decks, card tiles, popovers, collection value), and each of them would have to merge the pending actions itself. `invalidateQueries` in `onSettled` for every action was not chosen either: the cache patch is still needed for "0 round trips" (D-071), so it would only add one request per action; refetching after a failure only costs one request per failure and also covers two actions on the same row.
+- Implemented on 2026-12-12 (`feature/d-091`):
+  - Instead of each action listing the ids it touched, `patchLists` records them: `changedRowIds` compares the list before and after the patch and keeps the ids of rows added, removed or replaced (untouched rows stay the same objects with `updateById`, `releaseDeckEntriesOf`, `filter` and spreads; every patch in the two hooks was checked). A list whose rows have no `id` falls back to putting the whole list back.
+  - `rollbackPatches` replaces `restoreLists` (removed) in all 12 single actions: in `useBinderCopies.ts` `addCopy`, `addCopyToDeck`, `updateCopy`, `removeOrDisposeCopy`, `moveCopies` and `moveCopyToLocation`; in `useDeckManagement.ts` `renameDeck`, `setDeckCover`, `addDeckCard`, and through `undoMarkAndPatch` `deleteDeck`, `updateDeckCard` and `deleteDeckCards`. Each changed row goes back to its state before the action (an added temporary row is removed, a removed row comes back in its old place); other rows keep their current state.
+  - After the rollback, the patched lists are refetched only when no other mutation is pending (`queryClient.isMutating() <= 1`, the failing one included): while another action is pending, a refetch would drop its optimistic change from the screen.
+  - `useBinders.ts` needed no change: binders change in the cache only after the server answers, so there is nothing to roll back. The bulk actions keep `restoreRows` (D-080).
+  - Tests in `tests/binder/optimisticCache.test.ts`: A fails after B succeeded (B's change stays), a failed add leaves no temporary row, a removed row returns in place, and the refetch happens alone but not while another action is pending. With whole-list rollback, the first of these fails. Typecheck, lint, the node tests (244 pass) and the build pass. Not exercised in a browser (the actions need a signed-in account).
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-092: Undo that survives closing the tab

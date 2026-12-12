@@ -16,7 +16,8 @@ import {
   patchLists,
   releaseDeckEntriesOf,
   restoreRows,
-  restoreLists,
+  rollbackPatches,
+  changedRowIds,
   temporaryId,
   toOptimisticCopy,
   toOptimisticDeckEntry,
@@ -150,7 +151,7 @@ test("temporary deck entry ids cannot collide with database ids", () => {
   assert.notEqual(temporaryId(), temporaryId());
 });
 
-test("patchLists patches loaded lists, skips missing ones, restoreLists undoes", async () => {
+test("patchLists patches loaded lists, skips missing ones, rollbackPatches undoes", async () => {
   const client = new QueryClient();
   const rows: Row[] = [{ id: "a", name: "A", binder_id: "b1" }];
   client.setQueryData(copiesKey, rows);
@@ -163,7 +164,7 @@ test("patchLists patches loaded lists, skips missing ones, restoreLists undoes",
   assert.equal(client.getQueryData<Row[]>(copiesKey)?.[0].binder_id, null);
   assert.equal(client.getQueryData(deckKey), undefined, "a list that is not loaded stays unloaded");
 
-  restoreLists(client, snapshots);
+  rollbackPatches(client, snapshots);
   assert.deepEqual(client.getQueryData(copiesKey), rows);
 });
 
@@ -176,7 +177,7 @@ function removeCopyMutation(client: QueryClient, request: () => Promise<void>) {
         [copiesKey, (current: Row[]) => current.filter((row) => row.id !== copyId)],
         [deckKey, releaseDeckEntriesOf([copyId])],
       ]),
-    onError: (_error, _copyId, snapshots) => restoreLists(client, snapshots),
+    onError: (_error, _copyId, snapshots) => rollbackPatches(client, snapshots),
   });
 }
 
@@ -221,4 +222,93 @@ test("a failed mutation puts both lists back", async () => {
   // Same content (TanStack Query may rebuild the array: structural sharing).
   assert.deepEqual(client.getQueryData(copiesKey), before.copies);
   assert.deepEqual(client.getQueryData(deckKey), before.deck);
+});
+
+// D-091: a failed single action undoes only its own rows.
+
+test("changedRowIds lists added, removed and replaced rows only", () => {
+  const a = { id: "a" };
+  const b = { id: "b" };
+  const c = { id: "c" };
+  assert.deepEqual(changedRowIds([a, b, c], [a, { id: "b" }, { id: "d" }]).sort(), ["b", "c", "d"]);
+  assert.deepEqual(changedRowIds([a, b], [a, b]), []);
+  assert.equal(changedRowIds([{ name: "no id" }], []), undefined);
+});
+
+/** A single action shaped like updateCopy / moveCopies, with its own request. */
+function renameMutation(client: QueryClient, request: () => Promise<void>) {
+  return new MutationObserver<void, Error, { id: string; name: string }, ListSnapshot[]>(client, {
+    mutationFn: request,
+    onMutate: ({ id, name }) =>
+      patchLists(client, [[copiesKey, updateById<Row>([id], (row) => ({ ...row, name }))]]),
+    onError: (_error, _input, snapshots) => rollbackPatches(client, snapshots),
+  });
+}
+
+test("A fails after B succeeded: A is undone, B's change stays (review issue 1)", async () => {
+  const client = new QueryClient();
+  loadLists(client);
+  let failA: (error: Error) => void = () => {};
+  const actionA = renameMutation(client, () => new Promise<void>((_resolve, reject) => { failA = reject; }));
+  const runningA = actionA.mutate({ id: "c1", name: "A's name" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  await renameMutation(client, () => Promise.resolve()).mutate({ id: "c2", name: "B's name" });
+  failA(new Error("refused"));
+  await assert.rejects(runningA, /refused/);
+
+  const names = client.getQueryData<Row[]>(copiesKey)?.map((row) => row.name);
+  assert.deepEqual(names, ["Copy 1", "B's name"], "A's row is back, B's change is kept");
+});
+
+test("a failed add removes its temporary row and nothing else", async () => {
+  const client = new QueryClient();
+  loadLists(client);
+  const optimistic: Row = { id: temporaryId(), name: "new", binder_id: null };
+  const add = new MutationObserver<void, Error, void, ListSnapshot[]>(client, {
+    mutationFn: () => Promise.reject(new Error("refused")),
+    onMutate: () => patchLists(client, [[copiesKey, (current: Row[]) => [...current, optimistic]]]),
+    onError: (_error, _input, snapshots) => rollbackPatches(client, snapshots),
+  });
+  await assert.rejects(add.mutate(), /refused/);
+  assert.deepEqual(client.getQueryData<Row[]>(copiesKey)?.map((row) => row.id), ["c1", "c2"]);
+});
+
+test("a removed row comes back in its old place", async () => {
+  const client = new QueryClient();
+  client.setQueryData<Row[]>(copiesKey, [
+    { id: "a", name: "A", binder_id: null },
+    { id: "b", name: "B", binder_id: null },
+    { id: "c", name: "C", binder_id: null },
+  ]);
+  const snapshots = await patchLists(client, [
+    [copiesKey, (current: Row[]) => current.filter((row) => row.id !== "b")],
+  ]);
+  rollbackPatches(client, snapshots);
+  assert.deepEqual(client.getQueryData<Row[]>(copiesKey)?.map((row) => row.id), ["a", "b", "c"]);
+});
+
+test("after a failure the patched lists are refetched, unless another action is pending", async () => {
+  const client = new QueryClient();
+  loadLists(client);
+  await assert.rejects(
+    renameMutation(client, () => Promise.reject(new Error("refused"))).mutate({ id: "c1", name: "x" }),
+    /refused/,
+  );
+  assert.equal(client.getQueryState(copiesKey)?.isInvalidated, true, "alone: refetched");
+
+  const other = new QueryClient();
+  loadLists(other);
+  let finishOther = () => {};
+  const pending = renameMutation(other, () => new Promise<void>((resolve) => { finishOther = resolve; }))
+    .mutate({ id: "c2", name: "pending" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await assert.rejects(
+    renameMutation(other, () => Promise.reject(new Error("refused"))).mutate({ id: "c1", name: "x" }),
+    /refused/,
+  );
+  assert.equal(other.getQueryState(copiesKey)?.isInvalidated, false, "another pending: not refetched");
+  assert.equal(other.getQueryData<Row[]>(copiesKey)?.[1].name, "pending", "its change stays on screen");
+  finishOther();
+  await pending;
 });
