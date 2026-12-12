@@ -20,7 +20,7 @@ import {
 import {
   applyChanges,
   patchLists,
-  restoreLists,
+  rollbackPatches,
   restoreRows,
   toOptimisticDeckEntry,
   updateById,
@@ -136,7 +136,7 @@ export default function useDeckManagement() {
       patchLists(queryClient, [
         [decksKey, updateById<Deck>([id], (deck) => ({ ...deck, name: name.trim() }))],
       ]),
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (updated) =>
       queryClient.setQueryData<Deck[]>(decksKey, (current) =>
         current?.map((deck) => (deck.id === updated.id ? updated : deck)),
@@ -166,7 +166,7 @@ export default function useDeckManagement() {
       patchLists(queryClient, [
         [decksKey, updateById<Deck>([deckId], (deck) => ({ ...deck, cover_card_id: entryId }))],
       ]),
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (updated) =>
       queryClient.setQueryData<Deck[]>(decksKey, (current) =>
         current?.map((deck) => (deck.id === updated.id ? updated : deck)),
@@ -243,7 +243,7 @@ export default function useDeckManagement() {
           : []),
       ]);
     },
-    onError: (_error, _entry, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _entry, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (entry) => replaceDeckCards([entry]),
     onSettled: (_entry, _error, input) => {
       if (input.binder_card_id) refetchBinderCopies();
@@ -438,7 +438,7 @@ export default function useDeckManagement() {
   function undoMarkAndPatch(context: MarkedContext | undefined) {
     if (!context) return;
     if (user) clearLocalRealtimeChange("binder_cards", user.id, context.copyIds);
-    restoreLists(queryClient, context.snapshots);
+    rollbackPatches(queryClient, context.snapshots);
   }
 
   // Puts the server's version of these entries in the cached list.

@@ -16,7 +16,7 @@ import {
   isUndoneError,
   type UndoWindow,
 } from "../../src/features/undoWindow.ts";
-import { patchLists, restoreLists, type ListSnapshot } from "../../src/features/optimisticCache.ts";
+import { patchLists, rollbackPatches, type ListSnapshot } from "../../src/features/optimisticCache.ts";
 
 // Lets pending promise callbacks run.
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -89,7 +89,7 @@ test("a deferred mutation changes the list at once and Undo restores it unsent",
         patchLists(queryClient, [
           [key, (current: { id: string }[]) => current.filter((row) => !ids.includes(row.id))],
         ]),
-      onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+      onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     },
   );
 

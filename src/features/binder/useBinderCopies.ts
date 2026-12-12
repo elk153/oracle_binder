@@ -11,7 +11,7 @@ import {
   applyChanges,
   patchLists,
   releaseDeckEntriesOf,
-  restoreLists,
+  rollbackPatches,
   restoreRows,
   toOptimisticCopy,
   toOptimisticDeckEntry,
@@ -154,7 +154,7 @@ export default function useBinderCopies() {
         [queryKey, (current: BinderCopy[]) => [...current, optimistic]],
       ]);
     },
-    onError: (_error, _copy, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _copy, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (copy) => replaceCopies([copy]),
   });
 
@@ -212,7 +212,7 @@ export default function useBinderCopies() {
         [deckKey, (current: DeckEntry[]) => [...current, entry]],
       ]);
     },
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (copy) => replaceCopies([copy]),
     onSettled: () => refetchDeckEntries(),
   });
@@ -245,7 +245,7 @@ export default function useBinderCopies() {
       patchLists(queryClient, [
         [queryKey, updateById<BinderCopy>([id], (copy) => applyChanges(copy, changes))],
       ]),
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (updated) => replaceCopies([updated]),
   });
 
@@ -287,7 +287,7 @@ export default function useBinderCopies() {
         ],
         [deckKey, releaseDeckEntriesOf([id])],
       ]),
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSettled: () => refetchDeckEntries(),
   });
 
@@ -399,7 +399,7 @@ export default function useBinderCopies() {
       patchLists(queryClient, [
         [queryKey, updateById<BinderCopy>(ids, (copy) => ({ ...copy, binder_id: binderId }))],
       ]),
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (updated) => replaceCopies(updated),
   });
 
@@ -468,7 +468,7 @@ export default function useBinderCopies() {
         ],
       ]);
     },
-    onError: (_error, _input, snapshots) => restoreLists(queryClient, snapshots),
+    onError: (_error, _input, snapshots) => rollbackPatches(queryClient, snapshots),
     onSuccess: (updated) => replaceCopies([updated]),
     onSettled: () => refetchDeckEntries(),
   });
