@@ -3,6 +3,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../services/supabaseClient.ts";
 import { consumeLocalRealtimeChange } from "../services/localRealtimeChanges.ts";
+import { realtimeChannelName } from "./realtimeChannelName.ts";
 
 type RealtimeTable = "favorites" | "binders" | "binder_cards";
 
@@ -37,7 +38,7 @@ export default function useRealtimeInvalidation({
     if (!userId) return;
 
     const channel = supabase
-      .channel(`invalidate-${table}-${userId}`)
+      .channel(realtimeChannelName(table, userId))
       .on(
         "postgres_changes",
         {
