@@ -401,7 +401,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-095: Dialogs and popovers from the platform or a library
 
-- Status: Evaluating
+- Status: Step 1 implemented (2026-12-12); step 2 Evaluating
 - Date: 2026-12-12
 - Decision: Replace the hand-written focus traps and Escape handling in `BinderFormDialog`, `AddBinderCopyDialog`, `PriceHistoryDialog` and `CardDetailsOverlay` with one of these:
   - the native `<dialog>` with `showModal()` (focus trap, Escape and an inert background built in, no dependency);
@@ -410,8 +410,12 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
   The libraries also handle popover positioning.
 - Why: Less code and better accessibility than four separate traps.
-- Alternatives considered: Keep the current dialogs.
-- Consequences: A library adds a dependency (approval needed). Native `<dialog>` changes how the dialogs are styled (`::backdrop`).
+- Chosen (2026-12-12): the native `<dialog>`, in steps, with no new dependency:
+  1. **Implemented:** `src/features/dialog/ModalDialog.tsx` (with `ModalDialog.css`) wraps `showModal()`, used by `BinderFormDialog`, `AddBinderCopyDialog` and `PriceHistoryDialog`. Before, the two binder dialogs let Tab move focus to the page behind them although they said `aria-modal="true"`, and none of the dialogs made the page inert. The copied Tab trap and the window key listeners are gone.
+  2. **Evaluating:** `CardDetailsOverlay`. Its card popovers (`CardTile`, `createPortal` with their own positioning) would be inert outside a modal `<dialog>`, so they must be portaled inside it first; needs a browser check.
+  - Popovers keep their own positioning; no Radix UI or React Aria.
+- Alternatives considered: Keep the current dialogs. Radix UI or React Aria (a new dependency for what the platform now does).
+- Consequences: The backdrop is now `::backdrop` (the `.binder-dialog-backdrop` and `.price-history-backdrop` classes are gone), and `.binder-dialog` sets its own width margin. Checked in a production build with Playwright (Chromium) on 12 Dec 2026, on the price history dialog opened from the card details overlay: it is modal, Tab and Shift+Tab stay inside, Escape and a backdrop click close only the dialog (the overlay stays) and focus returns to the price pill, at 1280 px and 390 px, with no console errors. The binder dialogs need a signed-in user and were not browser-tested. `--z-dialog` in `tokens.css` is no longer used by these dialogs.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-096: A form library for the large forms
