@@ -253,7 +253,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-087: Check the production Supabase auth settings
 
-- Status: Decided (2026-12-12)
+- Status: Checked (2026-12-12); dashboard changes pending
 - Date: 2026-12-12
 - Decision: Check these in the Supabase dashboard of the production project and record the result (date and what was found) in this decision:
   - the redirect allow-list holds only the app's callback URLs;
@@ -262,6 +262,11 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: `supabase/config.toml` only covers local development; the production settings live in the dashboard (D-015).
 - Alternatives considered: None asked; the review lists it as a check.
 - Consequences: A manual step with nothing to change in the repository, unless a setting has to be changed.
+- Result of the check (2026-12-12): read with `npx supabase config diff --remote`, which compares `supabase/config.toml` with the linked project and changes nothing. Values are summarised here; addresses and account details are left out on purpose.
+  - **Redirect allow-list: does not pass.** It holds 7 entries; 3 are callback URLs (the Netlify site, `localhost:4000` and a GitHub Codespaces address, each with `/v2/auth/callback`). The other 4 are wildcards (`/**`) for the Netlify site, `localhost:4000`, `localhost:5173` and the Codespaces address. The app only ever sends `<origin>/v2/auth/callback?next=…` (`getAuthCallbackUrl` in `src/features/auth/authRedirect.ts`), and no part of it runs on port 4000 (dev 5173, preview 4173). To change in the dashboard: keep the callback URLs of the origins in use (the Netlify site, `http://localhost:5173`, and the Codespaces address only while that codespace is used) and remove the wildcards and the port 4000 entries. Then sign in once on each origin: Supabase sends a redirect it does not accept to the Site URL (Home), so a missing entry shows up as landing on Home instead of the page you started on.
+  - **Rate limits: pass.** Sign-ins and sign-ups 30, token refreshes 150, token verifications 30, anonymous users 30, SMS 30 and Web3 30 match `config.toml` (Supabase's defaults; per 5 minutes per IP). The emails-sent limit cannot be read with the CLI; check it on the dashboard's Rate Limits page.
+  - **Sign-up by email off: passes, with an open question.** `auth.email.enable_signup` is off and GitHub and Discord are on. But custom SMTP is enabled and email confirmations are on, although the app sends no email (D-067). The CLI does not show whether the Email provider itself is still enabled (D-067 turns it off at the end of D-070). To check in the dashboard: whether the Email provider is off, and whether the custom SMTP is still needed.
+  - Not part of the decision: TOTP multi-factor enrolment and verification are on, although the app has no MFA screens. A signed-in user could enrol a factor through the API; nothing in the app requires one.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-088: Client hardening: logs, Scryfall links, sign-out and cache version
