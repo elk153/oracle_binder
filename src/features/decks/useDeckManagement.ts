@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import { supabase } from "../../services/supabaseClient.ts";
+import { sendRpcOnClose } from "../../services/keepaliveRpc.ts";
 import type {
   Tables,
   TablesInsert,
@@ -350,7 +351,11 @@ export default function useDeckManagement() {
     mutationFn: async ({ ids, binderId, copyIds, undoWindow }) => {
       if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       if (ids.length === 0) return [];
-      await undoWindow?.wait;
+      // D-092: closing the tab sends it at once, as a keepalive request.
+      undoWindow?.sendOnClose(() =>
+        sendRpcOnClose("remove_deck_entries", { p_entry_ids: ids, p_binder_id: binderId }),
+      );
+      if ((await undoWindow?.wait) === "sentOnClose") return [];
       markLocalRealtimeChange("binder_cards", user.id, copyIds);
       const { data, error } = await supabase.rpc("remove_deck_entries", {
         p_entry_ids: ids,
@@ -378,7 +383,9 @@ export default function useDeckManagement() {
     mutationFn: async ({ ids, copyIds, undoWindow }) => {
       if (!user) throw new Error(i18n.t("decks:errors.signIn"));
       if (ids.length === 0) return;
-      await undoWindow?.wait;
+      // D-092: closing the tab sends it at once, as a keepalive request.
+      undoWindow?.sendOnClose(() => sendRpcOnClose("delete_deck_entries", { p_entry_ids: ids }));
+      if ((await undoWindow?.wait) === "sentOnClose") return;
       markLocalRealtimeChange("binder_cards", user.id, copyIds);
       const { error } = await supabase.rpc("delete_deck_entries", { p_entry_ids: ids });
       if (error) throw error;

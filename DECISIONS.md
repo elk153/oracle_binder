@@ -358,7 +358,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-092: Undo that survives closing the tab
 
-- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Status: Step 1 implemented in the repository (2026-12-12); step 2 deferred
 - Date: 2026-12-12
 - Decision:
   1. **Decided, fix for review issue 3:** on `pagehide`, `src/features/undoWindow.ts` starts every pending request at once, with no awaited promise before it, and with `fetch(..., { keepalive: true })`, so the browser does not cancel it while the page unloads.
@@ -366,6 +366,13 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: The comment in `undoWindow.ts` says the action is sent when the tab closes, but the request is usually dropped.
 - Alternatives considered (question answered on 2026-12-12): No quick fix and wait for soft delete. Decide soft delete now.
 - Consequences: Step 1 needs a check that the Supabase client call can carry `keepalive` (or a direct `fetch` to the RPC endpoint with the user's token). `keepalive` request bodies are limited to 64 kB in total, which is within D-085's 500-id cap. Step 2 is a schema change: migration, rollback, RLS so that every select hides deleted rows, pgTAP, and `pg_cron` on the project.
+- Step 2 (question answered on 2026-12-12): deferred. Soft delete would make undo survive a crash, a frozen phone tab or a switch to another device, but it needs a `deleted_at` column on two tables, every RLS policy and query changed to hide deleted rows, a `pg_cron` purge job, a review of the D-085 constraints and the Realtime events, and a migration with rollback and pgTAP. Step 1 covers the normal case, closing the tab. Revisit if actions are still lost or undo across devices is wanted.
+- Step 1 implemented on 2026-12-12 (`feature/d-092`):
+  - The Supabase client cannot carry the request: `supabase.rpc()` reads the session asynchronously before its fetch, so even with `keepalive` the fetch would start after the page is gone. `src/services/keepaliveRpc.ts` therefore keeps the access token in memory (from `getSession` and `onAuthStateChange`) and `sendRpcOnClose` starts a plain `fetch` to `/rest/v1/rpc/<name>` with `keepalive: true`, the publishable key and the user's token, synchronously. It refuses (returns false) when signed out, when the token has expired, or when the body is over 60 kB (`buildKeepaliveRpc` in `keepaliveRequest.ts`; 500 ids are about 20 kB).
+  - `undoWindow.ts`: a window can get a `sendOnClose` function. On `pagehide`, each open window calls it inside the handler; if it started the request, `wait` resolves `"sentOnClose"` and the mutation returns without its normal request (sending it again would fail with "not found" and roll the screen back). Otherwise `wait` resolves `"send"`, the earlier path. `wait` now resolves to `"send" | "sentOnClose"`.
+  - The four bulk actions register their RPC: `deleteCopies` and `disposeCopies` (`useBinderCopies.ts`), `removeDeckEntries` and `deleteDeckEntries` (`useDeckManagement.ts`). The scanner's undo window (D-064) needs nothing: its cards are already saved.
+  - If the token expires exactly while the tab closes, or the browser drops the keepalive request anyway, the action does not happen: the safe side for the data.
+  - Checks: tests in `tests/binder/undoWindow.test.ts` (the request starts during the `pagehide` event, an undone window sends nothing, the fallback resolves `"send"`) and `tests/services/keepaliveRequest.test.ts` (URL, method, keepalive, headers, 500 ids fit, too large refused). Typecheck, lint, the node tests (241 pass) and the build pass. The request shape sent without a user token to the real project's `/rest/v1/rpc/delete_binder_copies` got `401` / `42501` "permission denied", so the endpoint, method and headers are right and anonymous users stay refused. Not checked with a signed-in tab actually closing.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-093: Realtime channels
