@@ -181,9 +181,29 @@ test("a hidden page keeps its Undo; closing the page sends the request", async (
     const paused = createUndoWindow();
     paused.pause();
 
+    // D-092: a window that can send its own keepalive request does so inside
+    // the pagehide handler, and tells its caller not to send it again.
+    const sent: string[] = [];
+    const withKeepalive = createUndoWindow();
+    withKeepalive.sendOnClose(() => {
+      sent.push("keepalive");
+      return true;
+    });
+    const cannotSend = createUndoWindow();
+    cannotSend.sendOnClose(() => false);
+    const undone = createUndoWindow();
+    undone.sendOnClose(() => {
+      sent.push("undone");
+      return true;
+    });
+    undone.undo();
+
     fakeWindow.dispatchEvent(new Event("pagehide"));
+    assert.deepEqual(sent, ["keepalive"], "sent during the event itself; an undone window sends nothing");
     assert.equal(await outcome(undoWindow), "sent", "closing the page sends at once");
     assert.equal(await outcome(paused), "sent", "a paused window is sent too");
+    assert.equal(await withKeepalive.wait, "sentOnClose", "the caller skips its normal request");
+    assert.equal(await cannotSend.wait, "send", "without keepalive, the normal path as before");
   } finally {
     Reflect.deleteProperty(globalThis, "window");
     Reflect.deleteProperty(globalThis, "document");
