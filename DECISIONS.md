@@ -253,7 +253,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-087: Check the production Supabase auth settings
 
-- Status: Checked (2026-12-12); dashboard changes pending
+- Status: Implemented (2026-12-12); development redirect entries need `**` (see below)
 - Date: 2026-12-12
 - Decision: Check these in the Supabase dashboard of the production project and record the result (date and what was found) in this decision:
   - the redirect allow-list holds only the app's callback URLs;
@@ -267,6 +267,9 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - **Rate limits: pass.** Sign-ins and sign-ups 30, token refreshes 150, token verifications 30, anonymous users 30, SMS 30 and Web3 30 match `config.toml` (Supabase's defaults; per 5 minutes per IP). The emails-sent limit cannot be read with the CLI; check it on the dashboard's Rate Limits page.
   - **Sign-up by email off: passes, with an open question.** `auth.email.enable_signup` is off and GitHub and Discord are on. But custom SMTP is enabled and email confirmations are on, although the app sends no email (D-067). The CLI does not show whether the Email provider itself is still enabled (D-067 turns it off at the end of D-070). To check in the dashboard: whether the Email provider is off, and whether the custom SMTP is still needed.
   - Not part of the decision: TOTP multi-factor enrolment and verification are on, although the app has no MFA screens. A signed-in user could enrol a factor through the API; nothing in the app requires one.
+- Follow-up (2026-12-12, same day): the developer changed the dashboard. The redirect list now holds four callback URLs (the Netlify site, this Codespace on port 5173, `localhost:5173` and `localhost:4173`) and no wildcards; the Email provider is off (only GitHub and Discord are enabled), custom SMTP is disabled, and TOTP multi-factor is off. A second `config diff` confirmed email sign-up, SMTP and MFA. This also finishes the open dashboard step of D-070 (turning off the Email provider).
+  - Sign-in from the Codespace then returned to the deployed site. Cause: Supabase compares the whole requested address, query included, against the allow-list globs (and always accepts the Site URL's host, which is why the deployed site kept working). The app sends `<origin>/v2/auth/callback?next=…`, so an entry without a wildcard never matches and Supabase falls back to the Site URL. Each development entry therefore needs `**` after the callback path (`…/v2/auth/callback**`); that still only allows the callback route.
+  - Control: `scripts/check-auth-redirects.ts` reads the live Site URL and allow-list with `supabase config diff --remote` (read-only) and reports for each frontend whether the address the app sends matches; it printed `FAIL` for the three development entries before the change. Instructions: `docs/dev-sign-in.md`. The matching rules in the script follow Supabase Auth's glob matching as understood on 2026-12-12; a real sign-in on each frontend stays the final check.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-088: Client hardening: logs, Scryfall links, sign-out and cache version

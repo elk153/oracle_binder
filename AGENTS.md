@@ -32,6 +32,7 @@ Node 22 works. Install with `npm install`. `npm run build` needs `VITE_SUPABASE_
 | `npm run dev:phone` | Vite dev server on the local network over HTTPS (self-signed certificate from `@vitejs/plugin-basic-ssl`, `phone` mode), for testing on a phone; phones allow camera access only over HTTPS | works |
 | `npm run build` | production build into `dist/` | passes |
 | `npm run preview` | serve the build | works |
+| `node --experimental-strip-types scripts/check-auth-redirects.ts [origin ...]` | read-only check (D-087) that the Supabase redirect allow-list accepts the app's sign-in return address for each dev frontend (default: this Codespace, `localhost:5173`, `localhost:4173`); entries need `**` after `/v2/auth/callback`. How to sign in from a Codespace: `docs/dev-sign-in.md` | works (needs the linked Supabase CLI) |
 | `npm run typecheck` | `tsc --noEmit` | passes |
 | `npm run lint` | ESLint | passes: 0 errors, 0 warnings (checked 21 Nov 2026) |
 | `npm run lint:css` | stylelint on `src/**/*.css` (`stylelint.config.mjs`): no colors outside `tokens.css`/`splash.css`, no `!important` outside `base.css`, no element selectors | passes (checked 21 Nov 2026) |
