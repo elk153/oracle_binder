@@ -241,14 +241,14 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-086: Run the pgTAP database tests in CI
 
-- Status: Implemented in the repository (2026-12-12); first CI run pending
+- Status: Implemented (2026-12-12)
 - Date: 2026-12-12
 - Decision: Add a job to `.github/workflows/pr-checks.yml` that runs `supabase start`, `supabase db reset` and `supabase test db` with the pinned `supabase` CLI devDependency (GitHub runners have Docker).
 - Why: `supabase/tests/` holds pgTAP RLS tests, but no workflow runs them, so a migration can break a policy without CI noticing. D-085 adds more tests.
 - Alternatives considered: Keep running them by hand (the current state).
 - Consequences: Pull requests take longer (the Supabase containers start on every run). The job needs no secret, because it uses a local database only.
   - Implemented on 2026-12-12 (`feature/hardening`): a `database` job in `pr-checks.yml`, beside the existing `checks` job (same triggers), runs `npx supabase start` without the services the tests do not use (Studio, Realtime, Storage, edge functions and the like), then `npx supabase test db`, and always `supabase stop --no-backup`. `supabase db reset` is left out: on a fresh runner `start` already applies every migration to an empty database, so a reset would only restart it.
-  - Two older test files never passed to the end: `binder_rls_test.sql` (1 call) and `decks_rls_test.sql` (6 calls) used `is_null(...)`, which pgTAP does not have, so each stopped at the first call. They now use `is(value, null, description)`. Run the way the job runs it, on a wiped local database, the suite passes: 9 files, 231 tests. The job has not run on GitHub yet; it first runs on the pull request from `feature/hardening`.
+  - Two older test files never passed to the end: `binder_rls_test.sql` (1 call) and `decks_rls_test.sql` (6 calls) used `is_null(...)`, which pgTAP does not have, so each stopped at the first call. They now use `is(value, null, description)`. Run the way the job runs it, on a wiped local database, the suite passes: 9 files, 231 tests. First run on GitHub on 2026-12-12, on pull request #53: the `database` job passed in 1 min 20 s (9 files, 231 tests), beside the 28 s `checks` job.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-087: Check the production Supabase auth settings
