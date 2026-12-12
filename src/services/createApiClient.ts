@@ -1,3 +1,5 @@
+import scryfallFetch from "./scryfallFetch.ts";
+
 export type ApiRecord = Record<string, unknown>;
 export type ApiParams = Record<
   string,
@@ -23,32 +25,13 @@ export default function createApiClient(baseUrl: string) {
     return `${basePath}/${normalizedPath}${query ? `?${query}` : ""}`;
   }
 
-  async function fetchData(path: string, params: ApiParams = {}): Promise<ApiRecord[]> {
-    const url = buildQueryUrl(path, params);
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-    });
-
-    if (!response.ok) {
-      throw new Error(`[API error] ${response.status} — ${response.statusText}`);
-    }
-
-    const json: unknown = await response.json();
-
-    if (!isApiRecord(json)) {
-      throw new Error("[API error] Response was not a JSON object");
-    }
-
-    if (json.object === "error") {
-      const code = typeof json.code === "string" ? json.code : "unknown";
-      const details =
-        typeof json.details === "string"
-          ? json.details
-          : typeof json.message === "string"
-            ? json.message
-            : "No details provided";
-      throw new Error(`[API error] ${code} — ${details}`);
-    }
+  async function fetchData(
+    path: string,
+    params: ApiParams = {},
+    signal?: AbortSignal,
+  ): Promise<ApiRecord[]> {
+    // D-090: the app-wide Scryfall queue, status and error handling.
+    const json = await scryfallFetch(buildQueryUrl(path, params), { signal });
 
     switch (json.object) {
       case "card":

@@ -1,3 +1,5 @@
+import scryfallFetch from "../../services/scryfallFetch.ts";
+
 export type CardRuling = {
   id: string;
   source: string;
@@ -9,17 +11,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export default async function fetchCardRulings(url: string): Promise<CardRuling[]> {
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-  });
-
-  if (!response.ok) {
-    throw new Error(`[API error] ${response.status} — ${response.statusText}`);
-  }
-
-  const json: unknown = await response.json();
-  if (!isRecord(json) || !Array.isArray(json.data)) {
+export default async function fetchCardRulings(
+  url: string,
+  signal?: AbortSignal,
+): Promise<CardRuling[]> {
+  const json = await scryfallFetch(url, { signal });
+  if (!Array.isArray(json.data)) {
     throw new Error("[API error] Rulings response did not contain a data list");
   }
 

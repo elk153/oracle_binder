@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import scryfallFetch from "../../services/scryfallFetch.ts";
 import type { ApiParams, ApiRecord } from "../../services/createApiClient.ts";
 import type { CardSource } from "./types.ts";
 
@@ -40,25 +41,7 @@ function validateNextPage(value: unknown): string {
 }
 
 async function fetchCardPage(url: string, signal: AbortSignal): Promise<ScryfallCardPage> {
-  const response = await fetch(url, {
-    signal,
-    headers: { Accept: "application/json" },
-  });
-  const json: unknown = await response.json();
-
-  if (!isRecord(json)) {
-    throw new Error("Scryfall returned a response in an unexpected format.");
-  }
-
-  if (!response.ok || json.object === "error") {
-    const details =
-      typeof json.details === "string"
-        ? json.details
-        : typeof json.message === "string"
-          ? json.message
-          : `${response.status} ${response.statusText}`;
-    throw new Error(`Scryfall API error: ${details}`);
-  }
+  const json = await scryfallFetch(url, { signal });
 
   if (
     json.object !== "list" ||
