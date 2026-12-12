@@ -4,13 +4,12 @@
 # replaces it in dist/_headers with the host of VITE_SUPABASE_URL, and stops
 # the build if any percent-sign placeholder is left over.
 #
-# Rollout: the policy is report-only for now. Once every page has been checked
-# in the browser console with no violations, rename the header to
-# Content-Security-Policy to enforce it. Every new external host (fonts,
-# images, APIs) must be added to the policy first, or that feature breaks.
+# The policy is enforced: the browser blocks anything it does not allow.
+# Every new external host (fonts, images, APIs) must be added to the policy
+# first, or that feature breaks.
 # These headers are public: never put a key in them.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.scryfall.io; connect-src 'self' https://api.scryfall.com https://louis1190.github.io https://cdn.jsdelivr.net https://%SUPABASE_HOST% wss://%SUPABASE_HOST%; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.scryfall.io; connect-src 'self' https://api.scryfall.com https://louis1190.github.io https://cdn.jsdelivr.net https://%SUPABASE_HOST% wss://%SUPABASE_HOST%; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
