@@ -35,7 +35,8 @@
     "label": "Selectie",
     "selected": "{{summary}} geselecteerd",
     "selectAllShown": "Alles selecteren",
-    "clear": "Wissen"
+    "clear": "Wissen",
+    "tooMany": "Te veel geselecteerd: een actie wijzigt er hoogstens {{max}} tegelijk."
   },
   "errors": {
     "requestFailed": "Het verzoek is mislukt.",

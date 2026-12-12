@@ -216,7 +216,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-085: Database value checks and size limits
 
-- Status: Decided (2026-12-12)
+- Status: Implemented in the repository (2026-12-12); migration not yet applied
 - Date: 2026-12-12
 - Decision: One migration, with a rollback and pgTAP tests, that:
   1. **Limits closed sets with CHECK constraints** in the existing style (`check (col in (...))`, like `theme`, `hand_layout` and `deck_cards.kind`). This applies to `binder_cards.status` (`owned`, `sold`, `lost`, `given_away`) and, each nullable as today, to `condition`, `finish`, `language`, `acquisition_type` and `acquisition_format`. The lists are the app's own: `COPY_STATUSES` in `BinderCopyForm.tsx` and `copyOptions.ts`, which takes the languages from `cardLanguages.ts`.
@@ -231,6 +231,12 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Schema constraints are part of the public contract (AGENTS.md "Versioning"): the release lists them under `### Breaking` and `### Database`, and the migration must be applied before the app is deployed.
   - The forms need the same limits (`maxLength`) and the UI must not send more than 500 ids in one bulk action. A larger selection is split into batches, or refused with a message; which one is settled when this is implemented. New messages need keys in all four languages (D-075).
   - Adding a value later (for example a new condition) needs a migration that changes the CHECK.
+  - Implemented on 2026-12-12 (`feature/hardening`):
+    - Migration `20261212145611_value_checks` adds named constraints beside the existing non-blank checks (`binder_cards_<column>_known`, `binders_name_length`, `decks_name_length`, `decks_notes_length`, `binder_cards_location_length`, `binder_cards_notes_length`; lengths count characters). The four bulk functions and `move_binder_copy_to_location` are redefined with `create or replace`, with their earlier bodies plus only the cap or the status check, so their grants stay. The rollback `supabase/rollback/20261212145611_value_checks_reverse.sql` drops the constraints, restores the earlier bodies and the trigger grant.
+    - **The production check:** `supabase/audit/20261212145611_value_checks_audit.sql` is the read-only query to run on the linked project before `db push`. Not yet run on production (it could not be reached from the development environment).
+    - **Above 500 ids** (settled here): the UI refuses instead of splitting into batches, so every bulk action stays all-or-nothing and Undo is unchanged. `SelectionBar` hides the actions above `MAX_BULK_IDS` (500) and shows `selection.tooMany` (en, fr, nl, de); Binder counts the selected copies, not the cards.
+    - The forms already limited binder and deck names to 100; the copy form and the scanner's Add setup now set `maxLength` 200 on location and 2000 on notes. No form edits deck notes, so that limit only applies to direct API calls.
+    - Checks: on a local Supabase database (Docker), the new `supabase/tests/value_checks_test.sql` passes, the rollback removes every change and the migration then applies again, and the audit query lists a planted bad row. The rest of the pgTAP suite passes except `binder_rls_test.sql` and `decks_rls_test.sql`, which stop on `is_null(...)`, a function pgTAP does not have; that error was already there and is not caused by this migration (relevant to D-086). Typecheck, lint, lint:css, the node tests (with the new `tests/binder/valueChecks.test.ts`, which fails when the app and database lists differ) and the build pass.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-086: Run the pgTAP database tests in CI
