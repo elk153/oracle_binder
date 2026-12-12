@@ -275,9 +275,10 @@ select lives_ok(
     where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'$$,
   'a user can delete their own binder'
 );
-select is_null(
+select is(
   (select binder_id from public.binder_cards
     where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),
+  null,
   'deleting a binder moves its cards to loose'
 );
 
