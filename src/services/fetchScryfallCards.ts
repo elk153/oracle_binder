@@ -1,4 +1,5 @@
 import type { ApiRecord } from "./createApiClient.ts";
+import scryfallFetch from "./scryfallFetch.ts";
 
 const SCRYFALL_COLLECTION_URL = "https://api.scryfall.com/cards/collection";
 export const SCRYFALL_COLLECTION_LIMIT = 75;
@@ -25,32 +26,10 @@ export default async function fetchScryfallCards(
 
   if (ids.length === 0) return [];
 
-  const response = await fetch(SCRYFALL_COLLECTION_URL, {
-    method: "POST",
+  const json = await scryfallFetch(SCRYFALL_COLLECTION_URL, {
     signal,
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      identifiers: ids.map((id) => ({ id })),
-    }),
+    body: { identifiers: ids.map((id) => ({ id })) },
   });
-  const json: unknown = await response.json();
-
-  if (!isRecord(json)) {
-    throw new Error("Scryfall returned collection data in an unexpected format.");
-  }
-
-  if (!response.ok || json.object === "error") {
-    const details =
-      typeof json.details === "string"
-        ? json.details
-        : typeof json.message === "string"
-          ? json.message
-          : `${response.status} ${response.statusText}`;
-    throw new Error(`Scryfall collection request failed: ${details}`);
-  }
 
   if (
     json.object !== "list" ||

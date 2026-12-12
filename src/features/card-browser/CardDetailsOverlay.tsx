@@ -135,9 +135,9 @@ export default function CardDetailsOverlay({
   const rulingsUri = originalCard?.rulings_uri;
   const rulingsQuery = useQuery({
     queryKey: ["fetchedUrl", "cardRulingsNormalized", rulingsUri],
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!rulingsUri) throw new Error("This card has no rulings URL.");
-      return fetchCardRulings(rulingsUri);
+      return fetchCardRulings(rulingsUri, signal);
     },
     enabled: Boolean(rulingsUri),
     staleTime: DAY_IN_MS,

@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { ScryfallError } from "../../services/scryfallFetch.ts";
 import "../../locales/scan.ts";
 import { useQuery } from "@tanstack/react-query";
 import createApiClient from "../../services/createApiClient.ts";
@@ -28,8 +29,10 @@ export type PrintingLookup =
   | { status: "error"; message: string };
 
 // createApiClient throws "[API error] 404 — …" for a missing printing.
+// Scryfall answers 404 for a printing it does not have (D-090: checked on
+// the status, not on the message text).
 function isNotFound(error: Error): boolean {
-  return error.message.includes("] 404");
+  return error instanceof ScryfallError && error.status === 404;
 }
 
 // `language` is the printed code read after the set code (D-066), or null.
@@ -55,11 +58,11 @@ export default function usePrintingLookup(request: LookupRequest): PrintingLooku
     // Same key shape as useScryfallCardsSearch, so the printing is cached
     // and shared: scanning the same card again needs no new request.
     queryKey: ["scryfallCards", route, params, 0],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       for (const [index, path] of routes.entries()) {
         if (index > 0) await new Promise((resolve) => setTimeout(resolve, FALLBACK_GAP_MS));
         try {
-          return await scryfallClient.fetchData(path, params);
+          return await scryfallClient.fetchData(path, params, signal);
         } catch (error) {
           // Only "no such printing" moves on to the next route.
           const isLast = index === routes.length - 1;

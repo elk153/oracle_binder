@@ -3,7 +3,8 @@ import fetchScryfallCards, {
   type ScryfallCardRecord,
 } from "./fetchScryfallCards.ts";
 
-const REQUEST_GAP_MS = 100;
+// Batches of 75 ids, one after another. The app-wide Scryfall queue
+// (scryfallFetch.ts, D-090) spaces the requests.
 
 export default async function fetchScryfallCardsForIds(
   ids: string[],
@@ -15,10 +16,6 @@ export default async function fetchScryfallCardsForIds(
   for (let offset = 0; offset < uniqueIds.length; offset += SCRYFALL_COLLECTION_LIMIT) {
     if (signal.aborted) {
       throw new DOMException("The Scryfall collection request was aborted.", "AbortError");
-    }
-
-    if (offset > 0) {
-      await new Promise((resolve) => window.setTimeout(resolve, REQUEST_GAP_MS));
     }
 
     cards.push(

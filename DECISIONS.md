@@ -315,7 +315,7 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-090: One Scryfall client with a shared request queue
 
-- Status: Step 1 decided (2026-12-12); step 2 Evaluating
+- Status: Step 1 implemented (2026-12-12); step 2 Evaluating
 - Date: 2026-12-12
 - Decision:
   1. **Decided, fix for review issue 7 (rate limit), with no new dependency:** every Scryfall call (`createApiClient`, `useFetchUrl`, `usePreFetchUrl`, `fetchScryfallPages`, `fetchScryfallCards`) goes through one hand-written module-level queue that starts at most one request per 100 ms (Scryfall allows about 10 per second), in place of the sleep inside each function. Retries use TanStack Query's own `retry` / `retryDelay`, only on 429 and 5xx, with increasing waits (a 4xx other than 429 is not retried).
@@ -328,6 +328,13 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 - Why: The 100 ms gap applies only within one call, so parallel hooks can go over Scryfall's limit, and a 429 response is not retried. Today each of the four helpers does its own fetch, error handling and type checks.
 - Alternatives considered (question answered on 2026-12-12): Wait for the library client before fixing the rate limit (chosen: quick fix now).
 - Consequences: Step 1 touches the five call sites (more than two files: plan and approval first, AGENTS.md). Step 2 adds dependencies and needs approval. It keeps the existing staggered batching (D-071) and the query builder.
+  - Step 1 implemented on 2026-12-12 (`feature/d-090`), with one change agreed then: a request that got no response (offline, a dropped mobile connection) is retried too, as before.
+    - `src/services/scryfallFetch.ts` holds the queue (`createRequestQueue`: each request reserves the next start slot at least 100 ms after the previous one; a cancelled request leaves with an `AbortError`) and the shared handling (`Accept` header, status check, JSON, Scryfall's `details` message), and throws a `ScryfallError` with the HTTP status (null without a response) and a 429's `Retry-After`.
+    - Seven call sites use it, two more than listed above: `createApiClient`, `useFetchUrl`, `usePreFetchUrl`, `fetchScryfallPages`, `fetchScryfallCards` and also `fetchCardRulings` and `useScryfallCardPages`. The gaps inside `fetchScryfallPages` and `fetchScryfallCardsForIds` are removed. Rulings, the search hook and the scanner lookup now pass TanStack's `signal`, so a cancelled query leaves the queue. Price history (GitHub Pages) and card images (a CDN) do not use it.
+    - Retries: `shouldRetryQuery` and `retryDelay` are the query defaults in `queryProvider.ts`. Scryfall errors are retried at most 3 times, after 1 s, 2 s and 4 s (or `Retry-After`, at most 30 s), only on no response, 429 or 5xx; other errors keep TanStack's default. Before this, every failed query was retried 3 times, 404s included. The scanner (`retry: false`) and price history (`retry: 1`) keep their own settings.
+    - Found while doing this: the scanner told "no such printing" apart by the text `] 404` in the error message, which the new messages would have broken silently. It now checks `ScryfallError.status === 404`.
+    - Checks: typecheck, lint, the node tests (239 pass, with the new `tests/services/scryfallFetch.test.ts`) and the build pass. Against the real Scryfall from Node, five requests fired at once started 99–100 ms apart and an unknown card gave a `ScryfallError` with status 404. The app itself was not run in a browser (no working headless browser in the development environment).
+  - Step 2, the question asked on 2026-12-12 ("can TanStack do this?"): partly. TanStack Query already does the retries, caching, request sharing and cancellation, and step 1 uses it for all of them. It does not make HTTP requests or check their contents: `queryFn` must do that, here through `scryfallFetch`. TanStack has a separate library for rate limiting, TanStack Pacer (queues, throttling, rate limits), which could replace the about 20-line queue from step 1; it is a new dependency, and its maturity was not verified on 2026-12-12. There is no TanStack library for response schemas; that would stay Valibot or Zod. Step 2 stays open with these options.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-091: Optimistic updates that do not undo each other
