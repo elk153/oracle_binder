@@ -24,7 +24,8 @@
     "imageUnavailable": "Card image unavailable",
     "binderCopy": "$t(glossary:binder) copy",
     "flip": "Flip card",
-    "show": "Show {{name}}"
+    "show": "Show {{name}}",
+    "loadingPopover": "Loading…"
   },
   "notices": {
     "signIn": "Sign in",

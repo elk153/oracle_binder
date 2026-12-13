@@ -62,6 +62,10 @@ jobs:
           VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
 
+      # D-097: the main chunk must stay within its gzip budget.
+      - name: Main chunk size
+        run: npm run size
+
   # D-086: the pgTAP tests in supabase/tests/ (RLS, constraints, RPCs) on a
   # throwaway local Supabase in Docker, with the CLI pinned in package.json.
   # No secret is needed: nothing here touches the linked project. It runs

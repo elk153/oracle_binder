@@ -49,5 +49,6 @@
     "selectedFormats": "Formats choisis",
     "remove": "Retirer {{entry}}",
     "listsUnavailable": "Certaines listes sont indisponibles : {{messages}}"
-  }
+  },
+  "loadingForm": "Chargement de la recherche avancée…"
 }

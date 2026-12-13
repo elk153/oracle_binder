@@ -24,7 +24,8 @@
     "imageUnavailable": "Image de la carte indisponible",
     "binderCopy": "Exemplaire du $t(glossary:binder)",
     "flip": "Retourner la carte",
-    "show": "Afficher {{name}}"
+    "show": "Afficher {{name}}",
+    "loadingPopover": "Chargement…"
   },
   "notices": {
     "signIn": "Connexion",

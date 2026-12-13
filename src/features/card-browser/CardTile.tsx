@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import "../../locales/cards.ts";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import BinderIcon from "../../assets/icons/navigation/BinderIcon.tsx";
 import DecksIcon from "../../assets/icons/navigation/DecksIcon.tsx";
 import FavoritesIcon from "../../assets/icons/navigation/FavoritesIcon.tsx";
@@ -8,12 +8,10 @@ import IconTurnAround from "../../assets/icons/IconTurnAround.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Binder } from "../binder/useBinders.ts";
 import type { CopyFormValues } from "../binder/BinderCopyForm.tsx";
-import BinderCopiesPopover from "../binder/BinderCopiesPopover.tsx";
-import DeckCardPopover from "../decks/DeckCardPopover.tsx";
-import CardPopover from "./CardPopover.tsx";
 import type { DeckActions, DeckCard } from "../decks/useDeckManagement.ts";
 import type { DeckEntryActions } from "../decks/deckEntryActions.ts";
 import type { CardAction, CardBrowserCard } from "./types.ts";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./CardTile.css";
 
 type CardTileProps = {
@@ -49,6 +47,22 @@ type CardTileProps = {
 
 // Keep hover-to-flip available for future reconsideration; the flip button is click-only for now.
 const ENABLE_CARD_ACTION_HOVER = false;
+
+// D-097: the popover itself (Radix Popover with its positioning) loads in
+// idle time after the first screen for signed-in users (preloadLikelyCode),
+// or when a tile with a popover renders; until then the button shows alone.
+const CardPopover = lazy(lazyParts.cardPopover);
+
+// D-097: the popovers' contents (with the form kit, TanStack Form and their
+// strings) load in idle time after the first screen (preloadLikelyCode), or
+// earlier when the pointer or focus reaches the button or the popover opens.
+const BinderCopiesPopover = lazy(lazyParts.binderPopover);
+const DeckCardPopover = lazy(lazyParts.deckPopover);
+
+/** Starts loading a popover's code; a failure is retried when it opens. */
+function preload(load: () => Promise<unknown>) {
+  load().catch(() => undefined);
+}
 
 // `label` is a key in the cards namespace (D-075).
 const CARD_ACTIONS = [
@@ -174,6 +188,16 @@ export default function CardTile({
             const hasPopover =
               (isBinderAction && canManageBinder) ||
               (isDeckAction && canManageDeck && Boolean(deckActions));
+            const popoverLoader = !hasPopover
+              ? undefined
+              : isBinderAction
+                ? lazyParts.binderPopover
+                : lazyParts.deckPopover;
+            const popoverFallback = (
+              <p className="binder-copy-popover__empty" role="status">
+                {t("tile.loadingPopover")}
+              </p>
+            );
             const button = (
               <button
                 type="button"
@@ -209,9 +233,16 @@ export default function CardTile({
                 }
                 disabled={isActionPending}
                 aria-busy={isActionPending || undefined}
-                // A popover button opens its popover (Popover.Trigger);
-                // the others, and these when signed out, call onAction.
-                onClick={hasPopover ? undefined : () => onAction?.(action, card)}
+                // A popover button opens its popover: also while the popover
+                // code still loads (D-097), then Popover.Trigger toggles it
+                // after this. The others, and these when signed out, call onAction.
+                onClick={() => {
+                  if (!hasPopover) onAction?.(action, card);
+                  else if (isBinderAction) setIsBinderPopoverOpen(true);
+                  else setIsDeckPopoverOpen(true);
+                }}
+                onPointerEnter={popoverLoader ? () => preload(popoverLoader) : undefined}
+                onFocus={popoverLoader ? () => preload(popoverLoader) : undefined}
               >
                 <Icon />
                 {isBinderAction && ownedBinderCount > 0 && (
@@ -229,34 +260,42 @@ export default function CardTile({
             return (
               <span key={action} className="browser-card__action-wrap">
                 {isBinderAction && hasPopover ? (
-                  <CardPopover open={isBinderPopoverOpen} onOpenChange={setIsBinderPopoverOpen} trigger={button}>
-                    <BinderCopiesPopover
-                      card={card}
-                      copies={binderCopies}
-                      binders={binders}
-                      deckCards={deckActions?.deckCards ?? []}
-                      decks={deckActions?.decks ?? []}
-                      isBusy={isBinderPending}
-                      onAdd={() => onAddBinderCopy?.(card)}
-                      onUpdate={(copy, values) =>
-                        onUpdateBinderCopy?.(copy, values) ?? Promise.resolve(false)
-                      }
-                      onDispose={(copy, status) => onDisposeBinderCopy?.(copy, status)}
-                      onRestore={(copy) => onRestoreBinderCopy?.(copy)}
-                      onDelete={(copy) => onDeleteBinderCopy?.(copy)}
-                      onClose={() => setIsBinderPopoverOpen(false)}
-                    />
-                  </CardPopover>
+                  <Suspense fallback={button}>
+                    <CardPopover open={isBinderPopoverOpen} onOpenChange={setIsBinderPopoverOpen} trigger={button}>
+                      <Suspense fallback={popoverFallback}>
+                        <BinderCopiesPopover
+                          card={card}
+                          copies={binderCopies}
+                          binders={binders}
+                          deckCards={deckActions?.deckCards ?? []}
+                          decks={deckActions?.decks ?? []}
+                          isBusy={isBinderPending}
+                          onAdd={() => onAddBinderCopy?.(card)}
+                          onUpdate={(copy, values) =>
+                            onUpdateBinderCopy?.(copy, values) ?? Promise.resolve(false)
+                          }
+                          onDispose={(copy, status) => onDisposeBinderCopy?.(copy, status)}
+                          onRestore={(copy) => onRestoreBinderCopy?.(copy)}
+                          onDelete={(copy) => onDeleteBinderCopy?.(copy)}
+                          onClose={() => setIsBinderPopoverOpen(false)}
+                        />
+                      </Suspense>
+                    </CardPopover>
+                  </Suspense>
                 ) : isDeckAction && hasPopover && deckActions ? (
-                  <CardPopover open={isDeckPopoverOpen} onOpenChange={setIsDeckPopoverOpen} trigger={button}>
-                    <DeckCardPopover
-                      card={card}
-                      copies={binderCopies}
-                      actions={deckActions}
-                      entryActions={deckEntryActions}
-                      onClose={() => setIsDeckPopoverOpen(false)}
-                    />
-                  </CardPopover>
+                  <Suspense fallback={button}>
+                    <CardPopover open={isDeckPopoverOpen} onOpenChange={setIsDeckPopoverOpen} trigger={button}>
+                      <Suspense fallback={popoverFallback}>
+                        <DeckCardPopover
+                          card={card}
+                          copies={binderCopies}
+                          actions={deckActions}
+                          entryActions={deckEntryActions}
+                          onClose={() => setIsDeckPopoverOpen(false)}
+                        />
+                      </Suspense>
+                    </CardPopover>
+                  </Suspense>
                 ) : (
                   button
                 )}

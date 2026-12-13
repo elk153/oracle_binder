@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useMemo, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import "../../locales/cards.ts";
@@ -15,7 +15,6 @@ import type { CardAction, CardBrowserCard } from "./types.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import BinderCopyDialog from "../binder/BinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
@@ -24,7 +23,12 @@ import useCardBrowserResults from "./useCardBrowserResults.ts";
 import SearchControls from "../search/SearchControls.tsx";
 import type { CardPlaceEntry, CardPlaces } from "../card-filters/types.ts";
 import HomeValueDashboard from "../value/HomeValueDashboard.tsx";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./CardBrowserPage.css";
+
+// D-097: the add-copy pop-up (form kit, TanStack Form) loads in idle time
+// after the first screen (preloadLikelyCode), or when first opened.
+const BinderCopyDialog = lazy(lazyParts.binderCopyDialog);
 
 type DeckEntryKind = "binder" | "proxy" | "virtual";
 
@@ -583,14 +587,16 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         />
       )}
       {binder.cardToAdd && (
-        <BinderCopyDialog
-          card={binder.cardToAdd}
-          binders={binder.binders}
-          decks={decks.decks}
-          onSave={binder.addCopy}
-          onClose={binder.closeAdd}
-          isSaving={binder.isPending}
-        />
+        <Suspense fallback={null}>
+          <BinderCopyDialog
+            card={binder.cardToAdd}
+            binders={binder.binders}
+            decks={decks.decks}
+            onSave={binder.addCopy}
+            onClose={binder.closeAdd}
+            isSaving={binder.isPending}
+          />
+        </Suspense>
       )}
     </section>
   );

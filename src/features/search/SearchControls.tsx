@@ -1,13 +1,18 @@
 import { useTranslation } from "react-i18next";
 import "../../locales/search.ts";
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import SearchSourceToggle from "./SearchSourceToggle.tsx";
 import NameAutocomplete from "./NameAutocomplete.tsx";
-import AdvancedSearchForm from "./AdvancedSearchForm.tsx";
 import type { SearchMode, SearchSource } from "./types.ts";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./SearchControls.css";
 import { SinglePillGroup } from "../controls/PillGroup.tsx";
+
+// D-097: the advanced search form (form kit, TanStack Form) loads in idle
+// time after the first screen (preloadLikelyCode), or when the advanced mode
+// is first shown, so Home and the simple search start without it.
+const AdvancedSearchForm = lazy(lazyParts.advancedSearch);
 
 type SearchControlsProps = {
   query: string;
@@ -97,7 +102,9 @@ export default function SearchControls({
         </p>
       )}
       {searchMode === "advanced" && (
-        <AdvancedSearchForm nameSuggestions={nameSuggestions} />
+        <Suspense fallback={<p role="status">{t("loadingForm")}</p>}>
+          <AdvancedSearchForm nameSuggestions={nameSuggestions} />
+        </Suspense>
       )}
     </section>
   );

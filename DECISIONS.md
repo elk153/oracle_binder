@@ -445,12 +445,19 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-097: Main bundle size regression
 
-- Status: Evaluating
+- Status: Implemented (2026-12-13)
 - Date: 2026-12-12
-- Decision: Find out why the main chunk grew from 807 kB (D-071 baseline, `docs/perf/d-071-measurements.md`) to 947 kB (275 kB gzip; review issue 6), using **rollup-plugin-visualizer**, and then lazy-load what grew. Whether to keep a size budget in CI is settled after the analysis.
-- Why: The build warns about the size again, and D-071's rule is that startup loads only what Home needs.
-- Alternatives considered (question answered on 2026-12-12): A note in D-071. A decided step that adds the visualizer and a CI size budget now.
-- Consequences: The visualizer is a devDependency (approval needed). Results are compared with D-071's measurements.
+- Decision: Find out why the main chunk grew from 807 kB (D-071 baseline, `docs/perf/d-071-measurements.md`; 218 kB gzip after D-071) to 947 kB (275 kB gzip; review issue 6), and by 13 Dec 2026, after D-096, to 1,098 kB (322 kB gzip), using **rollup-plugin-visualizer**; then lazy-load what Home does not need, and keep a size budget in CI.
+- Analysis (13 Dec 2026, visualizer on the production build): most of the main chunk is what Home needs (react-dom, react-router, Supabase, TanStack Query and Table, nuqs, i18next, the pill groups). Loaded at startup but not needed for Home: TanStack Form, the form kit and the card popovers' contents (about 30–35 kB gzip), Radix Popover with floating-ui and its layers (about 20 kB), and the strings of the three languages not in use (about 17 kB).
+- Chosen (2026-12-13), steps in one pull request:
+  - **D. Bundle report:** `rollup-plugin-visualizer` as a devDependency; `npm run analyze` builds in the `analyze` mode and writes `bundle-report.html` (gitignored).
+  - **A. Forms on demand:** the Binder copies and deck popovers' contents load on the first open, or when the pointer or focus reaches their button (a "Loading…" line shows meanwhile, then the × takes focus as before); the add-copy pop-up of Home and Search and the advanced search form load when first shown. TanStack Form and the form kit leave the main chunk (a 16 kB shared chunk, also used by the Binder, Decks and Scan pages). 322 → 299 kB.
+  - **B. Radix Popover on demand:** `CardPopover` loads when a tile with a popover renders, so signed-out visitors never download it; until it arrives the button shows alone, and a click on it then still opens the popover. 299 → 278 kB.
+  - **C. Strings per language:** English stays bundled (the fallback); French, Dutch and German are one file each with every namespace (about 8 kB gzip), loaded by `loadLanguage` only when chosen. `main.tsx` waits for it before the first render (no English flash), `LanguageProvider` before switching. 278 → 258 kB.
+  - **Preloaded in idle time:** so they are usually there before first use, `preloadLikelyCode` (`src/app/lazyPages.ts`, D-071's idle preload) fetches these parts once the first screen is done and the session is known: the popover, its contents and the add-copy pop-up when signed in, the advanced search form always, then the Binder, Decks and Favorites pages as before. The components load through the same functions (`lazyParts`). Checked on a production preview, signed out: the advanced search form and the form kit arrive about 1.8 s after Home, the popover code does not.
+  - **Budget:** `scripts/check-bundle-size.ts` (`npm run size`, a step of the CI build job) fails above 270 kB gzip (zlib level 9; Vite prints about 1 % more). Raising it is a recorded decision, after `npm run analyze`.
+- Alternatives considered: A note in D-071 only. Splitting Supabase (Realtime is needed on Home for signed-in users) or react-router (Home needs it). A warning instead of a failing budget. Loading every language per namespace (33 small files) instead of one file per language.
+- Consequences: The main chunk is 257.6 kB gzip (zlib level 9; Vite prints 260 kB), down from 322 kB, still above D-071's 218 kB: the rest is D-074 to D-096 features Home uses (pill groups, value dashboard, nuqs, more strings). A non-English first visit waits for one more file (about 8 kB) before the first paint; a popover or form opened before the idle preload finishes shows "Loading…" briefly. One more devDependency. Checked on a dev server with Playwright on 13 Dec 2026: French at startup (`<html lang="fr">`, French navbar), switching to German and back to English in Preferences, the advanced search form from `?s_mode=advanced`, and the card popovers through a temporary harness (not committed): first open (focus on ×), toggle, switching popovers and Escape. Not checked on the real pages signed in, nor on a slow network.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-098: Tests for hooks and components

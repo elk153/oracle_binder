@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { useContext, useId, useRef, type ReactElement, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
 import useSheetSwipe, { SHEET_WIDTH } from "../dialog/useSheetSwipe.ts";
 import { useIsWindowAtMost } from "./useWindowWidth.ts";
 import { CardPopoverContainerContext, CardPopoverFrameContext } from "./cardPopoverContext.ts";
@@ -78,13 +78,26 @@ type CardPopoverHeaderProps = {
 /** The header of a card popover: names it and, on a phone, takes the swipe. */
 export function CardPopoverHeader({ title, meta, closeLabel, onClose }: CardPopoverHeaderProps) {
   const frame = useContext(CardPopoverFrameContext);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // D-097: the contents load on the first open, after Radix moved focus into
+  // the still empty popover; the × then takes it, as it would have at once.
+  useEffect(() => {
+    const close = closeRef.current;
+    if (close && document.activeElement === close.closest(".card-popover")) close.focus();
+  }, []);
   return (
     <header className="binder-copy-popover__header" {...frame?.swipe}>
       <span id={frame?.titleId} className="binder-copy-popover__heading">
         <strong className="binder-copy-popover__title">{title}</strong>{" "}
         <span className="binder-copy-popover__meta">{meta}</span>
       </span>
-      <button type="button" className="binder-copy-popover__close" aria-label={closeLabel} onClick={onClose}>
+      <button
+        ref={closeRef}
+        type="button"
+        className="binder-copy-popover__close"
+        aria-label={closeLabel}
+        onClick={onClose}
+      >
         ×
       </button>
     </header>

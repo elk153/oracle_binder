@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# Bundle report of "npm run analyze" (D-097)
+bundle-report.html
 *.local
 
 # Editor directories and files
