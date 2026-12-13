@@ -81,7 +81,6 @@
     "oneDeleteFailed": "Could not delete the card",
     "popoverFailed": "Could not update $t(glossary:decks) for {{name}}",
     "deckCreated": "$t(glossary:deck) created.",
-    "chooseDeck": "Choose a $t(glossary:deck) first.",
     "chooseCopy": "Choose an owned $t(glossary:binder) copy.",
     "added": "Added {{name}} to the $t(glossary:deck).",
     "entryUpdated": "$t(glossary:deck) card updated.",

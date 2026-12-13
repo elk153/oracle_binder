@@ -7,13 +7,21 @@ import {
   useId,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { useTranslation } from "react-i18next";
 import "../../locales/forms.ts";
-import { FormLookContext, useFieldContext } from "./formContexts.ts";
+import { FormLookContext, useFieldContext, type FormLook } from "./formContexts.ts";
 import { currentMessage, type FormMessage } from "./formMessages.ts";
+
+/** The classes of a field's label and control, per look (forms.css, layout.css). */
+const LOOK_CLASSES: Record<FormLook, { label: string; control: string }> = {
+  plain: { label: "field", control: "field__input" },
+  soft: { label: "field field--soft", control: "field__input field__input--soft" },
+  page: { label: "page__label", control: "page__control" },
+};
 
 /** The field, its classes and the accessibility links to its message. */
 function useFieldParts<TValue>() {
@@ -25,8 +33,8 @@ function useFieldParts<TValue>() {
     field,
     message,
     messageId,
-    labelClass: look === "soft" ? "field field--soft" : "field",
-    controlClass: look === "soft" ? "field__input field__input--soft" : "field__input",
+    labelClass: LOOK_CLASSES[look].label,
+    controlClass: LOOK_CLASSES[look].control,
     controlProps: {
       onBlur: field.handleBlur,
       "aria-invalid": message ? true : undefined,
@@ -65,7 +73,11 @@ type LabelProps = {
 type InputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "value" | "onChange" | "onBlur" | "type" | "className"
-> & { controlClassName?: string };
+> & {
+  controlClassName?: string;
+  /** React 19 passes `ref` as a prop: it reaches the <input>. */
+  ref?: Ref<HTMLInputElement>;
+};
 
 function InputField({
   type,

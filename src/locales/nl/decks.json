@@ -81,7 +81,6 @@
     "oneDeleteFailed": "Kaart verwijderen is mislukt",
     "popoverFailed": "$t(glossary:decks) voor {{name}} bijwerken is mislukt",
     "deckCreated": "$t(glossary:deck) gemaakt.",
-    "chooseDeck": "Kies eerst een $t(glossary:deck).",
     "chooseCopy": "Kies een eigen $t(glossary:binder)-exemplaar.",
     "added": "{{name}} aan het $t(glossary:deck) toegevoegd.",
     "entryUpdated": "$t(glossary:deck)-kaart bijgewerkt.",

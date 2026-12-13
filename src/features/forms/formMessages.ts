@@ -6,8 +6,11 @@
 // person types something else.
 
 export type FormMessage = (
+  | { key: "nameRequired" }
   | { key: "priceInvalid" }
   | { key: "deckNeedsOwned" }
+  | { key: "deckRequired" }
+  | { key: "copyRequired" }
   | { key: "unknownSet"; set: string }
 ) & { forValue?: unknown };
 

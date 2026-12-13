@@ -2,7 +2,10 @@
   "errors": {
     "priceInvalid": "Gib einen Preis von 0 oder mehr ein.",
     "deckNeedsOwned": "Nur Exemplare im Besitz können in einem $t(glossary:deck) liegen.",
-    "unknownSet": "Unbekannte Edition „{{set}}“. Wähle eine aus den Vorschlägen."
+    "unknownSet": "Unbekannte Edition „{{set}}“. Wähle eine aus den Vorschlägen.",
+    "nameRequired": "Gib einen Namen ein.",
+    "deckRequired": "Wähle zuerst ein $t(glossary:deck).",
+    "copyRequired": "Wähle ein eigenes $t(glossary:binder)-Exemplar."
   },
   "sheet": {
     "handle": "Nach unten ziehen zum Schließen"

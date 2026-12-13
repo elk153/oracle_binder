@@ -23,6 +23,7 @@ import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Deck, DeckCard } from "./useDeckManagement.ts";
 import useDeckManagement from "./useDeckManagement.ts";
 import { createDeckEntryActions } from "./deckEntryActions.ts";
+import NewDeckForm from "./NewDeckForm.tsx";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import SelectionBar from "../selection/SelectionBar.tsx";
 import SelectionCheckbox from "../selection/SelectionCheckbox.tsx";
@@ -53,7 +54,6 @@ export default function DecksPage() {
   const [selectedDeckId, setSelectedDeckId] = useQueryState("deck", parseAsString);
   const { user } = useAuth();
   const [cardId, setCardId] = useState<string | null>(null);
-  const [newDeckName, setNewDeckName] = useState("");
   // Messages go to the app-wide notification stack (D-080).
   const notify = useNotify();
   // Selected deck entries (D-079). Unlike the Binder, every tile here is one
@@ -177,15 +177,14 @@ export default function DecksPage() {
     void setView("all");
   }
 
-  async function createDeck() {
-    const name = newDeckName.trim();
-    if (!name) return;
+  async function createDeck(name: string): Promise<boolean> {
     try {
       await decks.createDeck(name);
-      setNewDeckName("");
       notify.info(t("notices.created", { name }));
+      return true;
     } catch (error) {
       notify.error(tCommon("errors.withMessage", { failure: t("notices.createFailed"), message: errorText(error) }));
+      return false;
     }
   }
 
@@ -426,26 +425,15 @@ export default function DecksPage() {
 
       {view === "decks" && (
         <section className="deck-page__decks" aria-label={t("page.yourDecks")}>
-          <form
+          <NewDeckForm
+            look="page"
             className="deck-page__create"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createDeck();
-            }}
-          >
-            <label className="page__label">
-              {t("page.newDeck")}
-              <input
-                className="page__control"
-                value={newDeckName}
-                onChange={(event) => setNewDeckName(event.currentTarget.value)}
-                maxLength={100}
-              />
-            </label>
-            <button type="submit" className="page__control page__button" disabled={!newDeckName.trim() || decks.isPending} aria-busy={decks.isPending || undefined}>
-              {t("page.create")}
-            </button>
-          </form>
+            label={t("page.newDeck")}
+            submitLabel={t("page.create")}
+            submitClassName="page__control page__button"
+            isBusy={decks.isPending}
+            onCreate={createDeck}
+          />
 
           <div className="card-grid page__cover-grid">
             {decks.decks.map((deck) => {
