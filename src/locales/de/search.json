@@ -19,7 +19,6 @@
   "form": {
     "set": "Edition",
     "setPlaceholder": "Editionen suchen",
-    "unknownSet": "Unbekannte Edition „{{set}}“. Wähle eine aus den Vorschlägen.",
     "language": "Sprache",
     "anyLanguage": "Alle (Standard)",
     "typeLine": "Typzeile",

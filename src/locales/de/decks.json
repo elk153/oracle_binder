@@ -81,7 +81,6 @@
     "oneDeleteFailed": "Die Karte konnte nicht gelöscht werden",
     "popoverFailed": "$t(glossary:decks) für {{name}} konnten nicht aktualisiert werden",
     "deckCreated": "$t(glossary:deck) angelegt.",
-    "chooseDeck": "Wähle zuerst ein $t(glossary:deck).",
     "chooseCopy": "Wähle ein eigenes $t(glossary:binder)-Exemplar.",
     "added": "{{name}} zum $t(glossary:deck) hinzugefügt.",
     "entryUpdated": "$t(glossary:deck)-Karte aktualisiert.",

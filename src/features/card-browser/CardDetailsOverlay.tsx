@@ -28,6 +28,8 @@ import type { DeckEntryActions } from "../decks/deckEntryActions.ts";
 import type { CardAction, CardBrowserCard, CardBrowserFace } from "./types.ts";
 import { isCardBrowserCard } from "./types.ts";
 import "./CardDetailsOverlay.css";
+import { MultiPillGroup } from "../controls/PillGroup.tsx";
+import { CardPopoverContainerContext } from "./cardPopoverContext.ts";
 
 type CardDetailsOverlayProps = {
   cardId: string;
@@ -98,11 +100,12 @@ export default function CardDetailsOverlay({
   const { t: tGlossary } = useTranslation("glossary");
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const [popoverPortalTarget, setPopoverPortalTarget] =
-    useState<HTMLElement | null>(null);
+  // The card popovers of the printings are portaled into the overlay
+  // (CardPopoverContainerContext), so they stay inside its focus trap.
+  const [popoverContainer, setPopoverContainer] = useState<HTMLElement | null>(null);
   const setDialogRef = useCallback((element: HTMLElement | null) => {
     dialogRef.current = element;
-    setPopoverPortalTarget(element);
+    setPopoverContainer(element);
   }, []);
   const [selectedPrint, setSelectedPrint] = useState<CardBrowserCard | null>(null);
   const [faceIndex, setFaceIndex] = useState(0);
@@ -168,6 +171,8 @@ export default function CardDetailsOverlay({
   useEffect(() => {
     closeButtonRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
+      // An open card popover (Radix) handles Escape first and cancels it.
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") {
         onClose();
         return;
@@ -201,252 +206,244 @@ export default function CardDetailsOverlay({
   const languageName = (code: string | undefined) => displayLanguageName(code, i18n.language);
 
   return (
-    <section
-      ref={setDialogRef}
-      className="card-detail-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("details.dialog", { title })}
-    >
-      <header className="card-detail-overlay__toolbar">
-        <h2 className="card-detail-overlay__title">{title}</h2>
-        <button
-          ref={closeButtonRef}
-          type="button"
-          className="card-detail-overlay__close"
-          aria-label={t("details.close")}
-          onClick={onClose}
-        >
-          <IconClose />
-        </button>
-      </header>
+    <CardPopoverContainerContext value={popoverContainer}>
+      <section
+        ref={setDialogRef}
+        className="card-detail-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("details.dialog", { title })}
+      >
+        <header className="card-detail-overlay__toolbar">
+          <h2 className="card-detail-overlay__title">{title}</h2>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="card-detail-overlay__close"
+            aria-label={t("details.close")}
+            onClick={onClose}
+          >
+            <IconClose />
+          </button>
+        </header>
 
-      {!originalCard && cardQuery.isLoading && (
-        <p className="card-detail-overlay__message" role="status">
-          {t("details.loadingCard")}
-        </p>
-      )}
-      {!originalCard && cardQuery.error && (
-        <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
-          {t("details.cardFailed", { message: cardQuery.error.message })}
-        </p>
-      )}
-      {invalidCard && (
-        <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
-          {t("details.cardInvalid")}
-        </p>
-      )}
+        {!originalCard && cardQuery.isLoading && (
+          <p className="card-detail-overlay__message" role="status">
+            {t("details.loadingCard")}
+          </p>
+        )}
+        {!originalCard && cardQuery.error && (
+          <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
+            {t("details.cardFailed", { message: cardQuery.error.message })}
+          </p>
+        )}
+        {invalidCard && (
+          <p className="card-detail-overlay__message card-detail-overlay__message--error" role="alert">
+            {t("details.cardInvalid")}
+          </p>
+        )}
 
-      {originalCard && displayCard && contentCard && (
-        <div className="card-detail-overlay__columns">
-          <div className="card-detail-overlay__details">
-            <div
-              className={`card-detail__art${artCropImage ? "" : " card-detail__art--full"}`}
-            >
-              {artImage && (
-                <img
-                  className="card-detail__art-image"
-                  src={artImage}
-                  alt={t("details.illustrationFor", { name: activeFace?.name ?? displayCard.name })}
-                />
-              )}
-              <p
-                className={`card-detail__artist${artCropImage ? "" : " card-detail__artist--outside"}`}
+        {originalCard && displayCard && contentCard && (
+          <div className="card-detail-overlay__columns">
+            <div className="card-detail-overlay__details">
+              <div
+                className={`card-detail__art${artCropImage ? "" : " card-detail__art--full"}`}
               >
-                {t("details.illustrationBy", {
-                  artist: activeFace?.artist ?? displayCard.artist ?? t("details.unknownArtist"),
-                })}
-              </p>
+                {artImage && (
+                  <img
+                    className="card-detail__art-image"
+                    src={artImage}
+                    alt={t("details.illustrationFor", { name: activeFace?.name ?? displayCard.name })}
+                  />
+                )}
+                <p
+                  className={`card-detail__artist${artCropImage ? "" : " card-detail__artist--outside"}`}
+                >
+                  {t("details.illustrationBy", {
+                    artist: activeFace?.artist ?? displayCard.artist ?? t("details.unknownArtist"),
+                  })}
+                </p>
+              </div>
+
+              {nextFace && (
+                <div className="card-detail__flip-control">
+                  <button
+                    className="card-detail__flip-button"
+                    type="button"
+                    aria-label={t("details.flipTo", { name: nextFace.name })}
+                    onClick={() => setFaceIndex((index) => (index + 1) % faces.length)}
+                  >
+                    {t("details.flipTo", { name: nextFace.name })}
+                  </button>
+                </div>
+              )}
+
+              <div className="card-detail__renderer">
+                <CardRenderer
+                  key={`${displayCard.id}-${faceIndex}`}
+                  card={contentCard}
+                  textLanguage={textLanguage}
+                  showDetailsMetadata
+                  onOpenCard={onOpenCard}
+                />
+              </div>
+
+              {showsPrintedText && (
+                <div className="card-detail__text-language">
+                  <button
+                    className="card-detail__text-language-button"
+                    type="button"
+                    aria-pressed={textLanguage === "oracle"}
+                    onClick={() =>
+                      setTextLanguage((current) => (current === "printed" ? "oracle" : "printed"))
+                    }
+                  >
+                    {textLanguage === "printed"
+                      ? t("details.showEnglish")
+                      : t("details.showPrinted", {
+                          language: languageName(displayCard.lang) ?? t("details.printedText"),
+                        })}
+                  </button>
+                </div>
+              )}
+
+              <section className="card-detail__section">
+                <h3 className="card-detail__section-title">{t("details.rulings")}</h3>
+                {rulingsQuery.isLoading && <p role="status">{t("details.loadingRulings")}</p>}
+                {rulingsQuery.error && (
+                  <p className="card-detail__error" role="alert">
+                    {t("details.rulingsFailed", { message: rulingsQuery.error.message })}
+                  </p>
+                )}
+                {/* Rulings exist in English only (Scryfall has no other
+                    language), so they are marked lang="en" for screen readers
+                    and browser translation, with a note when the interface is
+                    in another language (D-075). */}
+                {!rulingsQuery.isLoading &&
+                  !rulingsQuery.error &&
+                  (rulingsQuery.data ?? []).length > 0 &&
+                  !i18n.language.startsWith("en") && (
+                    <p className="card-detail__rulings-note">{t("details.rulingsEnglishOnly")}</p>
+                  )}
+                {!rulingsQuery.isLoading && !rulingsQuery.error && (
+                  <ul className="card-detail__rulings">
+                    {(rulingsQuery.data ?? []).length > 0 ? (
+                      rulingsQuery.data?.map(({ id, source, date, ruling }, index) => (
+                        <li key={`${id}-${date}-${index}`} className="card-detail__ruling">
+                          <span lang="en">
+                            <OracleText text={ruling} container="span" />
+                          </span>
+                          <em>{` (${source}, ${formatDate(date, i18n.language) ?? date})`}</em>
+                        </li>
+                      ))
+                    ) : (
+                      <li className="card-detail__ruling">{t("details.noRulings")}</li>
+                    )}
+                  </ul>
+                )}
+              </section>
+
+              <section className="card-detail__section">
+                <h3 className="card-detail__section-title">{t("details.legalities")}</h3>
+                <div className="card-detail__legalities">
+                  {Object.entries(displayCard.legalities ?? {}).map(([format, legality]) => (
+                    <span
+                      key={format}
+                      className={`card-detail__legality card-detail__legality--${legality}`}
+                    >
+                      {format.replaceAll("_", " ")}:{" "}
+                      {isLegality(legality)
+                        ? tGlossary(`legality.${legality}`)
+                        : legality.replaceAll("_", " ")}
+                    </span>
+                  ))}
+                </div>
+              </section>
             </div>
 
-            {nextFace && (
-              <div className="card-detail__flip-control">
-                <button
-                  className="card-detail__flip-button"
-                  type="button"
-                  aria-label={t("details.flipTo", { name: nextFace.name })}
-                  onClick={() => setFaceIndex((index) => (index + 1) % faces.length)}
-                >
-                  {t("details.flipTo", { name: nextFace.name })}
-                </button>
-              </div>
-            )}
-
-            <div className="card-detail__renderer">
-              <CardRenderer
-                key={`${displayCard.id}-${faceIndex}`}
-                card={contentCard}
-                textLanguage={textLanguage}
-                showDetailsMetadata
-                onOpenCard={onOpenCard}
-              />
-            </div>
-
-            {showsPrintedText && (
-              <div className="card-detail__text-language">
-                <button
-                  className="card-detail__text-language-button"
-                  type="button"
-                  aria-pressed={textLanguage === "oracle"}
-                  onClick={() =>
-                    setTextLanguage((current) => (current === "printed" ? "oracle" : "printed"))
-                  }
-                >
-                  {textLanguage === "printed"
-                    ? t("details.showEnglish")
-                    : t("details.showPrinted", {
-                        language: languageName(displayCard.lang) ?? t("details.printedText"),
-                      })}
-                </button>
-              </div>
-            )}
-
-            <section className="card-detail__section">
-              <h3 className="card-detail__section-title">{t("details.rulings")}</h3>
-              {rulingsQuery.isLoading && <p role="status">{t("details.loadingRulings")}</p>}
-              {rulingsQuery.error && (
-                <p className="card-detail__error" role="alert">
-                  {t("details.rulingsFailed", { message: rulingsQuery.error.message })}
+            <section className="card-detail-overlay__prints" aria-label={t("details.prints")}>
+              {languages.length > 0 && (
+                <div className="card-detail__languages">
+                  <h3 id="card-detail-languages-title" className="card-detail__languages-title">
+                    {t("details.languages")}
+                  </h3>
+                  {/* The code on the pill, the full name in the tooltip and for
+                      screen readers. */}
+                  <MultiPillGroup
+                    className="card-detail__language-pills"
+                    pillClassName="card-detail__language"
+                    labelledBy="card-detail-languages-title"
+                    values={[...selectedLanguages]}
+                    onToggle={(code) => setChosenLanguages(toggleLanguage(selectedLanguages, code))}
+                    pills={languages.map((language) => {
+                      const label = t("details.languagePrintings", {
+                        language: languageName(language.code) ?? language.name,
+                        count: language.count,
+                      });
+                      return {
+                        value: language.code,
+                        label: language.code.toUpperCase(),
+                        ariaLabel: label,
+                        title: label,
+                      };
+                    })}
+                  />
+                </div>
+              )}
+              {printings.truncated && (
+                <p className="card-detail__languages-note">
+                  {t("details.showingFirst", { shown: prints.length, total: printings.totalCards ?? "…" })}
                 </p>
               )}
-              {/* Rulings exist in English only (Scryfall has no other
-                  language), so they are marked lang="en" for screen readers
-                  and browser translation, with a note when the interface is
-                  in another language (D-075). */}
-              {!rulingsQuery.isLoading &&
-                !rulingsQuery.error &&
-                (rulingsQuery.data ?? []).length > 0 &&
-                !i18n.language.startsWith("en") && (
-                  <p className="card-detail__rulings-note">{t("details.rulingsEnglishOnly")}</p>
-                )}
-              {!rulingsQuery.isLoading && !rulingsQuery.error && (
-                <ul className="card-detail__rulings">
-                  {(rulingsQuery.data ?? []).length > 0 ? (
-                    rulingsQuery.data?.map(({ id, source, date, ruling }, index) => (
-                      <li key={`${id}-${date}-${index}`} className="card-detail__ruling">
-                        <span lang="en">
-                          <OracleText text={ruling} container="span" />
-                        </span>
-                        <em>{` (${source}, ${formatDate(date, i18n.language) ?? date})`}</em>
-                      </li>
-                    ))
-                  ) : (
-                    <li className="card-detail__ruling">{t("details.noRulings")}</li>
+              {printings.isLoading && <p role="status">{t("details.loadingPrintings")}</p>}
+              {printings.error && (
+                <p className="card-detail__error" role="alert">
+                  {t("details.printingsFailed", { message: printings.error.message })}
+                </p>
+              )}
+              {invalidPrintData && (
+                <p className="card-detail__error" role="alert">
+                  {t("details.printsInvalid")}
+                </p>
+              )}
+              {!printings.isLoading && !printings.error && !invalidPrintData && (
+                <div className="card-detail__print-grid">
+                  {shownPrints.map((print) => (
+                    <PrintBox
+                      key={print.id}
+                      text={<PrintInfo card={print} title={print.set_name ?? t("details.unknownSet")} />}
+                    >
+                      <CardTile
+                        card={print}
+                        onSelect={setSelectedPrint}
+                        onAction={onAction}
+                        isFavorite={favoriteIds.has(print.id)}
+                        isFavoritePending={favoriteActionDisabled}
+                        binderCopies={binderCopiesByScryfallId.get(print.id) ?? []}
+                        binders={binders}
+                        isBinderPending={isBinderPending}
+                        canManageBinder={canManageBinder}
+                        onAddBinderCopy={onAddBinderCopy}
+                        onUpdateBinderCopy={onUpdateBinderCopy}
+                        onDisposeBinderCopy={onDisposeBinderCopy}
+                        onRestoreBinderCopy={onRestoreBinderCopy}
+                        onDeleteBinderCopy={onDeleteBinderCopy}
+                        deckActions={deckActions}
+                        deckEntryActions={deckEntryActions}
+                        canManageDeck={canManageDeck}
+                      />
+                    </PrintBox>
+                  ))}
+                  {prints.length === 0 && <p>{t("details.noPrintings")}</p>}
+                  {prints.length > 0 && shownPrints.length === 0 && (
+                    <p>{t("details.chooseLanguage")}</p>
                   )}
-                </ul>
+                </div>
               )}
             </section>
-
-            <section className="card-detail__section">
-              <h3 className="card-detail__section-title">{t("details.legalities")}</h3>
-              <div className="card-detail__legalities">
-                {Object.entries(displayCard.legalities ?? {}).map(([format, legality]) => (
-                  <span
-                    key={format}
-                    className={`card-detail__legality card-detail__legality--${legality}`}
-                  >
-                    {format.replaceAll("_", " ")}:{" "}
-                    {isLegality(legality)
-                      ? tGlossary(`legality.${legality}`)
-                      : legality.replaceAll("_", " ")}
-                  </span>
-                ))}
-              </div>
-            </section>
           </div>
-
-          <section className="card-detail-overlay__prints" aria-label={t("details.prints")}>
-            {languages.length > 0 && (
-              <div
-                className="card-detail__languages"
-                role="group"
-                aria-labelledby="card-detail-languages-title"
-              >
-                <h3 id="card-detail-languages-title" className="card-detail__languages-title">
-                  {t("details.languages")}
-                </h3>
-                {/* Toggle buttons (aria-pressed): the code on the pill, the
-                    full name in the tooltip and for screen readers. */}
-                {languages.map((language) => {
-                  const selected = selectedLanguages.has(language.code);
-                  const label = t("details.languagePrintings", {
-                    language: languageName(language.code) ?? language.name,
-                    count: language.count,
-                  });
-                  return (
-                    <button
-                      key={language.code}
-                      type="button"
-                      className={`card-detail__language${
-                        selected ? " card-detail__language--selected" : ""
-                      }`}
-                      aria-pressed={selected}
-                      aria-label={label}
-                      title={label}
-                      onClick={() =>
-                        setChosenLanguages(toggleLanguage(selectedLanguages, language.code))
-                      }
-                    >
-                      {language.code.toUpperCase()}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {printings.truncated && (
-              <p className="card-detail__languages-note">
-                {t("details.showingFirst", { shown: prints.length, total: printings.totalCards ?? "…" })}
-              </p>
-            )}
-            {printings.isLoading && <p role="status">{t("details.loadingPrintings")}</p>}
-            {printings.error && (
-              <p className="card-detail__error" role="alert">
-                {t("details.printingsFailed", { message: printings.error.message })}
-              </p>
-            )}
-            {invalidPrintData && (
-              <p className="card-detail__error" role="alert">
-                {t("details.printsInvalid")}
-              </p>
-            )}
-            {!printings.isLoading && !printings.error && !invalidPrintData && (
-              <div className="card-detail__print-grid">
-                {shownPrints.map((print) => (
-                  <PrintBox
-                    key={print.id}
-                    text={<PrintInfo card={print} title={print.set_name ?? t("details.unknownSet")} />}
-                  >
-                    <CardTile
-                      card={print}
-                      onSelect={setSelectedPrint}
-                      onAction={onAction}
-                      isFavorite={favoriteIds.has(print.id)}
-                      isFavoritePending={favoriteActionDisabled}
-                      binderCopies={binderCopiesByScryfallId.get(print.id) ?? []}
-                      binders={binders}
-                      isBinderPending={isBinderPending}
-                      canManageBinder={canManageBinder}
-                      onAddBinderCopy={onAddBinderCopy}
-                      onUpdateBinderCopy={onUpdateBinderCopy}
-                      onDisposeBinderCopy={onDisposeBinderCopy}
-                      onRestoreBinderCopy={onRestoreBinderCopy}
-                      onDeleteBinderCopy={onDeleteBinderCopy}
-                      deckActions={deckActions}
-                      deckEntryActions={deckEntryActions}
-                      canManageDeck={canManageDeck}
-                      popoverPortalTarget={popoverPortalTarget}
-                    />
-                  </PrintBox>
-                ))}
-                {prints.length === 0 && <p>{t("details.noPrintings")}</p>}
-                {prints.length > 0 && shownPrints.length === 0 && (
-                  <p>{t("details.chooseLanguage")}</p>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-    </section>
+        )}
+      </section>
+    </CardPopoverContainerContext>
   );
 }

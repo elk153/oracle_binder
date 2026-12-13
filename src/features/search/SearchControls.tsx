@@ -7,6 +7,7 @@ import NameAutocomplete from "./NameAutocomplete.tsx";
 import AdvancedSearchForm from "./AdvancedSearchForm.tsx";
 import type { SearchMode, SearchSource } from "./types.ts";
 import "./SearchControls.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
 type SearchControlsProps = {
   query: string;
@@ -67,19 +68,17 @@ export default function SearchControls({
         <div className="search-controls__source" role="group" aria-label={t("sourceGroup")}>
           <SearchSourceToggle value={searchSource} onToggle={setSource} />
         </div>
-        <div className="search-controls__mode" role="group" aria-label={t("typeGroup")}>
-          {(["simple", "advanced"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="search-controls__mode-button"
-              aria-pressed={searchMode === mode}
-              onClick={() => setMode(mode)}
-            >
-              {mode === "simple" ? t("simple") : t("advanced")}
-            </button>
-          ))}
-        </div>
+        <SinglePillGroup
+          className="search-controls__mode"
+          pillClassName="search-controls__mode-button"
+          label={t("typeGroup")}
+          value={searchMode}
+          onChange={setMode}
+          pills={[
+            { value: "simple", label: t("simple") },
+            { value: "advanced", label: t("advanced") },
+          ]}
+        />
       </div>
       {searchMode === "simple" && (
         <form className="search-controls__form" role="search" onSubmit={submitSearch}>

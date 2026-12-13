@@ -1,25 +1,11 @@
 /*
- * Binder dialogs (add copy, create/modify binder), the copy form and the two
- * card popovers (Binder copies, deck entries). Fields use .field--soft and
+ * Binder dialog contents (add and edit copy, create/modify binder; the frame
+ * is ModalDialog), the copy form and the two card popovers (Binder copies,
+ * deck entries; their box is CardPopover.css). Fields use .field--soft and
  * .field__input--soft from src/styles/forms.css; .binder-fields, .binder-button
  * and .binder-actions are shared by every form and popover of the feature.
  */
 
-.binder-dialog {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: min(100% - 2rem, 40rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: hidden;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-lg);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-  box-shadow: var(--eerie-glow);
-}
-
-.binder-dialog__header,
 .binder-copy-popover__header,
 .binder-copy-popover__copy-heading {
   display: flex;
@@ -28,23 +14,7 @@
   gap: 0.75rem;
 }
 
-.binder-dialog__header {
-  flex: 0 0 auto;
-  min-width: 0;
-  padding: 0.65rem 0.9rem;
-  border-bottom: 1px solid var(--surface-border);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-}
-
-.binder-dialog__title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  margin: 0;
-  font-size: 1rem;
-}
-
-/* Round × button in a dialog or popover header. */
-.binder-dialog__close,
+/* Round × button in a popover header. */
 .binder-copy-popover__close {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -56,15 +26,6 @@
   background: var(--bg-card);
   font: 0.85rem var(--font-ui);
   cursor: pointer;
-}
-
-.binder-dialog__close {
-  width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0.35rem;
-}
-
-.binder-copy-popover__close {
   width: 2rem;
   min-height: 2rem;
   padding: 0.25rem;
@@ -75,14 +36,6 @@
   display: grid;
   gap: 0.7rem;
   min-width: 0;
-}
-
-/* A form that is the scrolling body of a dialog. */
-.binder-dialog > .binder-fields {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.85rem 1rem 1rem;
 }
 
 .binder-button {
@@ -104,7 +57,7 @@
 }
 
 .binder-button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 
@@ -115,8 +68,26 @@
   gap: 0.4rem;
 }
 
+/* D-096: the copy form in a dialog (add or edit a copy). Wide enough for two
+   columns, so the whole form fits a laptop screen without scrolling; one
+   column in the phone sheet. */
+.binder-copy-dialog {
+  --modal-width: 46rem;
+}
+
+@media (min-width: 641px) {
+  .binder-copy-dialog .binder-copy-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .binder-copy-dialog .binder-copy-form__wide,
+  .binder-copy-dialog .binder-copy-form > .binder-actions {
+    grid-column: 1 / -1;
+  }
+}
+
 /* In a dialog the action row stays visible at the bottom while the form scrolls. */
-.binder-dialog > .binder-fields .binder-actions {
+.modal-dialog__body > .binder-fields > .binder-actions {
   position: sticky;
   bottom: -1rem;
   z-index: 1;
@@ -126,80 +97,36 @@
   background: color-mix(in srgb, var(--bg-header) 96%, transparent);
 }
 
-.binder-copy-form__price {
-  position: relative;
-  display: block;
-}
-
-.binder-copy-form__price-input {
-  padding-right: 3.5rem;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.binder-copy-form__price-input::-webkit-inner-spin-button,
-.binder-copy-form__price-input::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-.binder-copy-form__price-unit {
-  position: absolute;
-  top: 50%;
-  right: 0.75rem;
-  color: var(--text-secondary);
-  font: 0.8rem var(--font-ui);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.binder-copy-form__date {
-  color-scheme: light dark;
-}
-
-:root[data-theme="dark"] .binder-copy-form__date {
-  color-scheme: dark;
-}
-
-:root[data-theme="light"] .binder-copy-form__date {
-  color-scheme: light;
-}
-
 .binder-copy-form__notes {
   min-height: 5rem;
   resize: vertical;
 }
 
+/*
+ * The contents of a card popover; the box is .card-popover (CardPopover.css).
+ * They scroll as one, under a header that stays: an inner scrolling list
+ * under the deck forms was only a few lines high.
+ */
 .binder-copy-popover {
-  position: absolute;
-  z-index: var(--z-popover);
-  top: 0;
-  right: 100%;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: min(21rem, calc(100vw - 2rem));
-  max-height: min(38rem, calc(100dvh - 2rem));
-  overflow: hidden;
-  padding: 0.85rem;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-lg);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--eerie-glow);
-  font: 0.8rem var(--font-ui);
-  text-align: left;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .binder-copy-popover__header {
-  flex: 0 0 auto;
-  margin-bottom: 0.65rem;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-bottom: 0.65rem;
+  background: var(--bg-header);
+}
+
+.binder-copy-popover__heading {
+  min-width: 0;
 }
 
 .binder-copy-popover__title {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -211,12 +138,9 @@
 
 .binder-copy-popover__list {
   display: grid;
-  min-height: 0;
   gap: 0.6rem;
   margin: 0.7rem 0 0;
   padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
 }
 
@@ -233,21 +157,4 @@
 
 .binder-copy-popover__copy .binder-fields {
   margin-top: 0.5rem;
-}
-
-@media (max-width: 860px) {
-  .binder-dialog {
-    width: min(100% - 1.5rem, 40rem);
-    max-height: calc(100dvh - 1.5rem);
-  }
-
-  .binder-copy-popover {
-    position: fixed;
-    top: auto;
-    right: 0.75rem;
-    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-    left: 0.75rem;
-    width: auto;
-    max-height: min(38rem, calc(100dvh - 7rem - env(safe-area-inset-bottom, 0px)));
-  }
 }

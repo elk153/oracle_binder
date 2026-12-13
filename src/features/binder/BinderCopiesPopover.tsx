@@ -4,7 +4,9 @@ import { formatEur } from "../../i18n/format.ts";
 import { useState } from "react";
 import type { Tables } from "../../types/database.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
-import BinderCopyForm, { type CopyFormValues } from "./BinderCopyForm.tsx";
+import { CardPopoverHeader } from "../card-browser/CardPopover.tsx";
+import BinderCopyDialog from "./BinderCopyDialog.tsx";
+import type { CopyFormValues } from "./copyFormValues.ts";
 import type { BinderCopy } from "./useBinderCopies.ts";
 import type { Deck, DeckCard } from "../decks/useDeckManagement.ts";
 import "./Binder.css";
@@ -73,20 +75,22 @@ export default function BinderCopiesPopover({
   const ownedCopies = copies.filter((copy) => copy.status === "owned");
   const disposedCopies = copies.filter((copy) => copy.status !== "owned");
   const visibleCopies = showHistory ? copies : ownedCopies;
+  // D-096: Edit opens the copy form in a pop-up (two columns on a wide
+  // screen, a bottom sheet on a phone) instead of inside this popover.
+  const editingIndex = visibleCopies.findIndex((copy) => copy.id === editingCopyId);
+  const editingCopy = editingIndex >= 0 ? visibleCopies[editingIndex] : undefined;
 
   return (
     <section
       className="binder-copy-popover"
       aria-label={t("popover.label", { name: card.name })}
-      onPointerDown={(event) => event.stopPropagation()}
     >
-      <header className="binder-copy-popover__header">
-        <strong className="binder-copy-popover__title">{card.name}</strong>
-        <span className="binder-copy-popover__meta">{t("popover.owned", { count: ownedCopies.length })}</span>
-        <button type="button" className="binder-copy-popover__close" aria-label={t("popover.close")} onClick={onClose}>
-          ×
-        </button>
-      </header>
+      <CardPopoverHeader
+        title={card.name}
+        meta={t("popover.owned", { count: ownedCopies.length })}
+        closeLabel={t("popover.close")}
+        onClose={onClose}
+      />
       <div className="binder-actions">
         <button type="button" className="binder-button binder-button--primary" onClick={onAdd} disabled={isBusy}>
           {t("popover.addAnother")}
@@ -130,88 +134,88 @@ export default function BinderCopiesPopover({
                     </span>
                   )}
                 </div>
-                {editingCopyId === copy.id ? (
-                  <BinderCopyForm
-                    cardName={card.name}
-                    binders={binders}
-                    decks={decks}
-                    initialCopy={copy}
-                    initialDeckId={deckEntry?.deck_id}
-                    onSave={async (values) => {
-                      if (await onUpdate(copy, values)) {
-                        setEditingCopyId(null);
-                      }
-                    }}
-                    onCancel={() => setEditingCopyId(null)}
-                    isSaving={isBusy}
-                  />
-                ) : (
-                  <>
-                    <p className="binder-copy-popover__text">
-                      {describeCopy(copy, location, valueLabel, paid).join(" · ") ||
-                        t("popover.noDetails")}
-                    </p>
-                    <div className="binder-actions">
-                      <button
-                        type="button"
-                        className="binder-button binder-button--primary"
-                        onClick={() => setEditingCopyId(copy.id)}
-                        disabled={isBusy}
-                      >
-                        {tCommon("actions.edit")}
-                      </button>
-                      {copy.status === "owned" ? (
-                        <>
-                          <button
-                            className="binder-button"
-                            type="button"
-                            onClick={() => onDispose(copy, "sold")}
-                            disabled={isBusy}
-                          >
-                            {tCommon("status.sold")}
-                          </button>
-                          <button
-                            className="binder-button"
-                            type="button"
-                            onClick={() => onDispose(copy, "lost")}
-                            disabled={isBusy}
-                          >
-                            {tCommon("status.lost")}
-                          </button>
-                          <button
-                            className="binder-button"
-                            type="button"
-                            onClick={() => onDispose(copy, "given_away")}
-                            disabled={isBusy}
-                          >
-                            {tCommon("status.given_away")}
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          className="binder-button"
-                          type="button"
-                          onClick={() => onRestore(copy)}
-                          disabled={isBusy}
-                        >
-                          {t("popover.restore")}
-                        </button>
-                      )}
+                <p className="binder-copy-popover__text">
+                  {describeCopy(copy, location, valueLabel, paid).join(" · ") ||
+                    t("popover.noDetails")}
+                </p>
+                <div className="binder-actions">
+                  <button
+                    type="button"
+                    className="binder-button binder-button--primary"
+                    onClick={() => setEditingCopyId(copy.id)}
+                    disabled={isBusy}
+                  >
+                    {tCommon("actions.edit")}
+                  </button>
+                  {copy.status === "owned" ? (
+                    <>
                       <button
                         className="binder-button"
                         type="button"
-                        onClick={() => onDelete(copy)}
+                        onClick={() => onDispose(copy, "sold")}
                         disabled={isBusy}
                       >
-                        {tCommon("actions.delete")}
+                        {tCommon("status.sold")}
                       </button>
-                    </div>
-                  </>
-                )}
+                      <button
+                        className="binder-button"
+                        type="button"
+                        onClick={() => onDispose(copy, "lost")}
+                        disabled={isBusy}
+                      >
+                        {tCommon("status.lost")}
+                      </button>
+                      <button
+                        className="binder-button"
+                        type="button"
+                        onClick={() => onDispose(copy, "given_away")}
+                        disabled={isBusy}
+                      >
+                        {tCommon("status.given_away")}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="binder-button"
+                      type="button"
+                      onClick={() => onRestore(copy)}
+                      disabled={isBusy}
+                    >
+                      {t("popover.restore")}
+                    </button>
+                  )}
+                  <button
+                    className="binder-button"
+                    type="button"
+                    onClick={() => onDelete(copy)}
+                    disabled={isBusy}
+                  >
+                    {tCommon("actions.delete")}
+                  </button>
+                </div>
               </li>
             );
           })}
         </ul>
+      )}
+      {editingCopy && (
+        // Rendered inside the popover, so a click or focus in the dialog
+        // does not count as outside the popover (CardPopover).
+        <BinderCopyDialog
+          card={card}
+          binders={binders}
+          decks={decks}
+          edit={{
+            copy: editingCopy,
+            deckId: deckCards.find((entry) => entry.binder_card_id === editingCopy.id)?.deck_id,
+            number: editingIndex + 1,
+          }}
+          onSave={async (values) => {
+            if (await onUpdate(editingCopy, values)) setEditingCopyId(null);
+          }}
+          onClose={() => setEditingCopyId(null)}
+          isSaving={isBusy}
+        />
       )}
     </section>
   );

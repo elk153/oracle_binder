@@ -9,6 +9,7 @@ import {
 } from "./filterParams.ts";
 import type { UseQueryStatesReturn, inferParserType } from "nuqs";
 import useScrollVisibility from "../../hooks/useScrollVisibility.ts";
+import { MultiPillGroup } from "../controls/PillGroup.tsx";
 import { useTranslation } from "react-i18next";
 import { FILTER_CATEGORIES_BY_FEATURE } from "./filterCategories.ts";
 import "../../locales/filters.ts";
@@ -80,37 +81,29 @@ export default function CardFilters({
     >
       <h2 className="card-filters__heading">{t("label")}</h2>
       {categories.includes("colors") && (
-        <div className="card-filters__group" role="group" aria-label={t("colors")}>
-          {COLORS.map((color) => (
-            <button
-              className="card-filters__control"
-              key={color}
-              type="button"
-              aria-label={tGlossary(`color.${color}`)}
-              title={tGlossary(`color.${color}`)}
-              aria-pressed={filters.colors.includes(color)}
-              onClick={() => setFilters({ colors: toggle(filters.colors, color) })}
-            >
-              {tGlossary(`color.${color}`)}
-            </button>
-          ))}
-        </div>
+        <MultiPillGroup
+          className="card-filters__group"
+          pillClassName="card-filters__control"
+          label={t("colors")}
+          values={filters.colors}
+          onToggle={(color) => setFilters({ colors: toggle(filters.colors, color) })}
+          pills={COLORS.map((color) => ({
+            value: color,
+            label: tGlossary(`color.${color}`),
+            title: tGlossary(`color.${color}`),
+          }))}
+        />
       )}
 
       {categories.includes("rarity") && (
-        <div className="card-filters__group" role="group" aria-label={t("rarity")}>
-          {RARITIES.map((rarity) => (
-            <button
-              className="card-filters__control"
-              key={rarity}
-              type="button"
-              aria-pressed={filters.rarity.includes(rarity)}
-              onClick={() => setFilters({ rarity: toggle(filters.rarity, rarity) })}
-            >
-              {tGlossary(`rarity.${rarity}`)}
-            </button>
-          ))}
-        </div>
+        <MultiPillGroup
+          className="card-filters__group"
+          pillClassName="card-filters__control"
+          label={t("rarity")}
+          values={filters.rarity}
+          onToggle={(rarity) => setFilters({ rarity: toggle(filters.rarity, rarity) })}
+          pills={RARITIES.map((rarity) => ({ value: rarity, label: tGlossary(`rarity.${rarity}`) }))}
+        />
       )}
 
       {categories.includes("type") && (
@@ -125,39 +118,25 @@ export default function CardFilters({
       )}
 
       {categories.includes("place") && (
-        <div className="card-filters__group" role="group" aria-label={t("place")}>
-          {placeOptions.map(([value, label]) => (
-            <button
-              className="card-filters__control"
-              key={value}
-              type="button"
-              aria-pressed={filters.place.includes(value)}
-              onClick={() =>
-                setFilters({ place: toggle(filters.place, value) })
-              }
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <MultiPillGroup
+          className="card-filters__group"
+          pillClassName="card-filters__control"
+          label={t("place")}
+          values={filters.place}
+          onToggle={(place) => setFilters({ place: toggle(filters.place, place) })}
+          pills={placeOptions.map(([value, label]) => ({ value, label }))}
+        />
       )}
 
       {categories.includes("kind") && (
-        <div className="card-filters__group" role="group" aria-label={t("kind")}>
-          {CARD_KINDS.map((kind) => (
-            <button
-              className="card-filters__control"
-              key={kind}
-              type="button"
-              aria-pressed={filters.kind.includes(kind)}
-              onClick={() =>
-                setFilters({ kind: toggle(filters.kind, kind) })
-              }
-            >
-              {tGlossary(`kind.${kind}`)}
-            </button>
-          ))}
-        </div>
+        <MultiPillGroup
+          className="card-filters__group"
+          pillClassName="card-filters__control"
+          label={t("kind")}
+          values={filters.kind}
+          onToggle={(kind) => setFilters({ kind: toggle(filters.kind, kind) })}
+          pills={CARD_KINDS.map((kind) => ({ value: kind, label: tGlossary(`kind.${kind}`) }))}
+        />
       )}
 
       {categories.includes("sort") && (

@@ -107,6 +107,8 @@
   "copyForm": {
     "addTitle": "{{name}} aan collectie toevoegen",
     "closeAdd": "Exemplaar toevoegen sluiten",
+    "editTitle": "{{name}} bewerken, exemplaar {{number}}",
+    "closeEdit": "Exemplaar bewerken sluiten",
     "card": "Kaart",
     "storage": "Bewaarplaats",
     "status": "Status",

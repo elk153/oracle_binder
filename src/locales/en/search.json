@@ -19,7 +19,6 @@
   "form": {
     "set": "Set",
     "setPlaceholder": "Search set names",
-    "unknownSet": "Unknown set “{{set}}”. Pick one from the suggestions.",
     "language": "Language",
     "anyLanguage": "Any (default)",
     "typeLine": "Type line",

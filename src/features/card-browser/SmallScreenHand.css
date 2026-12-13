@@ -143,7 +143,7 @@
 
 .small-hand__arrow:disabled {
   opacity: 0.3;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .small-hand__mini {

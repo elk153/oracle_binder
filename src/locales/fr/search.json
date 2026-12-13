@@ -19,7 +19,6 @@
   "form": {
     "set": "Extension",
     "setPlaceholder": "Rechercher une extension",
-    "unknownSet": "Extension inconnue « {{set}} ». Choisissez-en une parmi les suggestions.",
     "language": "Langue",
     "anyLanguage": "Toutes (par défaut)",
     "typeLine": "Ligne de type",

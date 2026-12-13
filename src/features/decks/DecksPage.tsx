@@ -18,11 +18,12 @@ import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useScryfallCardsForIds from "../../hooks/useScryfallCardsForIds.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import AddBinderCopyDialog from "../binder/AddBinderCopyDialog.tsx";
+import BinderCopyDialog from "../binder/BinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Deck, DeckCard } from "./useDeckManagement.ts";
 import useDeckManagement from "./useDeckManagement.ts";
 import { createDeckEntryActions } from "./deckEntryActions.ts";
+import NewDeckForm from "./NewDeckForm.tsx";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import SelectionBar from "../selection/SelectionBar.tsx";
 import SelectionCheckbox from "../selection/SelectionCheckbox.tsx";
@@ -39,6 +40,7 @@ import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
 import { getDeckCover } from "./deckCover.ts";
 import "./DecksPage.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
 const DECK_VIEWS = ["all", "decks"] as const;
 export default function DecksPage() {
@@ -53,7 +55,6 @@ export default function DecksPage() {
   const [selectedDeckId, setSelectedDeckId] = useQueryState("deck", parseAsString);
   const { user } = useAuth();
   const [cardId, setCardId] = useState<string | null>(null);
-  const [newDeckName, setNewDeckName] = useState("");
   // Messages go to the app-wide notification stack (D-080).
   const notify = useNotify();
   // Selected deck entries (D-079). Unlike the Binder, every tile here is one
@@ -177,15 +178,14 @@ export default function DecksPage() {
     void setView("all");
   }
 
-  async function createDeck() {
-    const name = newDeckName.trim();
-    if (!name) return;
+  async function createDeck(name: string): Promise<boolean> {
     try {
       await decks.createDeck(name);
-      setNewDeckName("");
       notify.info(t("notices.created", { name }));
+      return true;
     } catch (error) {
       notify.error(tCommon("errors.withMessage", { failure: t("notices.createFailed"), message: errorText(error) }));
+      return false;
     }
   }
 
@@ -363,24 +363,17 @@ export default function DecksPage() {
     <section className="page deck-page">
       <header className="page__heading">
         <h1 className="page__title">{tGlossary("decks")}</h1>
-        <div className="deck-page__view-switch" role="group" aria-label={t("page.viewGroup")}>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "all"}
-            onClick={() => void setView("all")}
-          >
-            {t("page.allCards")}
-          </button>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "decks"}
-            onClick={() => void setView("decks")}
-          >
-            {t("page.decks")}
-          </button>
-        </div>
+        <SinglePillGroup
+          className="deck-page__view-switch"
+          pillClassName="page__control page__button"
+          label={t("page.viewGroup")}
+          value={view}
+          onChange={(next) => void setView(next)}
+          pills={[
+            { value: "all", label: t("page.allCards") },
+            { value: "decks", label: t("page.decks") },
+          ]}
+        />
       </header>
 
       {decks.error && (
@@ -426,26 +419,15 @@ export default function DecksPage() {
 
       {view === "decks" && (
         <section className="deck-page__decks" aria-label={t("page.yourDecks")}>
-          <form
+          <NewDeckForm
+            look="page"
             className="deck-page__create"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createDeck();
-            }}
-          >
-            <label className="page__label">
-              {t("page.newDeck")}
-              <input
-                className="page__control"
-                value={newDeckName}
-                onChange={(event) => setNewDeckName(event.currentTarget.value)}
-                maxLength={100}
-              />
-            </label>
-            <button type="submit" className="page__control page__button" disabled={!newDeckName.trim() || decks.isPending}>
-              {t("page.create")}
-            </button>
-          </form>
+            label={t("page.newDeck")}
+            submitLabel={t("page.create")}
+            submitClassName="page__control page__button"
+            isBusy={decks.isPending}
+            onCreate={createDeck}
+          />
 
           <div className="card-grid page__cover-grid">
             {decks.decks.map((deck) => {
@@ -477,6 +459,7 @@ export default function DecksPage() {
                         type="button"
                         className="page__control page__button page__card-action"
                         disabled={decks.isPending}
+                        aria-busy={decks.isPending || undefined}
                         onClick={() => void renameDeck(deck)}
                       >
                         {t("page.rename")}
@@ -485,6 +468,7 @@ export default function DecksPage() {
                         type="button"
                         className="page__control page__button page__card-action"
                         disabled={decks.isPending}
+                        aria-busy={decks.isPending || undefined}
                         onClick={() => void deleteDeck(deck)}
                       >
                         {tCommon("actions.delete")}
@@ -768,7 +752,7 @@ export default function DecksPage() {
       )}
 
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
+        <BinderCopyDialog
           card={binder.cardToAdd}
           binders={binder.binders}
           decks={decks.decks}

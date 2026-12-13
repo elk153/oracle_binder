@@ -7,6 +7,7 @@ import type cards from "../locales/en/cards.json";
 import type common from "../locales/en/common.json";
 import type decks from "../locales/en/decks.json";
 import type filters from "../locales/en/filters.json";
+import type forms from "../locales/en/forms.json";
 import type glossary from "../locales/en/glossary.json";
 import type preferences from "../locales/en/preferences.json";
 import type scan from "../locales/en/scan.json";
@@ -22,6 +23,7 @@ declare module "i18next" {
       common: typeof common;
       decks: typeof decks;
       filters: typeof filters;
+      forms: typeof forms;
       glossary: typeof glossary;
       preferences: typeof preferences;
       scan: typeof scan;

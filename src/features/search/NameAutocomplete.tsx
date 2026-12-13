@@ -8,6 +8,9 @@ type NameAutocompleteProps = {
   names: readonly string[];
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
+  /** Marks the input invalid (D-096: the Set field's unknown-set message). */
+  invalid?: boolean;
 };
 
 export default function NameAutocomplete({
@@ -16,6 +19,8 @@ export default function NameAutocomplete({
   names,
   value,
   onChange,
+  onBlur,
+  invalid,
 }: NameAutocompleteProps) {
   const { t } = useTranslation("search");
   const listId = `name-suggestions-${useId()}`;
@@ -46,6 +51,8 @@ export default function NameAutocomplete({
         placeholder={placeholder ?? t("namePlaceholder")}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onBlur={onBlur}
+        aria-invalid={invalid || undefined}
         autoComplete="off"
       />
       <datalist id={`${listId}-options`}>

@@ -15,7 +15,7 @@ import type { CardAction, CardBrowserCard } from "./types.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import AddBinderCopyDialog from "../binder/AddBinderCopyDialog.tsx";
+import BinderCopyDialog from "../binder/BinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
@@ -583,7 +583,7 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         />
       )}
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
+        <BinderCopyDialog
           card={binder.cardToAdd}
           binders={binder.binders}
           decks={decks.decks}
