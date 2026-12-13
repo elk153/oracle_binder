@@ -1,32 +1,28 @@
 import { useTranslation } from "react-i18next";
+import { useStore } from "@tanstack/react-form";
 import useCopyValueLabel, { useLanguageOptions } from "./useCopyValueLabel.ts";
-import { useState, type FormEvent } from "react";
 import type { Tables } from "../../types/database.ts";
-import type {
-  BinderCopy,
-  BinderCopyUpdate,
-} from "./useBinderCopies.ts";
+import type { BinderCopy } from "./useBinderCopies.ts";
 import type { Deck } from "../decks/useDeckManagement.ts";
+import { useAppForm } from "../forms/useAppForm.ts";
+import type { SelectOption } from "../forms/fields.tsx";
 import {
   ACQUISITION_FORMATS,
   ACQUISITION_TYPES,
   CONDITIONS,
   FINISHES,
-  optionalText,
 } from "./copyOptions.ts";
+import {
+  isValidPrice,
+  isValidStorage,
+  toCopyDraft,
+  toCopyValues,
+  type CopyFormValues,
+} from "./copyFormValues.ts";
+
+export type { CopyFormValues } from "./copyFormValues.ts";
 
 type Binder = Tables<"binders">;
-export type CopyFormValues = Omit<
-  BinderCopyUpdate,
-  | "id"
-  | "user_id"
-  | "scryfall_id"
-  | "rarity"
-  | "created_at"
-  | "updated_at"
-  | "disposed_at"
-  | "disposal_price"
-> & { deck_id?: string | null };
 
 type BinderCopyFormProps = {
   cardName: string;
@@ -43,17 +39,12 @@ type BinderCopyFormProps = {
 
 const COPY_STATUSES = ["owned", "sold", "lost", "given_away"] as const;
 
-function dateInputValue(value: string | null | undefined): string {
-  return value ? value.slice(0, 10) : "";
-}
-
-function optionsWithCurrent(options: readonly string[], current: string): string[] {
-  return current && !options.includes(current)
-    ? [...options, current]
-    : [...options];
-}
-
-
+/**
+ * D-096: the copy fields, on the shared form kit (TanStack Form). In edit
+ * mode Save stays off until a field differs from the saved copy; the price
+ * and the deck storage (owned copies only, re-checked when the status
+ * changes) show their message under the field.
+ */
 export default function BinderCopyForm({
   cardName,
   binders,
@@ -75,228 +66,174 @@ export default function BinderCopyForm({
     COPY_STATUSES.some((known) => known === value)
       ? tCommon(`status.${value as (typeof COPY_STATUSES)[number]}`)
       : value.replaceAll("_", " ");
-  const [storageLocation, setStorageLocation] = useState(
-    initialDeckId
-      ? `deck:${initialDeckId}`
-      : initialCopy?.binder_id
-        ? `binder:${initialCopy.binder_id}`
-        : "loose",
-  );
-  const [status, setStatus] = useState(initialCopy?.status ?? "owned");
-  const [acquisitionType, setAcquisitionType] = useState(
-    initialCopy?.acquisition_type ?? "",
-  );
-  const [acquisitionFormat, setAcquisitionFormat] = useState(
-    initialCopy?.acquisition_format ?? "",
-  );
-  const [condition, setCondition] = useState(initialCopy?.condition ?? "");
-  const [finish, setFinish] = useState(initialCopy?.finish ?? "");
-  const [language, setLanguage] = useState(initialCopy?.language ?? initialLanguage ?? "");
-  const [purchasePrice, setPurchasePrice] = useState(
-    initialCopy?.purchase_price?.toString() ?? "",
-  );
-  const [acquiredAt, setAcquiredAt] = useState(
-    dateInputValue(initialCopy?.acquired_at),
-  );
-  const [location, setLocation] = useState(initialCopy?.location ?? "");
-  const [notes, setNotes] = useState(initialCopy?.notes ?? "");
+  const valueOptions = (values: readonly string[]): SelectOption[] =>
+    values.map((value) => ({ value, label: valueLabel(value) }));
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const price = purchasePrice.trim() ? Number(purchasePrice) : null;
-    if (price !== null && (!Number.isFinite(price) || price < 0)) return;
-
-    const [destinationType, destinationId] = storageLocation.split(":");
-    onSave({
-      binder_id:
-        destinationType === "binder" ? destinationId || null : null,
-      deck_id: destinationType === "deck" ? destinationId || null : null,
-      status,
-      acquisition_type: optionalText(acquisitionType),
-      acquisition_format: optionalText(acquisitionFormat),
-      condition: optionalText(condition),
-      finish: optionalText(finish),
-      language: optionalText(language),
-      purchase_price: price,
-      acquired_at: acquiredAt ? `${acquiredAt}T00:00:00.000Z` : null,
-      location: optionalText(location),
-      notes: optionalText(notes),
-    });
-  }
+  const form = useAppForm({
+    defaultValues: toCopyDraft(initialCopy, initialDeckId, initialLanguage),
+    onSubmit: ({ value }) => {
+      if (!isSaving) onSave(toCopyValues(value));
+    },
+  });
+  const status = useStore(form.store, (state) => state.values.status);
 
   return (
-    <form className="binder-fields binder-copy-form" onSubmit={submit}>
-      <label className="field field--soft">
-        {t("copyForm.card")}
-        <input className="field__input field__input--soft" value={cardName} readOnly />
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.storage")}
-        <select
-          className="field__input field__input--soft"
-          value={storageLocation}
-          onChange={(event) => setStorageLocation(event.currentTarget.value)}
-        >
-          <option value="loose">{tGlossary("loose")}</option>
-          {binders.length > 0 && (
-            <optgroup label={tGlossary("binders")}>
-              {binders.map((binder) => (
-                <option key={binder.id} value={`binder:${binder.id}`}>
-                  {binder.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {decks.length > 0 && (
-            <optgroup label={tGlossary("decks")}>
-              {decks.map((deck) => (
-                <option
-                  key={deck.id}
-                  value={`deck:${deck.id}`}
-                  disabled={status !== "owned"}
-                >
-                  {deck.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-      </label>
-      {initialCopy ? (
+    <form.AppForm>
+      <form.Form look="soft" className="binder-fields binder-copy-form">
         <label className="field field--soft">
-          {t("copyForm.status")}
-          <select
-            className="field__input field__input--soft"
-            value={status}
-            onChange={(event) => setStatus(event.currentTarget.value)}
+          {t("copyForm.card")}
+          <input className="field__input field__input--soft" value={cardName} readOnly />
+        </label>
+        <form.AppField
+          name="storageLocation"
+          validators={{
+            onChangeListenTo: ["status"],
+            onChange: ({ value, fieldApi }) =>
+              isValidStorage(value, fieldApi.form.getFieldValue("status"))
+                ? undefined
+                : ({ key: "deckNeedsOwned" } as const),
+          }}
+        >
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.storage")}
+              options={[{ value: "loose", label: tGlossary("loose") }]}
+            >
+              {binders.length > 0 && (
+                <optgroup label={tGlossary("binders")}>
+                  {binders.map((binder) => (
+                    <option key={binder.id} value={`binder:${binder.id}`}>
+                      {binder.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {decks.length > 0 && (
+                <optgroup label={tGlossary("decks")}>
+                  {decks.map((deck) => (
+                    <option key={deck.id} value={`deck:${deck.id}`} disabled={status !== "owned"}>
+                      {deck.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </field.SelectField>
+          )}
+        </form.AppField>
+        {initialCopy ? (
+          <form.AppField name="status">
+            {(field) => (
+              <field.SelectField
+                label={t("copyForm.status")}
+                options={COPY_STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
+                currentLabel={statusLabel}
+              />
+            )}
+          </form.AppField>
+        ) : (
+          <label className="field field--soft">
+            {t("copyForm.status")}
+            <input className="field__input field__input--soft" value={tCommon("status.owned")} readOnly />
+          </label>
+        )}
+        <form.AppField name="acquisitionType">
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.acquisitionType")}
+              placeholder={t("copyForm.selectType")}
+              options={valueOptions(ACQUISITION_TYPES)}
+              currentLabel={valueLabel}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="acquisitionFormat">
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.acquisitionFormat")}
+              placeholder={t("copyForm.selectFormat")}
+              options={valueOptions(ACQUISITION_FORMATS)}
+              currentLabel={valueLabel}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="condition">
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.condition")}
+              placeholder={t("copyForm.selectCondition")}
+              options={valueOptions(CONDITIONS)}
+              currentLabel={valueLabel}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="finish">
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.finish")}
+              placeholder={t("copyForm.selectFinish")}
+              options={valueOptions(FINISHES)}
+              currentLabel={valueLabel}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="language">
+          {(field) => (
+            <field.SelectField
+              label={t("copyForm.language")}
+              placeholder={t("copyForm.selectLanguage")}
+              options={valueOptions(languageOptions)}
+              currentLabel={valueLabel}
+            />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="purchasePrice"
+          validators={{
+            onChange: ({ value }) =>
+              isValidPrice(value) ? undefined : ({ key: "priceInvalid" } as const),
+          }}
+        >
+          {(field) => (
+            <field.NumberField
+              label={t("copyForm.price")}
+              unit="EUR"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="acquiredAt">
+          {(field) => <field.DateField label={t("copyForm.acquired")} />}
+        </form.AppField>
+        <form.AppField name="location">
+          {(field) => <field.TextField label={t("copyForm.location")} maxLength={200} />}
+        </form.AppField>
+        <form.AppField name="notes">
+          {(field) => (
+            <field.TextAreaField
+              label={t("copyForm.notes")}
+              className="binder-copy-form__wide"
+              controlClassName="binder-copy-form__notes"
+              rows={2}
+              maxLength={2000}
+            />
+          )}
+        </form.AppField>
+        <div className="binder-actions">
+          <form.SubmitButton
+            className="binder-button binder-button--primary"
+            isBusy={isSaving}
+            busyLabel={tCommon("actions.saving")}
+            requireChange={initialCopy !== undefined}
           >
-            {optionsWithCurrent(COPY_STATUSES, status).map((value) => (
-              <option key={value} value={value}>
-                {statusLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <label className="field field--soft">
-          {t("copyForm.status")}
-          <input className="field__input field__input--soft" value={tCommon("status.owned")} readOnly />
-        </label>
-      )}
-      <label className="field field--soft">
-        {t("copyForm.acquisitionType")}
-        <select
-          className="field__input field__input--soft"
-          value={acquisitionType}
-          onChange={(event) => setAcquisitionType(event.currentTarget.value)}
-        >
-          <option value="">{t("copyForm.selectType")}</option>
-          {optionsWithCurrent(ACQUISITION_TYPES, acquisitionType).map((value) => (
-            <option key={value} value={value}>
-              {valueLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.acquisitionFormat")}
-        <select
-          className="field__input field__input--soft"
-          value={acquisitionFormat}
-          onChange={(event) => setAcquisitionFormat(event.currentTarget.value)}
-        >
-          <option value="">{t("copyForm.selectFormat")}</option>
-          {optionsWithCurrent(ACQUISITION_FORMATS, acquisitionFormat).map((value) => (
-            <option key={value} value={value}>
-              {valueLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.condition")}
-        <select
-          className="field__input field__input--soft"
-          value={condition}
-          onChange={(event) => setCondition(event.currentTarget.value)}
-        >
-          <option value="">{t("copyForm.selectCondition")}</option>
-          {optionsWithCurrent(CONDITIONS, condition).map((value) => (
-            <option key={value} value={value}>
-              {valueLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.finish")}
-        <select
-          className="field__input field__input--soft"
-          value={finish}
-          onChange={(event) => setFinish(event.currentTarget.value)}
-        >
-          <option value="">{t("copyForm.selectFinish")}</option>
-          {optionsWithCurrent(FINISHES, finish).map((value) => (
-            <option key={value} value={value}>
-              {valueLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.language")}
-        <select
-          className="field__input field__input--soft"
-          value={language}
-          onChange={(event) => setLanguage(event.currentTarget.value)}
-        >
-          <option value="">{t("copyForm.selectLanguage")}</option>
-          {optionsWithCurrent(languageOptions, language).map((value) => (
-            <option key={value} value={value}>
-              {valueLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.price")}
-        <span className="binder-copy-form__price">
-          <input
-            className="field__input field__input--soft binder-copy-form__price-input"
-            type="number"
-            min="0"
-            step="0.01"
-            value={purchasePrice}
-            onChange={(event) => setPurchasePrice(event.currentTarget.value)}
-          />
-          <span className="binder-copy-form__price-unit" aria-hidden="true">EUR</span>
-        </span>
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.acquired")}
-        <input
-          className="field__input field__input--soft binder-copy-form__date"
-          type="date"
-          value={acquiredAt}
-          onChange={(e) => setAcquiredAt(e.currentTarget.value)}
-        />
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.location")}
-        <input className="field__input field__input--soft" value={location} onChange={(e) => setLocation(e.currentTarget.value)} />
-      </label>
-      <label className="field field--soft">
-        {t("copyForm.notes")}
-        <textarea className="field__input field__input--soft binder-copy-form__notes" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} rows={2} />
-      </label>
-      <div className="binder-actions">
-        <button type="submit" className="binder-button binder-button--primary" disabled={isSaving}>
-          {isSaving ? tCommon("actions.saving") : t("copyForm.save")}
-        </button>
-        <button type="button" className="binder-button" onClick={onCancel} disabled={isSaving}>
-          {tCommon("actions.cancel")}
-        </button>
-      </div>
-    </form>
+            {t("copyForm.save")}
+          </form.SubmitButton>
+          <button type="button" className="binder-button" onClick={onCancel} disabled={isSaving}>
+            {tCommon("actions.cancel")}
+          </button>
+        </div>
+      </form.Form>
+    </form.AppForm>
   );
 }

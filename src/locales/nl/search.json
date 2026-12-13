@@ -19,7 +19,6 @@
   "form": {
     "set": "Set",
     "setPlaceholder": "Setnamen zoeken",
-    "unknownSet": "Onbekende set ‘{{set}}’. Kies er een uit de suggesties.",
     "language": "Taal",
     "anyLanguage": "Alle (standaard)",
     "typeLine": "Typeregel",
@@ -50,5 +49,6 @@
     "selectedFormats": "Gekozen formats",
     "remove": "{{entry}} verwijderen",
     "listsUnavailable": "Sommige lijsten zijn niet beschikbaar: {{messages}}"
-  }
+  },
+  "loadingForm": "Geavanceerd zoeken wordt geladen…"
 }

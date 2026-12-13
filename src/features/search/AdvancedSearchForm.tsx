@@ -1,14 +1,23 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { useQueryStates } from "nuqs";
 import useFetchUrl from "../../hooks/useFetchUrl.ts";
 import useCardSymbols, { type CardSymbol } from "../../hooks/useCardSymbols.ts";
-import { isScryfallSet, type ScryfallSet } from "../card-browser/mulliganSets.ts";
+import { isScryfallSet } from "../card-browser/mulliganSets.ts";
 import { useTranslation } from "react-i18next";
 import { CARD_LANGUAGES } from "../cardLanguages.ts";
 import { displayLanguageName } from "../../i18n/languageNames.ts";
 import "../../locales/search.ts";
+import { FieldMessage } from "../forms/fields.tsx";
+import { currentMessage, type FormMessage } from "../forms/formMessages.ts";
+import { useAppForm } from "../forms/useAppForm.ts";
 import NameAutocomplete from "./NameAutocomplete.tsx";
 import { advancedSearchParsers } from "./advancedSearchParams.ts";
+import {
+  EMPTY_DRAFT,
+  setCodeFor,
+  toDraft,
+  toFilters,
+} from "./advancedSearchDraft.ts";
 import { isValidManaSequence } from "./toScryfallQuery.ts";
 import {
   ADVANCED_COLORS,
@@ -18,87 +27,12 @@ import {
   IDENTITY_OPERATORS,
   SCRYFALL_FORMATS,
   SEARCH_LANGUAGES,
-  type AdvancedColor,
-  type AdvancedRarity,
-  type AdvancedSearchFilters,
-  type ColorOperator,
   type FormatFilter,
   type FormatLegality,
-  type IdentityOperator,
-  type SearchLanguage,
 } from "./types.ts";
 import "./AdvancedSearchForm.css";
 
-
-/**
- * What the person is typing. It is only copied to the URL when they press
- * Search (D-050: one request per search, not one per keystroke). Prices stay
- * strings here because an empty <input> is "", not null.
- */
-type Draft = {
-  name: string;
-  set: string;
-  lang: SearchLanguage | "";
-  text: string;
-  type: string;
-  flavor: string;
-  colors: AdvancedColor[];
-  colorsOp: ColorOperator;
-  identity: AdvancedColor[];
-  identityOp: IdentityOperator;
-  mana: string;
-  formats: FormatFilter[];
-  rarity: AdvancedRarity[];
-  priceMin: string;
-  priceMax: string;
-};
-
-const EMPTY_DRAFT: Draft = {
-  name: "",
-  set: "",
-  lang: "",
-  text: "",
-  type: "",
-  flavor: "",
-  colors: [],
-  colorsOp: "includes",
-  identity: [],
-  identityOp: "includes",
-  mana: "",
-  formats: [],
-  rarity: [],
-  priceMin: "",
-  priceMax: "",
-};
-
 const NO_DATA: unknown[] = [];
-
-/** Builds the form's starting values from the filters currently in the URL. */
-function toDraft(
-  filters: AdvancedSearchFilters,
-  sets: readonly ScryfallSet[],
-): Draft {
-  const code = filters.s_set.toLocaleLowerCase();
-  // The URL holds a set code; the field shows the set name when it is known.
-  const set = sets.find((item) => item.code.toLocaleLowerCase() === code);
-  return {
-    name: filters.s_name,
-    set: set?.name ?? filters.s_set,
-    lang: filters.s_lang ?? "",
-    text: filters.s_text,
-    type: filters.s_type,
-    flavor: filters.s_flavor,
-    colors: filters.s_colors,
-    colorsOp: filters.s_colors_op,
-    identity: filters.s_identity,
-    identityOp: filters.s_identity_op,
-    mana: filters.s_mana,
-    formats: filters.s_formats,
-    rarity: filters.s_rarity,
-    priceMin: filters.s_price_min === null ? "" : String(filters.s_price_min),
-    priceMax: filters.s_price_max === null ? "" : String(filters.s_price_max),
-  };
-}
 
 /** Returns the matching option, typed as the union, or undefined. */
 function findLiteral<T extends string>(
@@ -106,19 +40,6 @@ function findLiteral<T extends string>(
   value: string,
 ): T | undefined {
   return options.find((option) => option === value);
-}
-
-function toggleItem<T>(list: readonly T[], item: T): T[] {
-  return list.includes(item)
-    ? list.filter((current) => current !== item)
-    : [...list, item];
-}
-
-function parsePrice(value: string): number | null {
-  const price = Number.parseFloat(value);
-  return value.trim() !== "" && Number.isFinite(price) && price >= 0
-    ? price
-    : null;
 }
 
 /** Shows a symbol string such as {2}{U}{U} as Scryfall's symbol images. */
@@ -153,6 +74,13 @@ type AdvancedSearchFormProps = {
   nameSuggestions: readonly string[];
 };
 
+/**
+ * D-096: the fields run on the shared form kit (TanStack Form). Its values
+ * start from the URL and follow it until the person edits a field; Search
+ * copies them to the URL (nuqs, D-050 to D-055) and Reset clears both. An
+ * unknown set is reported under the Set field when it loses focus and on
+ * Search.
+ */
 export default function AdvancedSearchForm({
   nameSuggestions,
 }: AdvancedSearchFormProps) {
@@ -172,12 +100,23 @@ export default function AdvancedSearchForm({
     [setsQuery.data],
   );
   const setNames = useMemo(() => sets.map((item) => item.name), [sets]);
-  const [draft, setDraft] = useState<Draft>(() => toDraft(filters, sets));
-  const [setError, setSetError] = useState<string | null>(null);
   const [formatChoice, setFormatChoice] = useState<string>(SCRYFALL_FORMATS[0]);
   const [legalityChoice, setLegalityChoice] = useState<string>(
     FORMAT_LEGALITIES[0],
   );
+
+  const form = useAppForm({
+    defaultValues: toDraft(filters, sets),
+    onSubmit: ({ value }) => {
+      void setFilters(toFilters(value, setCodeFor(value.set, sets) ?? ""));
+    },
+  });
+
+  // Applies only while the field still holds the text that was not found.
+  const unknownSet = (value: string): FormMessage | undefined =>
+    setCodeFor(value, sets) === undefined
+      ? { key: "unknownSet", set: value.trim(), forValue: value }
+      : undefined;
 
   const symbolsByText = useMemo(
     () => new Map(symbols.map((symbol) => [symbol.symbol, symbol])),
@@ -198,419 +137,343 @@ export default function AdvancedSearchForm({
       ),
     [symbols],
   );
-
-  function update(patch: Partial<Draft>) {
-    setDraft((current) => ({ ...current, ...patch }));
-  }
-
-  function appendSymbol(field: "text" | "mana", symbol: string) {
-    if (!symbol) return;
-    setDraft((current) => ({ ...current, [field]: current[field] + symbol }));
-  }
-
-  function addFormat() {
-    const format = findLiteral(SCRYFALL_FORMATS, formatChoice);
-    const legality = findLiteral(FORMAT_LEGALITIES, legalityChoice);
-    if (!format || !legality) return;
-    const entry: FormatFilter = `${format}:${legality}`;
-    if (draft.formats.includes(entry)) return;
-    update({ formats: [...draft.formats, entry] });
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    // The field shows a set name; Scryfall's `set:` operator needs its code.
-    // A code typed directly is accepted too.
-    const typedSet = draft.set.trim().toLocaleLowerCase();
-    let setCode = "";
-    if (typedSet) {
-      const match = sets.find(
-        (item) =>
-          item.name.toLocaleLowerCase() === typedSet ||
-          item.code.toLocaleLowerCase() === typedSet,
-      );
-      if (!match) {
-        setSetError(t("form.unknownSet", { set: draft.set.trim() }));
-        return;
-      }
-      setCode = match.code;
-    }
-    setSetError(null);
-
-    void setFilters({
-      s_name: draft.name.trim(),
-      s_set: setCode,
-      s_lang: draft.lang || null,
-      s_text: draft.text.trim(),
-      s_type: draft.type.trim(),
-      s_flavor: draft.flavor.trim(),
-      s_colors: draft.colors,
-      s_colors_op: draft.colorsOp,
-      s_identity: draft.identity,
-      s_identity_op: draft.identityOp,
-      s_mana: draft.mana,
-      s_formats: draft.formats,
-      s_rarity: draft.rarity,
-      s_price_min: parsePrice(draft.priceMin),
-      s_price_max: parsePrice(draft.priceMax),
-    });
-  }
+  const colorOptions = ADVANCED_COLORS.map((color) => ({
+    value: color,
+    label: tGlossary(`color.${color}`),
+  }));
 
   function reset() {
-    setDraft(EMPTY_DRAFT);
-    setSetError(null);
     void setFilters(null); // null clears every s_ parameter from the URL
+    form.reset(EMPTY_DRAFT);
   }
 
   return (
-    <form className="advanced-search" role="search" onSubmit={submit}>
-      <div className="advanced-search__grid">
-        <NameAutocomplete
-          label={t("cardName")}
-          names={nameSuggestions}
-          value={draft.name}
-          onChange={(name) => update({ name })}
-        />
+    <form.AppForm>
+      <form.Form className="advanced-search" role="search">
+        <div className="advanced-search__grid">
+          <form.Field name="name">
+            {(field) => (
+              <NameAutocomplete
+                label={t("cardName")}
+                names={nameSuggestions}
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
 
-        <div>
-          <NameAutocomplete
-            label={t("form.set")}
-            placeholder={t("form.setPlaceholder")}
-            names={setNames}
-            value={draft.set}
-            onChange={(set) => update({ set })}
-          />
-          {setError && (
-            <p className="advanced-search__error" role="alert">
-              {setError}
-            </p>
-          )}
-        </div>
-
-        <label className="field">
-          <span>{t("form.language")}</span>
-          <select
-            className="field__input"
-            value={draft.lang}
-            onChange={(event) =>
-              update({
-                lang: findLiteral(SEARCH_LANGUAGES, event.currentTarget.value) ?? "",
-              })
-            }
+          <form.Field
+            name="set"
+            validators={{
+              // On blur only once the list is loaded; Search always checks.
+              onBlur: ({ value }) => (sets.length > 0 ? unknownSet(value) : undefined),
+              onSubmit: ({ value }) => unknownSet(value),
+            }}
           >
-            <option value="">{t("form.anyLanguage")}</option>
-            {CARD_LANGUAGES.map((language) => (
-              <option key={language.code} value={language.code}>
-                {displayLanguageName(language.code, i18n.language)}
-              </option>
-            ))}
-          </select>
-        </label>
+            {(field) => {
+              const message = currentMessage(field.state.meta.errors, field.state.value);
+              return (
+                <div>
+                  <NameAutocomplete
+                    label={t("form.set")}
+                    placeholder={t("form.setPlaceholder")}
+                    names={setNames}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    onBlur={field.handleBlur}
+                    invalid={message !== undefined}
+                  />
+                  {message && <FieldMessage id="advanced-set-message" message={message} />}
+                </div>
+              );
+            }}
+          </form.Field>
 
-        <label className="field">
-          <span>{t("form.typeLine")}</span>
-          <input
-            className="field__input"
-            type="text"
-            placeholder={t("form.typePlaceholder")}
-            value={draft.type}
-            onChange={(event) => update({ type: event.currentTarget.value })}
-          />
-        </label>
+          <form.AppField name="lang">
+            {(field) => (
+              <field.SelectField
+                label={<span>{t("form.language")}</span>}
+                placeholder={t("form.anyLanguage")}
+                options={CARD_LANGUAGES.map((language) => ({
+                  value: language.code,
+                  label: displayLanguageName(language.code, i18n.language),
+                }))}
+                parse={(value) => findLiteral(SEARCH_LANGUAGES, value) ?? ""}
+              />
+            )}
+          </form.AppField>
 
-        <label className="field">
-          <span>{t("form.flavor")}</span>
-          <input
-            className="field__input"
-            type="text"
-            value={draft.flavor}
-            onChange={(event) => update({ flavor: event.currentTarget.value })}
-          />
-        </label>
+          <form.AppField name="type">
+            {(field) => (
+              <field.TextField
+                label={<span>{t("form.typeLine")}</span>}
+                placeholder={t("form.typePlaceholder")}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="flavor">
+            {(field) => <field.TextField label={<span>{t("form.flavor")}</span>} />}
+          </form.AppField>
+          <form.AppField name="text">
+            {(field) => (
+              <field.TextField
+                label={<span>{t("form.text")}</span>}
+                placeholder={t("form.textPlaceholder")}
+              />
+            )}
+          </form.AppField>
 
-        <label className="field">
-          <span>{t("form.text")}</span>
-          <input
-            className="field__input"
-            type="text"
-            placeholder={t("form.textPlaceholder")}
-            value={draft.text}
-            onChange={(event) => update({ text: event.currentTarget.value })}
-          />
-        </label>
-
-        <label className="field">
-          <span>{t("form.insertSymbol")}</span>
-          <select
-            className="field__input"
-            value=""
-            disabled={textSymbols.length === 0}
-            onChange={(event) =>
-              appendSymbol("text", event.currentTarget.value)
-            }
-          >
-            <option value="">{t("form.chooseSymbol")}</option>
-            {textSymbols.map((symbol) => (
-              <option key={symbol.symbol} value={symbol.symbol}>
-                {symbol.symbol} — {symbol.english}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="field">
-          <span id="advanced-mana-label">{t("form.manaCost")}</span>
-          <div className="advanced-search__mana">
-            <output
-              className="advanced-search__mana-value"
-              aria-labelledby="advanced-mana-label"
-            >
-              {draft.mana ? (
-                <SymbolString value={draft.mana} symbolsByText={symbolsByText} />
-              ) : (
-                <span className="advanced-search__hint">{t("form.noSymbols")}</span>
-              )}
-            </output>
-            <button
-              type="button"
-              className="advanced-search__secondary"
-              onClick={() => update({ mana: "" })}
-              disabled={!draft.mana}
-            >
-              {t("form.clearMana")}
-            </button>
-          </div>
-          <select
-            className="field__input"
-            aria-labelledby="advanced-mana-label"
-            value=""
-            disabled={manaSymbols.length === 0}
-            onChange={(event) => appendSymbol("mana", event.currentTarget.value)}
-          >
-            <option value="">{t("form.addSymbol")}</option>
-            {manaSymbols.map((symbol) => (
-              <option key={symbol.symbol} value={symbol.symbol}>
-                {symbol.symbol} — {symbol.english}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">{t("form.colors")}</legend>
-          <div className="advanced-search__options">
-            {ADVANCED_COLORS.map((color) => (
-              <label key={color} className="advanced-search__option">
-                <input
-                  type="checkbox"
-                  checked={draft.colors.includes(color)}
-                  onChange={() =>
-                    update({ colors: toggleItem(draft.colors, color) })
-                  }
-                />
-                {tGlossary(`color.${color}`)}
-              </label>
-            ))}
-          </div>
           <label className="field">
-            <span>{t("form.match")}</span>
+            <span>{t("form.insertSymbol")}</span>
             <select
               className="field__input"
-              value={draft.colorsOp}
+              value=""
+              disabled={textSymbols.length === 0}
               onChange={(event) => {
-                const colorsOp = findLiteral(
-                  COLOR_OPERATORS,
-                  event.currentTarget.value,
-                );
-                if (colorsOp) update({ colorsOp });
+                const symbol = event.currentTarget.value;
+                if (symbol) form.setFieldValue("text", (text) => text + symbol);
               }}
             >
-              {COLOR_OPERATORS.map((operator) => (
-                <option key={operator} value={operator}>
-                  {t(`form.${operator}`)}
+              <option value="">{t("form.chooseSymbol")}</option>
+              {textSymbols.map((symbol) => (
+                <option key={symbol.symbol} value={symbol.symbol}>
+                  {symbol.symbol} — {symbol.english}
                 </option>
               ))}
             </select>
           </label>
-        </fieldset>
 
-        <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">{t("form.identity")}</legend>
-          <div className="advanced-search__options">
-            {ADVANCED_COLORS.map((color) => (
-              <label key={color} className="advanced-search__option">
-                <input
-                  type="checkbox"
-                  checked={draft.identity.includes(color)}
-                  onChange={() =>
-                    update({ identity: toggleItem(draft.identity, color) })
-                  }
-                />
-                {tGlossary(`color.${color}`)}
-              </label>
-            ))}
-          </div>
-          <label className="field">
-            <span>{t("form.match")}</span>
-            <select
-              className="field__input"
-              value={draft.identityOp}
-              onChange={(event) => {
-                const identityOp = findLiteral(
-                  IDENTITY_OPERATORS,
-                  event.currentTarget.value,
-                );
-                if (identityOp) update({ identityOp });
-              }}
-            >
-              {IDENTITY_OPERATORS.map((operator) => (
-                <option key={operator} value={operator}>
-                  {t(`form.${operator}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
-
-        <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">{t("form.rarity")}</legend>
-          <div className="advanced-search__options">
-            {ADVANCED_RARITIES.map((rarity) => (
-              <label key={rarity} className="advanced-search__option advanced-search__capitalize">
-                <input
-                  type="checkbox"
-                  checked={draft.rarity.includes(rarity)}
-                  onChange={() =>
-                    update({ rarity: toggleItem(draft.rarity, rarity) })
-                  }
-                />
-                {tGlossary(`rarity.${rarity}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="advanced-search__fieldset">
-          <legend className="advanced-search__legend">{t("form.price")}</legend>
-          <div className="advanced-search__prices">
-            <label className="field advanced-search__grow">
-              <span>{t("form.min")}</span>
-              <input
-                className="field__input"
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={draft.priceMin}
-                onChange={(event) =>
-                  update({ priceMin: event.currentTarget.value })
-                }
-              />
-            </label>
-            <label className="field advanced-search__grow">
-              <span>{t("form.max")}</span>
-              <input
-                className="field__input"
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={draft.priceMax}
-                onChange={(event) =>
-                  update({ priceMax: event.currentTarget.value })
-                }
-              />
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset className="advanced-search__fieldset advanced-search__fieldset--wide">
-          <legend className="advanced-search__legend">{t("form.formatLegality")}</legend>
-          <div className="advanced-search__formats">
-            <label className="field advanced-search__grow">
-              <span>{t("form.format")}</span>
-              <select
-                className="field__input"
-                value={formatChoice}
-                onChange={(event) => setFormatChoice(event.currentTarget.value)}
-              >
-                {SCRYFALL_FORMATS.map((format) => (
-                  <option key={format} value={format}>
-                    {format}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field advanced-search__grow">
-              <span>{t("form.status")}</span>
-              <select
-                className="field__input"
-                value={legalityChoice}
-                onChange={(event) =>
-                  setLegalityChoice(event.currentTarget.value)
-                }
-              >
-                {FORMAT_LEGALITIES.map((legality) => (
-                  <option key={legality} value={legality}>
-                    {tGlossary(`legality.${legality}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="advanced-search__secondary"
-              onClick={addFormat}
-            >
-              {t("form.add")}
-            </button>
-          </div>
-          {draft.formats.length > 0 && (
-            <ul className="advanced-search__chips" aria-label={t("form.selectedFormats")}>
-              {draft.formats.map((entry) => (
-                <li key={entry} className="advanced-search__chip">
-                  {formatChipLabel(entry)}
-                  <button
-                    className="advanced-search__chip-remove"
-                    type="button"
-                    aria-label={t("form.remove", { entry })}
-                    onClick={() =>
-                      update({ formats: draft.formats.filter((f) => f !== entry) })
-                    }
+          <form.Field name="mana">
+            {(field) => (
+              <div className="field">
+                <span id="advanced-mana-label">{t("form.manaCost")}</span>
+                <div className="advanced-search__mana">
+                  <output
+                    className="advanced-search__mana-value"
+                    aria-labelledby="advanced-mana-label"
                   >
-                    ×
+                    {field.state.value ? (
+                      <SymbolString value={field.state.value} symbolsByText={symbolsByText} />
+                    ) : (
+                      <span className="advanced-search__hint">{t("form.noSymbols")}</span>
+                    )}
+                  </output>
+                  <button
+                    type="button"
+                    className="advanced-search__secondary"
+                    onClick={() => field.handleChange("")}
+                    disabled={!field.state.value}
+                  >
+                    {t("form.clearMana")}
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </fieldset>
-      </div>
+                </div>
+                <select
+                  className="field__input"
+                  aria-labelledby="advanced-mana-label"
+                  value=""
+                  disabled={manaSymbols.length === 0}
+                  onChange={(event) => {
+                    const symbol = event.currentTarget.value;
+                    if (symbol) field.handleChange(field.state.value + symbol);
+                  }}
+                >
+                  <option value="">{t("form.addSymbol")}</option>
+                  {manaSymbols.map((symbol) => (
+                    <option key={symbol.symbol} value={symbol.symbol}>
+                      {symbol.symbol} — {symbol.english}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </form.Field>
 
-      {(symbolsError || setsQuery.error) && (
-        <p className="advanced-search__error" role="status">
-          {t("form.listsUnavailable", {
-            messages: [symbolsError, setsQuery.error]
-              .filter((error) => error !== null)
-              .map((error) => error.message)
-              .join("; "),
-          })}
-        </p>
-      )}
+          <fieldset className="advanced-search__fieldset">
+            <legend className="advanced-search__legend">{t("form.colors")}</legend>
+            <form.AppField name="colors">
+              {(field) => (
+                <field.CheckboxGroupField
+                  options={colorOptions}
+                  className="advanced-search__options"
+                  optionClassName="advanced-search__option"
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="colorsOp">
+              {(field) => (
+                <field.SelectField
+                  label={<span>{t("form.match")}</span>}
+                  options={COLOR_OPERATORS.map((operator) => ({
+                    value: operator,
+                    label: t(`form.${operator}`),
+                  }))}
+                  parse={(value) => findLiteral(COLOR_OPERATORS, value)}
+                />
+              )}
+            </form.AppField>
+          </fieldset>
 
-      <div className="advanced-search__actions">
-        <button type="submit" className="advanced-search__submit">
-          {t("submit")}
-        </button>
-        <button
-          type="button"
-          className="advanced-search__secondary"
-          onClick={reset}
-        >
-          {t("reset")}
-        </button>
-      </div>
-    </form>
+          <fieldset className="advanced-search__fieldset">
+            <legend className="advanced-search__legend">{t("form.identity")}</legend>
+            <form.AppField name="identity">
+              {(field) => (
+                <field.CheckboxGroupField
+                  options={colorOptions}
+                  className="advanced-search__options"
+                  optionClassName="advanced-search__option"
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="identityOp">
+              {(field) => (
+                <field.SelectField
+                  label={<span>{t("form.match")}</span>}
+                  options={IDENTITY_OPERATORS.map((operator) => ({
+                    value: operator,
+                    label: t(`form.${operator}`),
+                  }))}
+                  parse={(value) => findLiteral(IDENTITY_OPERATORS, value)}
+                />
+              )}
+            </form.AppField>
+          </fieldset>
+
+          <fieldset className="advanced-search__fieldset">
+            <legend className="advanced-search__legend">{t("form.rarity")}</legend>
+            <form.AppField name="rarity">
+              {(field) => (
+                <field.CheckboxGroupField
+                  options={ADVANCED_RARITIES.map((rarity) => ({
+                    value: rarity,
+                    label: tGlossary(`rarity.${rarity}`),
+                  }))}
+                  className="advanced-search__options"
+                  optionClassName="advanced-search__option advanced-search__capitalize"
+                />
+              )}
+            </form.AppField>
+          </fieldset>
+
+          <fieldset className="advanced-search__fieldset">
+            <legend className="advanced-search__legend">{t("form.price")}</legend>
+            <div className="advanced-search__prices">
+              <form.AppField name="priceMin">
+                {(field) => (
+                  <field.NumberField
+                    label={<span>{t("form.min")}</span>}
+                    className="advanced-search__grow"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name="priceMax">
+                {(field) => (
+                  <field.NumberField
+                    label={<span>{t("form.max")}</span>}
+                    className="advanced-search__grow"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                  />
+                )}
+              </form.AppField>
+            </div>
+          </fieldset>
+
+          <form.Field name="formats" mode="array">
+            {(field) => (
+              <fieldset className="advanced-search__fieldset advanced-search__fieldset--wide">
+                <legend className="advanced-search__legend">{t("form.formatLegality")}</legend>
+                <div className="advanced-search__formats">
+                  <label className="field advanced-search__grow">
+                    <span>{t("form.format")}</span>
+                    <select
+                      className="field__input"
+                      value={formatChoice}
+                      onChange={(event) => setFormatChoice(event.currentTarget.value)}
+                    >
+                      {SCRYFALL_FORMATS.map((format) => (
+                        <option key={format} value={format}>
+                          {format}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field advanced-search__grow">
+                    <span>{t("form.status")}</span>
+                    <select
+                      className="field__input"
+                      value={legalityChoice}
+                      onChange={(event) => setLegalityChoice(event.currentTarget.value)}
+                    >
+                      {FORMAT_LEGALITIES.map((legality) => (
+                        <option key={legality} value={legality}>
+                          {tGlossary(`legality.${legality}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="advanced-search__secondary"
+                    onClick={() => {
+                      const format = findLiteral(SCRYFALL_FORMATS, formatChoice);
+                      const legality = findLiteral(FORMAT_LEGALITIES, legalityChoice);
+                      if (!format || !legality) return;
+                      const entry: FormatFilter = `${format}:${legality}`;
+                      if (!field.state.value.includes(entry)) field.pushValue(entry);
+                    }}
+                  >
+                    {t("form.add")}
+                  </button>
+                </div>
+                {field.state.value.length > 0 && (
+                  <ul className="advanced-search__chips" aria-label={t("form.selectedFormats")}>
+                    {field.state.value.map((entry, index) => (
+                      <li key={entry} className="advanced-search__chip">
+                        {formatChipLabel(entry)}
+                        <button
+                          className="advanced-search__chip-remove"
+                          type="button"
+                          aria-label={t("form.remove", { entry })}
+                          onClick={() => field.removeValue(index)}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </fieldset>
+            )}
+          </form.Field>
+        </div>
+
+        {(symbolsError || setsQuery.error) && (
+          <p className="advanced-search__error" role="status">
+            {t("form.listsUnavailable", {
+              messages: [symbolsError, setsQuery.error]
+                .filter((error) => error !== null)
+                .map((error) => error.message)
+                .join("; "),
+            })}
+          </p>
+        )}
+
+        <div className="advanced-search__actions">
+          <form.SubmitButton className="advanced-search__submit">{t("submit")}</form.SubmitButton>
+          <button
+            type="button"
+            className="advanced-search__secondary"
+            onClick={reset}
+          >
+            {t("reset")}
+          </button>
+        </div>
+      </form.Form>
+    </form.AppForm>
   );
 }

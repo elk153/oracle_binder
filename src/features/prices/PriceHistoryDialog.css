@@ -1,36 +1,15 @@
 /*
- * D-078: price history pop-up. The backdrop, frame and header come from
- * the shared dialog classes in binder/Binder.css.
+ * D-078: price history pop-up. The frame, header and subtitle come from
+ * ModalDialog (src/features/dialog/ModalDialog.css).
  */
 
-/* Rendered in <body>, outside .AppV2, so it sets the app's UI font itself. */
-.price-history-backdrop {
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-}
-
 .price-history {
-  width: min(100%, 30rem);
-}
-
-.price-history__heading {
-  min-width: 0;
-}
-
-/* Same as the set line of a print box (PrintInfo). */
-.price-history__subtitle {
-  margin: 0.15rem 0 0;
-  color: var(--text-secondary);
-  font-size: 0.72rem;
+  --modal-width: 30rem;
 }
 
 .price-history__body {
   display: grid;
   gap: 0.85rem;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.85rem 1rem 1rem;
 }
 
 .price-history__status {

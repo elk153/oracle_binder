@@ -116,11 +116,6 @@
   font: 700 0.62rem var(--font-ui);
 }
 
-.deck-card-popover {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .deck-card-popover__create,
 .deck-card-popover__add {
   margin: 0.45rem 0;
@@ -144,7 +139,7 @@
 }
 
 .browser-card__action:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 

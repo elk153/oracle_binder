@@ -195,3 +195,119 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Issue #29 is not finished by this decision: D-078 (history) still decides whether a value chart is built.
   - 2026-12-06: D-078 settles the per-printing price history differently: cardbase.dev stopped updating on 9 Sep 2026, so the pop-up reads the mtg-price-history static files (built from MTGJSON, current, readable from the browser), last 90 days, Cardmarket EUR only.
 - Source: "[Issues] Decision plan review"
+
+## D-089: Error reporting (the deferred part of D-089)
+
+- Status: Deferred (2026-12-12)
+- Date: 2026-12-12
+- Decision: No error reporting service for now. The rest of D-089 (Dependabot, `npm audit` in CI) is implemented and released in v2026.12.1; see D-089 in `DECISIONS_HISTORY.md`.
+- Why: Sentry would add a third party, a CSP host (D-084), a privacy note, a filter for user data, card notes and tokens, and about 25 kB of bundle (D-097), which is too much for the current number of users. Revisit if the app gets more users.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-092: Undo in the database (step 2 of D-092)
+
+- Status: Deferred (2026-12-12)
+- Date: 2026-12-12
+- Decision: Move undo into the database: an RPC sets a soft-delete column (`deleted_at` / `disposed_at`) at once, Undo clears it, and a scheduled `pg_cron` job purges old rows, replacing the 8-second client-side wait. Step 1 (pending actions sent with `keepalive` when the tab closes) is implemented and released in v2026.12.1; see D-092 in `DECISIONS_HISTORY.md`.
+- Why deferred: it would make undo survive a crash, a frozen phone tab or a switch of device, but needs a `deleted_at` column on two tables, every RLS policy and query changed to hide deleted rows, a `pg_cron` purge job, a review of the D-085 constraints and the Realtime events, and a migration with rollback and pgTAP. Step 1 covers the normal case.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-098: Tests for hooks and components
+
+- Status: Evaluating
+- Date: 2026-12-12
+- Decision: Add **Vitest** and **Testing Library** for hooks and components, and keep pgTAP for the database. Whether the existing `node:test` tests move to Vitest or both runners stay is part of the evaluation.
+- Why: `node:test` covers pure logic only. The UI logic (optimistic hooks, dialogs, forms) has no tests.
+- Alternatives considered: Keep `node:test` only.
+- Consequences: New devDependencies (approval needed), a new command in AGENTS.md and in `pr-checks.yml`.
+- Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
+
+## D-099: Quicker ways to create binders and decks and to add cards to decks
+
+- Status: Evaluating (direction chosen on 2026-12-12; the option for owned cards is still open)
+- Date: 2026-12-12
+- Decision: Make creating a binder or deck and adding cards to a deck quick and flexible, without a detour through the binder icon.
+
+  **Today:**
+
+  | Task | How |
+  | --- | --- |
+  | Create a binder | Binder page only (`BinderFormDialog`: name and color) |
+  | Create a deck | Decks page, or the "New deck" field in the deck icon's popover (`DeckCardPopover`, name only) |
+  | Put a card you own but have not recorded yet into a deck | Binder icon → Add copy → choose the deck as location in `BinderCopyForm`; the deck icon cannot do it, because its "Binder copy" kind only lists copies that already exist and are in no deck |
+  | Add a proxy or a virtual entry | Deck icon, one entry per click |
+  | Many cards at once | Scan Add mode only (D-064) |
+
+  **Changes:**
+  1. **Owned cards from the deck icon.** The evaluation picks one of:
+
+     | Option | How | Pros | Cons |
+     | --- | --- | --- | --- |
+     | A. "New owned copy" kind | A fourth kind next to Binder copy, Proxy and Virtual creates the Binder copy (Loose, or in the deck as location) and the `kind='binder'` deck entry in one step; the copy details (condition, finish, language, acquisition…) are optional and folded away | Clear: each kind does one thing | Four kinds to choose from |
+     | B. One "Owned" kind with a picker | The owned-copy picker lists the free copies plus "+ New copy" at the top | One kind for everything you own; the common case (a new copy) is one choice | The picker mixes picking and creating |
+
+  2. **Create from the pickers.** Every binder or deck list gets a "+ New binder…" / "+ New deck…" entry: the deck popover, the location list of the add-copy form, the move dialogs and the Scan setup. The new binder or deck is then selected in that list. The binder icon's popover can also create a binder, as the deck popover already creates a deck.
+  3. **Short create form.** A name is required; the other fields are folded under "More" (binder: color, with today's default; deck: format and notes). The Binder and Decks pages use the same form.
+  4. **Quantity.** The deck popover (and the add-copy dialog) gets a quantity: N proxies, N virtual entries or N new owned copies at once.
+  5. **Bulk add from a selection.** With cards selected (the existing selection bar in search, Binder and Decks), "Add to deck" adds them all to one deck, with **one kind chosen for the batch**: owned (selected Binder copies move into the deck, and new copies are created for search results), proxy or virtual.
+  6. **Paste a deck list.** A deck gets "Import list": text in the common format (`4 Lightning Bolt`, optionally `(M11) 149`).
+     - **Printing:** set and number when the line has them, otherwise the printing Scryfall returns for the name.
+     - **Kind:** free owned copies of that card are used first, and the missing count becomes proxy or virtual, chosen once for the whole import.
+     - Lines that match no card are listed after the import (or before, in a preview; to settle during the evaluation), not silently dropped.
+  - **Limit:** one quantity, bulk or paste action adds at most 500 entries, the D-085 cap. Larger actions are split into batches of 500 automatically.
+- Why: Putting a card you own into a deck today takes the binder icon, a form and a location list, and the deck icon looks like the obvious place to do it. Creating a binder means leaving the current page. Building a deck from a list means one click per card.
+- Alternatives considered (questions answered on 2026-12-12):
+  - Owned cards: settle A or B now (chosen: evaluate both).
+  - Create: a global "+" button in the navbar; keep creation on the pages only. Chosen: the pickers and the binder popover.
+  - Create form: name only; the full form. Chosen: name plus an optional fold.
+  - Quick adds: remember the last deck, kind and binder on the device (not chosen).
+  - Paste kind: one kind for the whole list; a review table with a kind per line. Printing: a free owned copy's printing; a picker per line.
+  - Bulk kind: owned from Binder only; the paste rule.
+  - Limit: refuse above 500; settle later.
+- Consequences:
+  - Steps 1 to 4 reuse the existing mutations (`addDeckCard`, `addCopy`, `createDeck`, `createBinder`). Creating a copy and its deck entry together, and adding N or 500 entries, call for insert RPCs that do the work in one transaction (one copy plus entry; arrays capped at 500, as in D-085), with rollback and pgTAP tests. That way a failure does not leave half a batch.
+  - The paste import needs a list parser (a pure, tested function) and Scryfall lookups by name and by set/number through `/cards/collection` (75 identifiers per request), paced by the shared queue (D-090 step 1).
+  - Bulk and paste adds need one notice with Undo for the whole batch (D-080, D-092).
+  - New strings in all four languages (D-075).
+  - Forms and dialogs are touched by D-095 (dialogs) and D-096 (forms); those choices decide how the short create form and the import dialog are built.
+  - Touches more than two files: each step is planned and approved separately, on its own feature branch.
+- Source: conversation of 2026-12-12 (creating binders and decks, adding cards to decks)
+
+## D-100: Review the content and logic of the binder and deck forms
+
+- Status: Evaluating
+- Date: 2026-12-13
+- Decision: Review every form that records or changes binders, copies, decks and deck entries, one form at a time, on two levels:
+  - **Content:** which fields it shows, their order and grouping, labels and help text, defaults, which are required, and what can be folded away.
+  - **Logic:** validation rules and their messages, fields that depend on each other, when Save is allowed, what one save changes (copy, deck entry, storage), and how errors and Undo (D-080) are reported.
+
+  The review produces one table per form (field, today, proposal) and a list of the inconsistencies between forms. Each change then gets its own step.
+
+  **Forms in scope:**
+
+  | Form | Where | Today |
+  | --- | --- | --- |
+  | Create / modify binder | `BinderFormDialog` (Binder page) | Name and color; on the form kit (D-096) |
+  | Add / edit copy | `BinderCopyForm` in `BinderCopyDialog` (binder icon, Binder copies popover) | Status, storage (binder, deck or Loose), condition, finish, language, acquisition, price, date, location, notes; on the form kit |
+  | Copy actions | `BinderCopiesPopover` | Sold, Lost, Given away, Restore, Delete; buttons, no form |
+  | Move selected copies | Binder page selection bar | "Move to" list (Loose or a binder); plain state |
+  | New deck | `NewDeckForm` (Decks page, deck popover) | Name only; on the form kit |
+  | Add to deck | `DeckCardPopover` add form | Deck, kind (binder copy, proxy, virtual), owned copy; on the form kit |
+  | Edit a deck entry | `DeckCardPopover` entry rows | Deck, kind, owned copy, Save, deck cover; take-out: destination, Remove, Sold / Lost / Given away, Delete; plain state, not on the form kit |
+  | Remove selected entries | Decks page selection bar | "Owned copies go to" list; plain state |
+  | Scan session setup | `AddSessionSetup` (target binder or deck, copy details for the session) | On the form kit |
+
+  **Questions the review answers:**
+  1. **Same field, same rules.** Storage, condition, finish, language and kind should have the same options, labels and order wherever they appear (copy form, deck popover, scan setup, selection bars).
+  2. **Dependent fields.** A deck as storage needs status owned; the "Binder copy" kind needs a free owned copy; a copy disposed while in a deck; what happens to an entry when its copy moves.
+  3. **Overlapping paths.** A copy can be put in a deck from the copy form (storage) and from the deck popover (kind "Binder copy"). The review decides whether both stay, and how each explains the other.
+  4. **What a save does.** Every form says, before or after saving, what changed (copy, entry, folder), and one Undo covers it.
+  5. **Required and optional.** Which fields are needed to save, and which are folded under "More" (D-099 step 3).
+  6. **Deck entry rows on the form kit.** The entry rows and the take-out actions are the last binder and deck forms on plain state; they move to the kit (D-096) with their rules as `FormMessage`s, or the review records why not.
+- Why: D-096 moved the forms to one kit and made them fit the screen, but kept their fields and rules as they were. They grew one at a time (D-036, D-071, D-079, D-082), so the same field can differ between forms. Adding a copy straight into a deck is also confusing today (D-099).
+- Relation to other decisions: D-099 adds new paths (create from the pickers, quantity, bulk and pasted lists). This review settles the existing forms first, so those additions follow the same rules. It changes no database rules; a change that needs one (for example, a copy and its entry saved together) is planned under D-099.
+- Consequences:
+  - The review itself only changes documentation. Each change it proposes is planned and approved separately, on its own feature branch.
+  - Changed strings in all four languages (D-075).
+  - Browser checks need a signed-in user.
+- Source: conversation of 2026-12-13 (after D-096: review all forms for binders and decks)

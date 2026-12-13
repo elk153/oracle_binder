@@ -22,7 +22,21 @@ body {
   outline-offset: 2px;
 }
 
-/* !important is allowed here only: component transitions and animations are
+/* Pointer for controls that cannot be used now (D-096 follow-up): a disabled
+   control shows not-allowed; one that waits for its own request says so with
+   aria-busy="true" (also read by screen readers) and shows progress.
+   Components set not-allowed on their own :disabled rules too, because their
+   class rules are more specific than these element rules. */
+:is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+/* !important: the components' :disabled rules are more specific. */
+:is(button, input, select, textarea)[aria-busy="true"] {
+  cursor: progress !important;
+}
+
+/* !important is also allowed here: component transitions and animations are
    more specific and would otherwise win. */
 @media (prefers-reduced-motion: reduce) {
   *,

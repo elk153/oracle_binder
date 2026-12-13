@@ -41,7 +41,9 @@ filename. Add the SQL to the generated file, then review it before applying.
 npx supabase migration new <descriptive_name>
 ```
 
-The local Supabase stack and pgTAP tests are optional and require Docker. The
+The local Supabase stack requires Docker. The pgTAP tests also run in CI on
+every pull request (the `database` job in `.github/workflows/pr-checks.yml`,
+D-086), so running them locally is optional but quicker for feedback. The
 RLS test suite runs against a local database; do not run fixture tests against
 the production project.
 

@@ -306,9 +306,10 @@ select is(
   'a user sees only their own deck cards'
 );
 
-select is_null(
+select is(
   (select binder_id from public.binder_cards
     where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+  null,
   'assigning a binder copy to a deck clears its binder folder'
 );
 select throws_ok(
@@ -332,9 +333,10 @@ select results_eq(
   array['81818181-8181-8181-8181-818181818181'],
   'a user can atomically add an owned copy directly to a deck'
 );
-select is_null(
+select is(
   (select binder_id from public.binder_cards
     where id = '81818181-8181-8181-8181-818181818181'),
+  null,
   'a new deck-assigned copy has no binder folder'
 );
 select is(
@@ -392,9 +394,10 @@ select lives_ok(
     )$$,
   'a user can move a binder copy into a deck'
 );
-select is_null(
+select is(
   (select binder_id from public.binder_cards
     where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+  null,
   'moving a binder copy into a deck clears its binder folder'
 );
 select is(
@@ -406,9 +409,10 @@ select is(
 
 delete from public.decks
 where id = '98989898-9898-9898-9898-989898989898';
-select is_null(
+select is(
   (select binder_id from public.binder_cards
     where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+  null,
   'deleting a deck returns its physical copies to Loose'
 );
 select is_empty(
@@ -514,9 +518,10 @@ select is(
   'virtual',
   'disposing a copy keeps its deck entry as virtual'
 );
-select is_null(
+select is(
   (select binder_card_id from public.deck_cards
     where scryfall_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),
+  null,
   'disposing a copy clears the deck entry binder reference'
 );
 select is(
@@ -571,9 +576,10 @@ select is(
   'virtual',
   'deleting a copy keeps its deck entry as virtual'
 );
-select is_null(
+select is(
   (select binder_card_id from public.deck_cards
     where id = '34343434-5656-7878-9090-121212121212'),
+  null,
   'deleting a copy clears the deck entry binder reference'
 );
 

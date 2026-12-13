@@ -59,14 +59,14 @@
   color: var(--text-primary);
 }
 
-.card-filters__control[aria-pressed="true"] {
+.card-filters__control[data-state="on"] {
   background: var(--btn-gold);
   color: var(--bg-header);
 }
 
 .card-filters__control:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .card-filters__count {

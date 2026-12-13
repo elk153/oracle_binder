@@ -12,7 +12,7 @@ import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import { useFavoriteIds, useToggleFavorite } from "./useFavorites.ts";
 import useFavoriteCards from "./useFavoriteCards.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import AddBinderCopyDialog from "../binder/AddBinderCopyDialog.tsx";
+import BinderCopyDialog from "../binder/BinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
@@ -300,7 +300,7 @@ export default function FavoritesPage() {
         />
       )}
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
+        <BinderCopyDialog
           card={binder.cardToAdd}
           binders={binder.binders}
           decks={decks.decks}

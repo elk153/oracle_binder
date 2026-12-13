@@ -1,12 +1,18 @@
 import { useTranslation } from "react-i18next";
 import "../../locales/search.ts";
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import SearchSourceToggle from "./SearchSourceToggle.tsx";
 import NameAutocomplete from "./NameAutocomplete.tsx";
-import AdvancedSearchForm from "./AdvancedSearchForm.tsx";
 import type { SearchMode, SearchSource } from "./types.ts";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./SearchControls.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
+
+// D-097: the advanced search form (form kit, TanStack Form) loads in idle
+// time after the first screen (preloadLikelyCode), or when the advanced mode
+// is first shown, so Home and the simple search start without it.
+const AdvancedSearchForm = lazy(lazyParts.advancedSearch);
 
 type SearchControlsProps = {
   query: string;
@@ -67,19 +73,17 @@ export default function SearchControls({
         <div className="search-controls__source" role="group" aria-label={t("sourceGroup")}>
           <SearchSourceToggle value={searchSource} onToggle={setSource} />
         </div>
-        <div className="search-controls__mode" role="group" aria-label={t("typeGroup")}>
-          {(["simple", "advanced"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="search-controls__mode-button"
-              aria-pressed={searchMode === mode}
-              onClick={() => setMode(mode)}
-            >
-              {mode === "simple" ? t("simple") : t("advanced")}
-            </button>
-          ))}
-        </div>
+        <SinglePillGroup
+          className="search-controls__mode"
+          pillClassName="search-controls__mode-button"
+          label={t("typeGroup")}
+          value={searchMode}
+          onChange={setMode}
+          pills={[
+            { value: "simple", label: t("simple") },
+            { value: "advanced", label: t("advanced") },
+          ]}
+        />
       </div>
       {searchMode === "simple" && (
         <form className="search-controls__form" role="search" onSubmit={submitSearch}>
@@ -98,7 +102,9 @@ export default function SearchControls({
         </p>
       )}
       {searchMode === "advanced" && (
-        <AdvancedSearchForm nameSuggestions={nameSuggestions} />
+        <Suspense fallback={<p role="status">{t("loadingForm")}</p>}>
+          <AdvancedSearchForm nameSuggestions={nameSuggestions} />
+        </Suspense>
       )}
     </section>
   );

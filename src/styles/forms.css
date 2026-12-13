@@ -38,3 +38,48 @@
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--bg-main) 86%, transparent);
 }
+
+/* D-096: a field's message under its control (shared form kit). */
+.form-field__message {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-accent);
+  font: 0.8rem var(--font-ui);
+}
+
+/* A number with its unit (EUR) inside the box, on the right. */
+.form-field__with-unit {
+  position: relative;
+  display: block;
+}
+
+.form-field__unit-input {
+  padding-right: 3.5rem;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.form-field__unit-input::-webkit-inner-spin-button,
+.form-field__unit-input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.form-field__unit {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  color: var(--text-secondary);
+  font: 0.8rem var(--font-ui);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Date inputs follow the app theme (calendar icon and picker). */
+:root[data-theme="dark"] .field__input[type="date"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] .field__input[type="date"] {
+  color-scheme: light;
+}

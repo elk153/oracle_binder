@@ -70,7 +70,7 @@
   cursor: pointer;
 }
 
-.search-controls__mode-button[aria-pressed="true"] {
+.search-controls__mode-button[data-state="on"] {
   color: var(--bg-header);
   background: var(--btn-gold);
 }

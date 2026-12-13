@@ -7,7 +7,8 @@ import usePreFetchUrl from "../hooks/usePreFetchUrl.ts";
 import getSecondsUntilNextLocalFour from "../hooks/getSecondsUntilNextLocalFour.ts";
 import useDismissSplash from "../hooks/useDismissSplash.ts";
 import useBackgroundReady from "../hooks/useBackgroundReady.ts";
-import { preloadLikelyPages } from "./lazyPages.ts";
+import { preloadLikelyCode } from "./lazyPages.ts";
+import { useAuth } from "./AppProviders/AuthContext.ts";
 import NotificationProvider from "../features/notifications/NotificationProvider.tsx";
 import type { AppOutletContext } from "./backgroundReady.ts";
 
@@ -51,9 +52,13 @@ function BackgroundWork() {
     getSecondsUntilNextLocalFour,
   );
 
+  // Waits for the session check, then once per sign-in state: signing in
+  // later preloads the signed-in parts too (a repeated import is free).
+  const { isLoading, user } = useAuth();
+  const isSignedIn = Boolean(user);
   useEffect(() => {
-    preloadLikelyPages();
-  }, []);
+    if (!isLoading) preloadLikelyCode({ isSignedIn });
+  }, [isLoading, isSignedIn]);
 
   return null;
 }

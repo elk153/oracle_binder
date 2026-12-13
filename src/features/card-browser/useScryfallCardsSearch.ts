@@ -11,7 +11,7 @@ export default function useScryfallCardsSearch(
 ) {
   return useQuery<ApiRecord[], Error>({
     queryKey: ["scryfallCards", routeParam, queryParam, seedParam],
-    queryFn: () => scryfallClient.fetchData(routeParam ?? "", queryParam),
+    queryFn: ({ signal }) => scryfallClient.fetchData(routeParam ?? "", queryParam, signal),
     enabled: Boolean(routeParam),
     staleTime: 1000 * staleTimeInSeconds,
   });

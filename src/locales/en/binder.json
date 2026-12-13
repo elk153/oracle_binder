@@ -107,6 +107,8 @@
   "copyForm": {
     "addTitle": "Add {{name}} to collection",
     "closeAdd": "Close add-copy dialog",
+    "editTitle": "Edit {{name}}, copy {{number}}",
+    "closeEdit": "Close edit-copy dialog",
     "card": "Card",
     "storage": "Storage location",
     "status": "Status",

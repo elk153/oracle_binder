@@ -14,6 +14,9 @@ import type {
   DeckCardChanges,
 } from "./useDeckManagement.ts";
 import type { DeckEntryActions } from "./deckEntryActions.ts";
+import { useAppForm } from "../forms/useAppForm.ts";
+import NewDeckForm from "./NewDeckForm.tsx";
+import { CardPopoverHeader } from "../card-browser/CardPopover.tsx";
 
 type DeckCardPopoverProps = {
   card: CardBrowserCard;
@@ -70,16 +73,13 @@ export default function DeckCardPopover({
   const { t: tCommon } = useTranslation();
   const { t: tGlossary } = useTranslation("glossary");
   const valueLabel = useCopyValueLabel();
-  const [deckId, setDeckId] = useState("");
-  const [kind, setKind] = useState<DeckCard["kind"]>("virtual");
-  const [binderCardId, setBinderCardId] = useState("");
-  const [newDeckName, setNewDeckName] = useState("");
   const [drafts, setDrafts] = useState<Record<string, DeckCardDraft>>({});
   // Where each owned entry's copy goes on "Remove from deck" ("" = not
   // chosen yet, "loose" = Loose, otherwise a binder id). D-079 asks every time.
   const [removeTo, setRemoveTo] = useState<Record<string, string>>({});
-  // Form hints ("Choose a deck first.") stay in the popover; results and
-  // failures of requests go to the app-wide notification stack (D-080).
+  // Form hints of the entry rows ("Choose an owned copy.") stay in the
+  // popover; results and failures of requests go to the app-wide
+  // notification stack (D-080). The add form shows its own field messages.
   const [error, setError] = useState<string | null>(null);
   const notify = useNotify();
   const [isSaving, setIsSaving] = useState(false);
@@ -147,40 +147,39 @@ export default function DeckCardPopover({
     }
   }
 
-  async function createDeck() {
-    const name = newDeckName.trim();
-    if (!name) return;
+  // D-096: the add form, on the shared form kit. Creating a deck above it
+  // selects the new deck here.
+  const addForm = useAppForm({
+    defaultValues: {
+      deckId: "",
+      kind: "virtual" as DeckCard["kind"],
+      binderCardId: "",
+    },
+    onSubmit: async ({ value }) => {
+      await runAction(
+        () =>
+          actions.addDeckCard({
+            // Chosen here so the entry shows at once (optimistic, D-071).
+            id: crypto.randomUUID(),
+            deck_id: value.deckId,
+            kind: value.kind,
+            binder_card_id: value.kind === "binder" ? value.binderCardId : null,
+            scryfall_id: card.id,
+          }),
+        t("notices.added", { name: card.name }),
+      );
+    },
+  });
+
+  async function createDeck(name: string): Promise<boolean> {
     const result = await runAction(
       async () => {
         const deck = await actions.createDeck(name);
-        setDeckId(deck.id);
+        addForm.setFieldValue("deckId", deck.id);
       },
       t("notices.deckCreated"),
     );
-    if (result) setNewDeckName("");
-  }
-
-  async function addCard() {
-    if (!deckId) {
-      setError(t("notices.chooseDeck"));
-      return;
-    }
-    if (kind === "binder" && !binderCardId) {
-      setError(t("notices.chooseCopy"));
-      return;
-    }
-    await runAction(
-      () =>
-        actions.addDeckCard({
-          // Chosen here so the entry shows at once (optimistic, D-071).
-          id: crypto.randomUUID(),
-          deck_id: deckId,
-          kind,
-          binder_card_id: kind === "binder" ? binderCardId : null,
-          scryfall_id: card.id,
-        }),
-      t("notices.added", { name: card.name }),
-    );
+    return result !== null;
   }
 
   async function saveEntry(entry: DeckCard) {
@@ -212,15 +211,13 @@ export default function DeckCardPopover({
     <section
       className="binder-copy-popover deck-card-popover"
       aria-label={t("popover.label", { name: card.name })}
-      onPointerDown={(event) => event.stopPropagation()}
     >
-      <header className="binder-copy-popover__header">
-        <strong className="binder-copy-popover__title">{card.name}</strong>
-        <span className="binder-copy-popover__meta">{t("popover.inDecks", { count: entries.length })}</span>
-        <button type="button" className="binder-copy-popover__close" aria-label={t("popover.close")} onClick={onClose}>
-          ×
-        </button>
-      </header>
+      <CardPopoverHeader
+        title={card.name}
+        meta={t("popover.inDecks", { count: entries.length })}
+        closeLabel={t("popover.close")}
+        onClose={onClose}
+      />
 
       {actions.isLoading ? (
         <p className="binder-copy-popover__empty" role="status">
@@ -238,104 +235,89 @@ export default function DeckCardPopover({
             </p>
           )}
 
-          <form
+          <NewDeckForm
+            look="soft"
             className="binder-fields deck-card-popover__create"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createDeck();
-            }}
-          >
-            <label className="field field--soft">
-              {t("popover.newDeck")}
-              <input
-                className="field__input field__input--soft"
-                value={newDeckName}
-                onChange={(event) => setNewDeckName(event.currentTarget.value)}
-                maxLength={100}
-              />
-            </label>
-            <button className="binder-button" type="submit" disabled={!newDeckName.trim() || isBusy}>
-              {t("popover.createDeck")}
-            </button>
-          </form>
+            label={t("popover.newDeck")}
+            submitLabel={t("popover.createDeck")}
+            submitClassName="binder-button"
+            isBusy={isBusy}
+            onCreate={createDeck}
+          />
 
           {actions.decks.length > 0 && (
-            <>
-              <form
-                className="binder-fields deck-card-popover__add"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void addCard();
-                }}
-              >
-                <label className="field field--soft">
-                  {t("popover.deck")}
-                  <select
-                    className="field__input field__input--soft"
-                    value={deckId}
-                    onChange={(event) => setDeckId(event.currentTarget.value)}
-                  >
-                    <option value="">{t("popover.chooseDeck")}</option>
-                    {actions.decks.map((deck) => (
-                      <option key={deck.id} value={deck.id}>
-                        {deck.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field field--soft">
-                  {t("popover.kind")}
-                  <select
-                    className="field__input field__input--soft"
-                    value={kind}
-                    onChange={(event) => {
-                      const nextKind = event.currentTarget.value as DeckCard["kind"];
-                      setKind(nextKind);
-                      if (nextKind !== "binder") setBinderCardId("");
-                    }}
-                  >
-                    <option value="binder">{t("popover.binderCopy")}</option>
-                    <option value="proxy">{tGlossary("kind.proxy")}</option>
-                    <option value="virtual">{tGlossary("kind.virtual")}</option>
-                  </select>
-                </label>
-                {kind === "binder" && (
-                  <label className="field field--soft">
-                    {t("popover.ownedCopy")}
-                    <select
-                      className="field__input field__input--soft"
-                      value={binderCardId}
-                      onChange={(event) =>
-                        setBinderCardId(event.currentTarget.value)
-                      }
-                    >
-                      <option value="">{t("popover.chooseCopy")}</option>
-                      {availableCopies.map((copy) => (
-                        <option key={copy.id} value={copy.id}>
-                          {copyLocationLabel(copy, actions)} ·{" "}
-                          {copy.condition ? valueLabel(copy.condition) : t("popover.conditionUnknown")} ·{" "}
-                          {copy.finish ? valueLabel(copy.finish) : t("popover.finishUnknown")}
-                        </option>
-                      ))}
-                    </select>
-                    {availableCopies.length === 0 && (
-                      <span>{t("popover.noCopies")}</span>
-                    )}
-                  </label>
-                )}
-                <button
-                  className="binder-button"
-                  type="submit"
-                  disabled={
-                    isBusy ||
-                    !deckId ||
-                    (kind === "binder" && !binderCardId)
-                  }
+            <addForm.AppForm>
+              <addForm.Form look="soft" className="binder-fields deck-card-popover__add">
+                <addForm.AppField
+                  name="deckId"
+                  validators={{
+                    onSubmit: ({ value }) => (value ? undefined : { key: "deckRequired" as const }),
+                  }}
                 >
+                  {(field) => (
+                    <field.SelectField
+                      label={t("popover.deck")}
+                      placeholder={t("popover.chooseDeck")}
+                      options={actions.decks.map((deck) => ({ value: deck.id, label: deck.name }))}
+                    />
+                  )}
+                </addForm.AppField>
+                <addForm.AppField
+                  name="kind"
+                  listeners={{
+                    onChange: ({ value }) => {
+                      if (value !== "binder") addForm.setFieldValue("binderCardId", "");
+                    },
+                  }}
+                >
+                  {(field) => (
+                    <field.SelectField<DeckCard["kind"]>
+                      label={t("popover.kind")}
+                      options={[
+                        { value: "binder", label: t("popover.binderCopy") },
+                        { value: "proxy", label: tGlossary("kind.proxy") },
+                        { value: "virtual", label: tGlossary("kind.virtual") },
+                      ]}
+                      parse={(value) =>
+                        value === "binder" || value === "proxy" || value === "virtual" ? value : undefined
+                      }
+                    />
+                  )}
+                </addForm.AppField>
+                <addForm.Subscribe selector={(state) => state.values.kind}>
+                  {(kind) =>
+                    kind === "binder" && (
+                      <>
+                        <addForm.AppField
+                          name="binderCardId"
+                          validators={{
+                            onSubmit: ({ value }) =>
+                              value ? undefined : { key: "copyRequired" as const },
+                          }}
+                        >
+                          {(field) => (
+                            <field.SelectField
+                              label={t("popover.ownedCopy")}
+                              placeholder={t("popover.chooseCopy")}
+                              options={availableCopies.map((copy) => ({
+                                value: copy.id,
+                                label: `${copyLocationLabel(copy, actions)} · ${
+                                  copy.condition ? valueLabel(copy.condition) : t("popover.conditionUnknown")
+                                } · ${copy.finish ? valueLabel(copy.finish) : t("popover.finishUnknown")}`,
+                              }))}
+                            />
+                          )}
+                        </addForm.AppField>
+                        {availableCopies.length === 0 && <span>{t("popover.noCopies")}</span>}
+                      </>
+                    )
+                  }
+                </addForm.Subscribe>
+                <addForm.SubmitButton className="binder-button" isBusy={isBusy}>
                   {t("popover.addToDeck")}
-                </button>
-              </form>
-            </>
+                </addForm.SubmitButton>
+              </addForm.Form>
+            </addForm.AppForm>
           )}
 
           {entries.length > 0 && (

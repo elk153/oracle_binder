@@ -1,0 +1,65 @@
+/*
+ * D-096: the box of a card popover (CardPopover.tsx, Radix Popover): Binder
+ * copies and deck entries. Radix places it and gives the room left in the
+ * window (--radix-popover-content-available-height). At 640 px wide or less
+ * it is a full-width sheet on the bottom edge, swiped down to close. The
+ * contents are styled in Binder.css and CardTile.css.
+ */
+
+.card-popover {
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(21rem, calc(100vw - 1.5rem));
+  max-height: min(38rem, var(--radix-popover-content-available-height));
+  overflow: hidden;
+  padding: 0.85rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--eerie-glow);
+  font: 0.8rem var(--font-ui);
+  text-align: left;
+}
+
+.card-popover--sheet {
+  width: var(--radix-popover-trigger-width);
+  max-height: calc(var(--radix-popover-content-available-height) - 2.5rem);
+  padding-top: 0;
+  padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  transition: transform 180ms ease-out;
+  animation: card-popover-sheet-in 200ms ease-out;
+}
+
+/* While the finger moves the sheet, it follows without delay. */
+.card-popover--dragging {
+  transition: none;
+}
+
+.card-popover__grip {
+  flex: 0 0 auto;
+  height: 1.1rem;
+  background:
+    radial-gradient(closest-side, var(--text-secondary) 92%, transparent)
+    center / 2.8rem 0.35rem no-repeat;
+  opacity: 0.85;
+  cursor: grab;
+}
+
+/* The grip and the header take the swipe, not a scroll. */
+.card-popover__grip,
+.card-popover--sheet .binder-copy-popover__header {
+  touch-action: none;
+}
+
+@keyframes card-popover-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "priceInvalid": "Vul een prijs van 0 of meer in.",
+    "deckNeedsOwned": "Alleen exemplaren in bezit kunnen in een $t(glossary:deck) staan.",
+    "unknownSet": "Onbekende set ‘{{set}}’. Kies er een uit de suggesties.",
+    "nameRequired": "Vul een naam in.",
+    "deckRequired": "Kies eerst een $t(glossary:deck).",
+    "copyRequired": "Kies een eigen $t(glossary:binder)-exemplaar."
+  }
+}

@@ -9,13 +9,19 @@ import type { Tables, TablesInsert } from "../types/database.ts";
 //
 // Use in a TanStack Query mutation:
 //   onMutate:  return patchLists(queryClient, [[key, (list) => newList], ...])
-//   onError:   restoreLists(queryClient, context)
+//   onError:   rollbackPatches(queryClient, context)
 //   onSettled: refetch the lists the database may also have changed (triggers)
 
-/** What `restoreLists` needs to undo one patched list. */
+/** What a rollback needs to undo one patched list. */
 export type ListSnapshot = {
   queryKey: QueryKey;
   previous: unknown[] | undefined;
+  /**
+   * The ids of the rows this patch added, removed or replaced (D-091), so a
+   * rollback undoes only those. Undefined when a row has no `id`; the
+   * rollback then puts the whole list back.
+   */
+  changedIds?: string[];
 };
 
 /**
@@ -41,21 +47,73 @@ export async function patchLists(
   );
   return patches.map(([queryKey, update]) => {
     const previous = queryClient.getQueryData<never[]>(queryKey);
-    if (previous !== undefined) {
-      queryClient.setQueryData(queryKey, update(previous));
-    }
-    return { queryKey, previous };
+    if (previous === undefined) return { queryKey, previous };
+    const next = update(previous);
+    queryClient.setQueryData(queryKey, next);
+    return { queryKey, previous, changedIds: changedRowIds(previous, next) };
   });
 }
 
-/** Puts the snapshots from `patchLists` back (after a failed request). */
-export function restoreLists(
-  queryClient: QueryClient,
-  snapshots: ListSnapshot[] | undefined,
-) {
-  for (const { queryKey, previous } of snapshots ?? []) {
-    if (previous !== undefined) {
+function hasId(row: unknown): row is Row {
+  return typeof row === "object" && row !== null && typeof (row as Row).id === "string";
+}
+
+/**
+ * The ids of rows that a patch added, removed or replaced. The updaters
+ * (`updateById`, `releaseDeckEntriesOf`, `filter`, spreads) keep untouched
+ * rows as the same objects, so a new object means a changed row. A list
+ * whose rows have no `id` gives undefined.
+ */
+export function changedRowIds(before: unknown[], after: unknown[]): string[] | undefined {
+  if (!before.every(hasId) || !after.every(hasId)) return undefined;
+  const beforeById = new Map(before.map((row) => [row.id, row]));
+  const afterIds = new Set<string>();
+  const changed = new Set<string>();
+  for (const row of after) {
+    afterIds.add(row.id);
+    if (beforeById.get(row.id) !== row) changed.add(row.id);
+  }
+  for (const id of beforeById.keys()) if (!afterIds.has(id)) changed.add(id);
+  return [...changed];
+}
+
+/**
+ * Undoes a failed action's patches row by row (D-091): each row the patch
+ * changed goes back to how it was before (a removed row comes back, an added
+ * row such as a temporary one is removed), and every other row stays as it
+ * is now, so another action's change made meanwhile is kept. Before D-091
+ * the whole list was put back, which also undid any action that had
+ * succeeded in the meantime.
+ *
+ * Then, when no other action is pending, the patched lists are refetched, so
+ * even an overlap on the same row ends up as the server has it. While
+ * another action is pending, a refetch would drop that action's optimistic
+ * change from the screen, so it is skipped.
+ */
+export function rollbackPatches(queryClient: QueryClient, snapshots: ListSnapshot[] | undefined) {
+  for (const { queryKey, previous, changedIds } of snapshots ?? []) {
+    if (previous === undefined) continue;
+    if (changedIds === undefined) {
       queryClient.setQueryData(queryKey, previous);
+      continue;
+    }
+    if (changedIds.length === 0) continue;
+    const changed = new Set(changedIds);
+    const before = previous as Row[];
+    queryClient.setQueryData<Row[]>(queryKey, (current) =>
+      current
+        ? putBack(
+            current.filter((row) => !changed.has(row.id)),
+            before,
+            before.filter((row) => changed.has(row.id)),
+          )
+        : current,
+    );
+  }
+  // The failing mutation itself still counts as pending here.
+  if (queryClient.isMutating() <= 1) {
+    for (const { queryKey } of snapshots ?? []) {
+      void queryClient.invalidateQueries({ queryKey, exact: true });
     }
   }
 }
@@ -162,8 +220,8 @@ type Row = { id: string; binder_card_id?: string | null };
 
 /**
  * Puts back only the rows an action touched, from its snapshots, and keeps
- * every other row as it is now. `restoreLists` puts back whole lists, which
- * is wrong once several actions overlap (D-080: several undo windows can be
+ * every other row as it is now. Putting back whole lists is wrong once
+ * several actions overlap (D-080: several undo windows can be
  * open at once): undoing the older action would restore a list without the
  * newer action's change, and undoing the newer one would then bring back a
  * list without the older one's row.

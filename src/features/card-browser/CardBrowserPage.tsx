@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useMemo, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import "../../locales/cards.ts";
@@ -15,7 +15,6 @@ import type { CardAction, CardBrowserCard } from "./types.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import AddBinderCopyDialog from "../binder/AddBinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import useDeckManagement from "../decks/useDeckManagement.ts";
 import { useNotify } from "../notifications/NotificationContext.ts";
@@ -24,7 +23,12 @@ import useCardBrowserResults from "./useCardBrowserResults.ts";
 import SearchControls from "../search/SearchControls.tsx";
 import type { CardPlaceEntry, CardPlaces } from "../card-filters/types.ts";
 import HomeValueDashboard from "../value/HomeValueDashboard.tsx";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./CardBrowserPage.css";
+
+// D-097: the add-copy pop-up (form kit, TanStack Form) loads in idle time
+// after the first screen (preloadLikelyCode), or when first opened.
+const BinderCopyDialog = lazy(lazyParts.binderCopyDialog);
 
 type DeckEntryKind = "binder" | "proxy" | "virtual";
 
@@ -336,8 +340,16 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
 
       {isRandomRoute && (
         <header className="page__heading hand__heading">
-          <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
-          {mulliganSet && <p className="hand__set">{mulliganSet.name}</p>}
+          {/* The set's name is the title, under a "Hand of the day" label;
+              until the set is known, "Hand of the day" is the title. */}
+          {mulliganSet ? (
+            <>
+              <p className="hand__label">{tGlossary("handOfTheDay")}</p>
+              <h1 className="page__title">{mulliganSet.name}</h1>
+            </>
+          ) : (
+            <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
+          )}
         </header>
       )}
 
@@ -583,14 +595,16 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
         />
       )}
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
-          card={binder.cardToAdd}
-          binders={binder.binders}
-          decks={decks.decks}
-          onSave={binder.addCopy}
-          onClose={binder.closeAdd}
-          isSaving={binder.isPending}
-        />
+        <Suspense fallback={null}>
+          <BinderCopyDialog
+            card={binder.cardToAdd}
+            binders={binder.binders}
+            decks={decks.decks}
+            onSave={binder.addCopy}
+            onClose={binder.closeAdd}
+            isSaving={binder.isPending}
+          />
+        </Suspense>
       )}
     </section>
   );

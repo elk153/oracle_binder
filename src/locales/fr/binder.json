@@ -107,6 +107,8 @@
   "copyForm": {
     "addTitle": "Ajouter {{name}} à la collection",
     "closeAdd": "Fermer l’ajout d’exemplaire",
+    "editTitle": "Modifier {{name}}, exemplaire {{number}}",
+    "closeEdit": "Fermer la modification d’exemplaire",
     "card": "Carte",
     "storage": "Emplacement",
     "status": "Statut",

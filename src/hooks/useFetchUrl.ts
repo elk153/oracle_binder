@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { StaleTimeInSeconds } from "./getSecondsUntilNextLocalFour.ts";
+import scryfallFetch from "../services/scryfallFetch.ts";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 export default function useFetchUrl(
   dataPurpose: string,
@@ -12,23 +10,15 @@ export default function useFetchUrl(
 ) {
   return useQuery<unknown[], Error>({
     queryKey: ["fetchedUrl", dataPurpose, urlParam],
-    queryFn: async () => {
-      console.log(urlParam ? urlParam : "No url param");
+    queryFn: async ({ signal }) => {
       if (!urlParam) return [];
 
-      const response = await fetch(urlParam, {
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok) {
-        throw new Error(`[API error] ${response.status} — ${response.statusText}`);
-      }
-
-      const json: unknown = await response.json();
-      if (!isRecord(json) || !Array.isArray(json.data)) {
+      // D-090: the app-wide Scryfall queue, status and error handling.
+      const json = await scryfallFetch(urlParam, { signal });
+      if (!Array.isArray(json.data)) {
         throw new Error("[API error] Response did not contain a data list");
       }
 
-      console.log(json.data);
       return json.data;
     },
     staleTime:

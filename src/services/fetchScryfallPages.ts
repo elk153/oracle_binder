@@ -1,13 +1,18 @@
 /*
  * D-074: reads every page of a Scryfall list (e.g. a card's printings in all
  * languages, which often passes Scryfall's 175 cards per page: Sol Ring has
- * over 400). Pages are read one after another with a short gap, like
- * `fetchScryfallCardsForIds`, and at most `maxPages` of them, so a card
- * with thousands of printings (basic lands) costs a bounded number of
- * requests.
+ * over 400). Pages are read one after another, at most `maxPages` of them,
+ * so a card with thousands of printings (basic lands) costs a bounded number
+ * of requests. The app-wide Scryfall queue (scryfallFetch.ts, D-090) spaces
+ * the requests.
  */
 
-const REQUEST_GAP_MS = 100;
+import scryfallFetch, { type ScryfallJson } from "./scryfallFetch.ts";
+
+// D-088: next_page comes from the response, so it is followed only when it
+// points at Scryfall's API. Anything else ends the reading, as if the page
+// limit were reached.
+const SCRYFALL_API = "https://api.scryfall.com/";
 export const DEFAULT_MAX_PAGES = 10;
 
 export type ScryfallPages = {
@@ -18,29 +23,19 @@ export type ScryfallPages = {
   truncated: boolean;
 };
 
-type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
-
 type Options = {
   signal?: AbortSignal;
   maxPages?: number;
-  /** For tests: replaces `fetch` and the wait between pages. */
-  fetchFn?: FetchLike;
-  wait?: (ms: number) => Promise<void>;
+  /** For tests: replaces scryfallFetch (the queue and the HTTP request). */
+  fetchJson?: (url: string, signal?: AbortSignal) => Promise<ScryfallJson>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-const waitFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export default async function fetchScryfallPages(
   firstUrl: string,
   {
     signal,
     maxPages = DEFAULT_MAX_PAGES,
-    fetchFn = (url, init) => fetch(url, init),
-    wait = waitFor,
+    fetchJson = (url, requestSignal) => scryfallFetch(url, { signal: requestSignal }),
   }: Options = {},
 ): Promise<ScryfallPages> {
   const data: unknown[] = [];
@@ -48,27 +43,19 @@ export default async function fetchScryfallPages(
   let url: string | null = firstUrl;
 
   for (let page = 0; url && page < maxPages; page += 1) {
-    if (page > 0) await wait(REQUEST_GAP_MS);
-
-    const response = await fetchFn(url, {
-      headers: { Accept: "application/json" },
-      signal,
-    });
-    if (!response.ok) {
-      throw new Error(`[API error] ${response.status} — ${response.statusText}`);
-    }
-
-    const json: unknown = await response.json();
-    if (!isRecord(json) || !Array.isArray(json.data)) {
+    const json = await fetchJson(url, signal);
+    if (!Array.isArray(json.data)) {
       throw new Error("[API error] Response did not contain a data list");
     }
 
     data.push(...json.data);
     if (typeof json.total_cards === "number") totalCards = json.total_cards;
-    url =
-      json.has_more === true && typeof json.next_page === "string"
-        ? json.next_page
-        : null;
+    const nextPage =
+      json.has_more === true && typeof json.next_page === "string" ? json.next_page : null;
+    if (nextPage !== null && !nextPage.startsWith(SCRYFALL_API)) {
+      return { data, totalCards, truncated: true };
+    }
+    url = nextPage;
   }
 
   return { data, totalCards, truncated: url !== null };

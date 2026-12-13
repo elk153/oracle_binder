@@ -1,6 +1,8 @@
 # Checks every pull request (and every push to dev) with the same commands
 # the release flow requires before a release (AGENTS.md, "Release flow" 2.2):
-# typecheck, ESLint, stylelint, the node:test tests and a production build.
+# typecheck, ESLint, stylelint, the node:test tests and a production build,
+# plus an audit of the shipped dependencies (D-089).
+# A second job runs the pgTAP database tests on a local Supabase (D-086).
 name: PR checks
 
 on:
@@ -33,6 +35,12 @@ jobs:
       - name: Install
         run: npm ci
 
+      # D-089: fails on a high or critical advisory in a package that reaches
+      # the bundle. It depends on the day it runs, not on the change: a new
+      # advisory fails every pull request until the package is updated.
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -53,3 +61,42 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+      # D-097: the main chunk must stay within its gzip budget.
+      - name: Main chunk size
+        run: npm run size
+
+  # D-086: the pgTAP tests in supabase/tests/ (RLS, constraints, RPCs) on a
+  # throwaway local Supabase in Docker, with the CLI pinned in package.json.
+  # No secret is needed: nothing here touches the linked project. It runs
+  # beside the job above, so it adds little to the total time.
+  database:
+    name: Database tests (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Starts only the database and the services the tests need (auth, the
+      # API gateway and PostgREST). A fresh start applies every migration in
+      # supabase/migrations/ to an empty database, which is what
+      # "supabase db reset" would do, so no separate reset is run.
+      - name: Start local Supabase
+        run: >-
+          npx supabase start
+          -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,realtime,storage-api,postgres-meta
+
+      - name: pgTAP tests
+        run: npx supabase test db
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx supabase stop --no-backup

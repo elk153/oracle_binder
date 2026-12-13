@@ -10,7 +10,9 @@
 //   const undoWindow = createUndoWindow();
 //   deleteCopies.mutate({ ids, undoWindow });
 //   showNotice({ onUndo: undoWindow.undo });
-// and in the mutationFn: `await input.undoWindow?.wait;` before the request.
+// and in the mutationFn, before the request:
+//   input.undoWindow?.sendOnClose(() => sendRpcOnClose("…", args));
+//   if ((await input.undoWindow?.wait) === "sentOnClose") return;
 
 export const UNDO_WINDOW_MS = 8_000;
 
@@ -26,9 +28,22 @@ export function isUndoneError(error: unknown): error is UndoneError {
   return error instanceof UndoneError;
 }
 
+/**
+ * How a window ended without Undo: "send" means the caller sends its request
+ * now; "sentOnClose" means the page was closing and the `sendOnClose`
+ * function already sent it, so the caller must not send it again.
+ */
+export type WaitResult = "send" | "sentOnClose";
+
 export type UndoWindow = {
   /** Resolves when the request may be sent; rejects with UndoneError on Undo. */
-  wait: Promise<void>;
+  wait: Promise<WaitResult>;
+  /**
+   * D-092: how to send the request when the page closes. It must start the
+   * request synchronously (a `keepalive` fetch, see keepaliveRpc.ts) and
+   * return false when it cannot; the window then resolves "send" as before.
+   */
+  sendOnClose: (send: () => boolean) => void;
   /** Cancels the request. Does nothing once the request was sent. */
   undo: () => void;
   /** Sends the request now (for example when a newer action replaces it). */
@@ -48,17 +63,20 @@ export type UndoWindow = {
 
 // Windows still waiting. They are sent at once only when the page is being
 // closed or left (`pagehide`), so an action is not lost when the tab closes
-// within the 8 seconds. A page that is merely hidden (tab switched, phone
+// within the 8 seconds. A request started after the handler (through an
+// awaited promise and the Supabase client) is usually dropped by the browser
+// as the page unloads, so a window with a `sendOnClose` function starts its
+// request inside the handler, as a keepalive fetch (D-092). A page that is merely hidden (tab switched, phone
 // locked, notification shade) keeps its Undo: sending on `visibilitychange`
 // removed Undo after a moment's switch, and sent a delete at once in a
 // browser pane that hides itself in the background (D-079, 23 Nov 2026).
 // If a hidden page is frozen and never comes back, the request is never
 // sent and the change simply does not happen: the safe side for the data.
-const openWindows = new Set<UndoWindow>();
+const openWindows = new Map<UndoWindow, () => void>();
 let listening = false;
 
 function sendAllNow() {
-  for (const pending of [...openWindows]) pending.sendNow();
+  for (const closeNow of [...openWindows.values()]) closeNow();
 }
 
 function listenForPageClose() {
@@ -69,7 +87,8 @@ function listenForPageClose() {
 
 export function createUndoWindow(ms: number = UNDO_WINDOW_MS): UndoWindow {
   let open = true;
-  let resolveWait!: () => void;
+  let resolveWait!: (result: WaitResult) => void;
+  let sendOnClose: (() => boolean) | null = null;
   let rejectWait!: (error: Error) => void;
   // Running: `deadline` is when the request goes out and `timer` fires then.
   // Paused: `remaining` holds the time that was left and there is no timer.
@@ -77,7 +96,7 @@ export function createUndoWindow(ms: number = UNDO_WINDOW_MS): UndoWindow {
   let remaining: number | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const wait = new Promise<void>((resolve, reject) => {
+  const wait = new Promise<WaitResult>((resolve, reject) => {
     resolveWait = resolve;
     rejectWait = reject;
   });
@@ -106,7 +125,10 @@ export function createUndoWindow(ms: number = UNDO_WINDOW_MS): UndoWindow {
     sendNow() {
       if (!open) return;
       close();
-      resolveWait();
+      resolveWait("send");
+    },
+    sendOnClose(send) {
+      sendOnClose = send;
     },
     isOpen: () => open,
     pause() {
@@ -123,8 +145,20 @@ export function createUndoWindow(ms: number = UNDO_WINDOW_MS): UndoWindow {
     isPaused: () => open && remaining !== null,
   };
 
+  // On pagehide: the window's own keepalive request if it has one and could
+  // start it, otherwise the normal path.
+  function closeNow() {
+    if (!open) return;
+    if (sendOnClose?.()) {
+      close();
+      resolveWait("sentOnClose");
+    } else {
+      undoWindow.sendNow();
+    }
+  }
+
   start(ms);
-  openWindows.add(undoWindow);
+  openWindows.set(undoWindow, closeNow);
   listenForPageClose();
   return undoWindow;
 }

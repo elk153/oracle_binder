@@ -1,11 +1,11 @@
 /*
- * D-056: create/modify binder dialog. The dialog, the field grid
- * (.binder-fields), the buttons and the action row come from Binder.css, the
- * name field from forms.css; only what is specific to this dialog is here.
+ * D-056: create/modify binder dialog. The frame is ModalDialog; the field
+ * grid (.binder-fields), the buttons and the action row come from Binder.css,
+ * the name field from forms.css; only what is specific to this dialog is here.
  */
 
-.binder-dialog--form {
-  width: min(100%, 28rem);
+.binder-form-dialog {
+  --modal-width: 28rem;
 }
 
 .binder-form__colors {

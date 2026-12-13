@@ -1,0 +1,34 @@
+# D-089: weekly dependency update pull requests into dev.
+# Related packages come in one pull request; a major version gets its own,
+# because it may need code changes. Each pull request runs pr-checks.yml
+# (D-086), which needs no secrets, so the checks run for Dependabot too.
+# Exact pins (the supabase CLI) stay exact.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      tanstack:
+        patterns: ["@tanstack/*"]
+        update-types: [minor, patch]
+      lint-tools:
+        patterns: ["eslint", "@eslint/*", "eslint-*", "typescript-eslint", "globals", "stylelint", "stylelint-*"]
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

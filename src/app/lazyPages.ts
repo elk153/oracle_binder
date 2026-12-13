@@ -6,7 +6,7 @@ import type { ComponentType } from "react";
 // turns every dynamic import into its own JavaScript file ("chunk"), so the
 // code of these pages is no longer in the startup download. The router calls
 // these functions through React Router's `lazy` route property, and
-// `preloadLikelyPages` calls them in idle time so the next tap is still fast.
+// `preloadLikelyCode` calls them in idle time so the next tap is still fast.
 //
 // Calling the same import twice is cheap: the browser keeps the module after
 // the first load, so a page preloaded in idle time opens without a new request.
@@ -35,12 +35,37 @@ export function lazyRoute(load: () => Promise<PageModule>) {
 }
 
 /**
- * Downloads the code of the pages a user most often opens after Home, one at a
- * time, when the browser has nothing else to do. Failures are ignored: the
- * route will simply load the code again when the user opens it.
+ * D-097: code parts of the main pages, loaded on demand so Home starts
+ * without them. The components load them through these same functions
+ * (`lazy`), and `preloadLikelyCode` fetches them in idle time, so they are
+ * usually there before they are first opened.
  */
-export function preloadLikelyPages() {
-  const likely = [lazyPages.binder, lazyPages.decks, lazyPages.favorites];
+export const lazyParts = {
+  /** The card tile's popover (Radix Popover); only signed-in users get one. */
+  cardPopover: () => import("../features/card-browser/CardPopover.tsx"),
+  binderPopover: () => import("../features/binder/BinderCopiesPopover.tsx"),
+  deckPopover: () => import("../features/decks/DeckCardPopover.tsx"),
+  binderCopyDialog: () => import("../features/binder/BinderCopyDialog.tsx"),
+  advancedSearch: () => import("../features/search/AdvancedSearchForm.tsx"),
+};
+
+/**
+ * Downloads, one at a time when the browser has nothing else to do, the code
+ * a user most likely needs next: the parts of the current pages (D-097; the
+ * popovers and the add-copy pop-up only when signed in), then the pages most
+ * often opened after Home. Failures are ignored: the code loads again when it
+ * is used.
+ */
+export function preloadLikelyCode({ isSignedIn }: { isSignedIn: boolean }) {
+  const likely: (() => Promise<unknown>)[] = [
+    ...(isSignedIn
+      ? [lazyParts.cardPopover, lazyParts.binderPopover, lazyParts.deckPopover, lazyParts.binderCopyDialog]
+      : []),
+    lazyParts.advancedSearch,
+    lazyPages.binder,
+    lazyPages.decks,
+    lazyPages.favorites,
+  ];
   likely.reduce<Promise<unknown>>(
     (previous, load) => previous.then(() => load().catch(() => undefined)),
     Promise.resolve(),

@@ -19,7 +19,6 @@
   "form": {
     "set": "Edition",
     "setPlaceholder": "Editionen suchen",
-    "unknownSet": "Unbekannte Edition „{{set}}“. Wähle eine aus den Vorschlägen.",
     "language": "Sprache",
     "anyLanguage": "Alle (Standard)",
     "typeLine": "Typzeile",
@@ -50,5 +49,6 @@
     "selectedFormats": "Gewählte Formate",
     "remove": "{{entry}} entfernen",
     "listsUnavailable": "Einige Listen sind nicht verfügbar: {{messages}}"
-  }
+  },
+  "loadingForm": "Erweiterte Suche wird geladen…"
 }

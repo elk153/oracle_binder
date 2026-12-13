@@ -35,7 +35,8 @@
     "label": "Sélection",
     "selected": "Sélection : {{summary}}",
     "selectAllShown": "Tout sélectionner",
-    "clear": "Effacer"
+    "clear": "Effacer",
+    "tooMany": "Sélection trop grande : une action en modifie au plus {{max}} à la fois."
   },
   "errors": {
     "requestFailed": "La requête a échoué.",
