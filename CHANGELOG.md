@@ -7,6 +7,70 @@ Release versions follow the CalVer policy in [AGENTS.md](./AGENTS.md).
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-13
+
+### Added
+
+- On phones, pop-ups (add or edit a copy, create or modify a binder, price
+  history) and the Binder and deck menus of a card open as full-width sheets
+  from the bottom of the screen; swipe them down to close them.
+- Editing a copy from a card's Binder menu opens it in a pop-up, in two
+  columns on wider screens, instead of inside the small menu.
+
+### Changed
+
+- Pop-ups always fit the window: their title stays visible and only their
+  content scrolls.
+- A card's Binder and deck menus open beside their button and stay inside
+  the window; their content scrolls as one, under a header that stays.
+- Forms show what is wrong under the field (an invalid price, a deck chosen
+  as location for a copy that is not owned, an unknown set, a missing name),
+  and Save in an edit form is available once something changed.
+- Groups of buttons (filters, search mode, page views, languages) are one
+  stop for the Tab key; the arrow keys move between their buttons.
+- A disabled button shows the "not allowed" pointer, and a button that is
+  waiting for its request shows the busy pointer.
+- Home downloads less code before the hand of the day shows, although this
+  release adds new features: French, Dutch and German texts are downloaded
+  only when chosen, and forms and card menus load in the background after
+  Home shows.
+- Hand of the day: the set's name is the page title.
+- Binder covers show their number of copies as a badge next to the name,
+  like deck covers.
+- Signing out removes your collection data from the device, so the next
+  person on a shared device does not see it.
+- Requests to Scryfall are paced through one queue, so busy pages no longer
+  run into Scryfall's rate limit.
+- Cached card data is cleared once after this update.
+
+### Fixed
+
+- A change that fails no longer undoes another change you made just before
+  it.
+- Deleting, selling or removing cards and then closing the tab during the
+  Undo time now still carries out the action.
+- Live updates between devices no longer stop after quickly switching pages.
+
+### Security
+
+- The site sends security headers, including a Content-Security-Policy that
+  only allows the app's own code and the services it uses.
+
+### Breaking
+
+- The database now refuses values the app does not offer (copy status,
+  condition, finish, language, acquisition type and format), names of
+  binders and decks longer than 100 characters, copy locations longer than
+  200 and notes longer than 2,000 characters, and bulk actions on more than
+  500 items at once. The app already keeps to these limits; a selection of
+  more than 500 items now shows a message instead of the bulk actions.
+
+### Database
+
+- Migration `20261212145611_value_checks` (the value checks and limits
+  above) is required before this release is deployed. It is already applied
+  to the linked project.
+
 ## [2026.12.0] - 2026-12-06
 
 ### Added
