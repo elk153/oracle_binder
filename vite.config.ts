@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { visualizer } from 'rollup-plugin-visualizer'
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 
@@ -80,6 +81,10 @@ export default defineConfig(({ command, mode }) => {
   // "npm run dev" stays on http://localhost.
   const isPhone = mode === 'phone'
 
+  // D-097: "npm run analyze" builds in the "analyze" mode and writes
+  // bundle-report.html (gitignored): what each chunk holds, with gzip sizes.
+  const isAnalyze = mode === 'analyze'
+
   // D-088: the app version, as the constant __APP_VERSION__ (declared in
   // src/types/app-version.d.ts). Only the version string reaches the bundle,
   // not the rest of package.json.
@@ -94,6 +99,9 @@ export default defineConfig(({ command, mode }) => {
       inlineSplashLogo(),
       ...(command === 'build' ? [supabaseHeaders(supabaseUrl)] : []),
       ...(isPhone ? [basicSsl()] : []),
+      ...(isAnalyze
+        ? [visualizer({ filename: 'bundle-report.html', gzipSize: true, template: 'treemap' })]
+        : []),
     ],
   }
 })
