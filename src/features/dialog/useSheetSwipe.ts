@@ -1,7 +1,8 @@
 import { useRef, type PointerEvent, type RefObject } from "react";
 
-/** Same width as the sheet rule in ModalDialog.css. */
-export const SHEET_QUERY = "(max-width: 640px)";
+/** Phones: pop-ups and card popovers are bottom sheets at this width or less (ModalDialog.css, Binder.css). */
+export const SHEET_WIDTH = 640;
+export const SHEET_QUERY = `(max-width: ${SHEET_WIDTH}px)`;
 
 /** A drag past this share of the sheet's height closes it… */
 const DISMISS_SHARE = 0.25;
@@ -24,7 +25,16 @@ type Drag = { pointerId: number; startY: number; startTime: number; distance: nu
  */
 export default function useSheetSwipe(
   sheetRef: RefObject<HTMLElement | null>,
-  { canClose, onDismiss }: { canClose: boolean; onDismiss: () => void },
+  {
+    canClose,
+    onDismiss,
+    draggingClass = "modal-dialog--dragging",
+  }: {
+    canClose: boolean;
+    onDismiss: () => void;
+    /** Set on the sheet while it follows the finger (no transition). */
+    draggingClass?: string;
+  },
 ) {
   const drag = useRef<Drag | null>(null);
 
@@ -32,7 +42,7 @@ export default function useSheetSwipe(
     const sheet = sheetRef.current;
     if (!sheet) return;
     sheet.style.transform = distance === null ? "" : `translateY(${distance}px)`;
-    sheet.classList.toggle("modal-dialog--dragging", distance !== null);
+    sheet.classList.toggle(draggingClass, distance !== null);
   };
 
   const finish = (event: PointerEvent<HTMLElement>) => {

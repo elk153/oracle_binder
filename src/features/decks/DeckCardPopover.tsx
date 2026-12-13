@@ -16,6 +16,7 @@ import type {
 import type { DeckEntryActions } from "./deckEntryActions.ts";
 import { useAppForm } from "../forms/useAppForm.ts";
 import NewDeckForm from "./NewDeckForm.tsx";
+import { CardPopoverHeader } from "../card-browser/CardPopover.tsx";
 
 type DeckCardPopoverProps = {
   card: CardBrowserCard;
@@ -210,15 +211,13 @@ export default function DeckCardPopover({
     <section
       className="binder-copy-popover deck-card-popover"
       aria-label={t("popover.label", { name: card.name })}
-      onPointerDown={(event) => event.stopPropagation()}
     >
-      <header className="binder-copy-popover__header">
-        <strong className="binder-copy-popover__title">{card.name}</strong>
-        <span className="binder-copy-popover__meta">{t("popover.inDecks", { count: entries.length })}</span>
-        <button type="button" className="binder-copy-popover__close" aria-label={t("popover.close")} onClick={onClose}>
-          ×
-        </button>
-      </header>
+      <CardPopoverHeader
+        title={card.name}
+        meta={t("popover.inDecks", { count: entries.length })}
+        closeLabel={t("popover.close")}
+        onClose={onClose}
+      />
 
       {actions.isLoading ? (
         <p className="binder-copy-popover__empty" role="status">

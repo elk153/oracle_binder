@@ -80,14 +80,25 @@ export default function ModalDialog({
       else dialog.showModal();
     };
 
+    // Escape belongs to this dialog. A card popover it was opened from
+    // (Radix) listens on document in the capture phase and would close
+    // itself, and this dialog with it; the card details overlay listens on
+    // window. Stopped here, before both; the browser still sends `cancel`.
+    const keepEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || !dialog.open) return;
+      if (event.target instanceof Node && dialog.contains(event.target)) event.stopPropagation();
+    };
+
     dialog.addEventListener("cancel", handleCancel);
     dialog.addEventListener("close", handleClose);
+    window.addEventListener("keydown", keepEscape, true);
     if (!dialog.open) dialog.showModal();
 
     return () => {
       unmounting = true;
       dialog.removeEventListener("cancel", handleCancel);
       dialog.removeEventListener("close", handleClose);
+      window.removeEventListener("keydown", keepEscape, true);
       if (dialog.open) dialog.close();
       if (opener instanceof HTMLElement) opener.focus();
     };
@@ -114,10 +125,10 @@ export default function ModalDialog({
     onClose();
   };
 
-  // The card details overlay and the card popovers listen for Escape and Tab
-  // on window or document; a dialog opened above them keeps those keys.
+  // The card details overlay traps Tab on window; the browser already keeps
+  // focus in this dialog.
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key === "Escape" || event.key === "Tab") event.stopPropagation();
+    if (event.key === "Tab") event.stopPropagation();
   };
 
   return (

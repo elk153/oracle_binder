@@ -1,7 +1,7 @@
 /*
  * Binder dialog contents (add and edit copy, create/modify binder; the frame
  * is ModalDialog), the copy form and the two card popovers (Binder copies,
- * deck entries). Fields use .field--soft and
+ * deck entries; their box is CardPopover.css). Fields use .field--soft and
  * .field__input--soft from src/styles/forms.css; .binder-fields, .binder-button
  * and .binder-actions are shared by every form and popover of the feature.
  */
@@ -102,27 +102,12 @@
   resize: vertical;
 }
 
+/* The contents of a card popover; the box is .card-popover (CardPopover.css). */
 .binder-copy-popover {
-  position: absolute;
-  z-index: var(--z-popover);
-  top: 0;
-  right: 100%;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  box-sizing: border-box;
-  width: min(21rem, calc(100vw - 2rem));
-  max-height: min(38rem, calc(100dvh - 2rem));
-  overflow: hidden;
-  padding: 0.85rem;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-lg);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--eerie-glow);
-  font: 0.8rem var(--font-ui);
-  text-align: left;
+  min-height: 0;
 }
 
 .binder-copy-popover__header {
@@ -130,8 +115,11 @@
   margin-bottom: 0.65rem;
 }
 
-.binder-copy-popover__title {
+.binder-copy-popover__heading {
   min-width: 0;
+}
+
+.binder-copy-popover__title {
   overflow-wrap: anywhere;
 }
 
@@ -165,16 +153,4 @@
 
 .binder-copy-popover__copy .binder-fields {
   margin-top: 0.5rem;
-}
-
-@media (max-width: 860px) {
-  .binder-copy-popover {
-    position: fixed;
-    top: auto;
-    right: 0.75rem;
-    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-    left: 0.75rem;
-    width: auto;
-    max-height: min(38rem, calc(100dvh - 7rem - env(safe-area-inset-bottom, 0px)));
-  }
 }

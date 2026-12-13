@@ -186,6 +186,7 @@ function useScrub(count: number, onPick: (index: number) => void) {
 
   return {
     onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+      if (isFromPortal(event)) return;
       start.current = event.clientX;
       scrubbing.current = false;
     },
@@ -198,6 +199,14 @@ function useScrub(count: number, onPick: (index: number) => void) {
     onPointerUp: stop,
     onPointerCancel: stop,
   };
+}
+
+/**
+ * True for a press in a card popover (CardPopover): it is portaled out of
+ * the hand, but React still bubbles its events through the hand.
+ */
+function isFromPortal(event: ReactPointerEvent<HTMLElement>) {
+  return !(event.target instanceof Node && event.currentTarget.contains(event.target));
 }
 
 function thumbnailOf(card: CardBrowserCard) {
@@ -222,6 +231,7 @@ function SpotlightHand({ cards, label, renderCard, onOpen }: HandProps) {
       <div
         className="small-hand__stage"
         onPointerDown={(event) => {
+          if (isFromPortal(event)) return;
           swipeStart.current = event.clientX;
           swiped.current = false;
         }}

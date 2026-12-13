@@ -4,6 +4,7 @@ import { formatEur } from "../../i18n/format.ts";
 import { useState } from "react";
 import type { Tables } from "../../types/database.ts";
 import type { CardBrowserCard } from "../card-browser/types.ts";
+import { CardPopoverHeader } from "../card-browser/CardPopover.tsx";
 import BinderCopyDialog from "./BinderCopyDialog.tsx";
 import type { CopyFormValues } from "./copyFormValues.ts";
 import type { BinderCopy } from "./useBinderCopies.ts";
@@ -83,15 +84,13 @@ export default function BinderCopiesPopover({
     <section
       className="binder-copy-popover"
       aria-label={t("popover.label", { name: card.name })}
-      onPointerDown={(event) => event.stopPropagation()}
     >
-      <header className="binder-copy-popover__header">
-        <strong className="binder-copy-popover__title">{card.name}</strong>
-        <span className="binder-copy-popover__meta">{t("popover.owned", { count: ownedCopies.length })}</span>
-        <button type="button" className="binder-copy-popover__close" aria-label={t("popover.close")} onClick={onClose}>
-          ×
-        </button>
-      </header>
+      <CardPopoverHeader
+        title={card.name}
+        meta={t("popover.owned", { count: ownedCopies.length })}
+        closeLabel={t("popover.close")}
+        onClose={onClose}
+      />
       <div className="binder-actions">
         <button type="button" className="binder-button binder-button--primary" onClick={onAdd} disabled={isBusy}>
           {t("popover.addAnother")}
@@ -200,8 +199,8 @@ export default function BinderCopiesPopover({
         </ul>
       )}
       {editingCopy && (
-        // Rendered inside the popover, so a click in the dialog does not
-        // count as a click outside the popover (CardTile).
+        // Rendered inside the popover, so a click or focus in the dialog
+        // does not count as outside the popover (CardPopover).
         <BinderCopyDialog
           card={card}
           binders={binders}
