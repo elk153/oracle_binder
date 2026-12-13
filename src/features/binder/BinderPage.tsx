@@ -401,8 +401,10 @@ export default function BinderPage() {
                   key={target.id}
                   text={
                     <>
-                      <h2 className="binder-page__binder-name">{target.name}</h2>
-                      <p className="binder-page__binder-count">{copiesText(count)}</p>
+                      <div className="page__cover-meta">
+                        <h2 className="page__cover-name">{target.name}</h2>
+                        <span className="page__cover-count">{copiesText(count)}</span>
+                      </div>
                       <ValueSummary
                         compact
                         ownedOnly
@@ -441,8 +443,10 @@ export default function BinderPage() {
             <PrintBox
               text={
                 <>
-                  <h2 className="binder-page__binder-name">{tGlossary("loose")}</h2>
-                  <p className="binder-page__binder-count">{copiesText(looseCopies.length)}</p>
+                  <div className="page__cover-meta">
+                    <h2 className="page__cover-name">{tGlossary("loose")}</h2>
+                    <span className="page__cover-count">{copiesText(looseCopies.length)}</span>
+                  </div>
                   <ValueSummary
                     compact
                     ownedOnly

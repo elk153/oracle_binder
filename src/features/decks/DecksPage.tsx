@@ -442,9 +442,9 @@ export default function DecksPage() {
                   key={deck.id}
                   text={
                     <>
-                      <div className="deck-page__deck-meta">
-                        <h2 className="deck-page__deck-name">{deck.name}</h2>
-                        <span className="deck-page__count">{countLabel}</span>
+                      <div className="page__cover-meta">
+                        <h2 className="page__cover-name">{deck.name}</h2>
+                        <span className="page__cover-count">{countLabel}</span>
                       </div>
                       <ValueSummary
                         compact

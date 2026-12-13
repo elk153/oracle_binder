@@ -37,39 +37,6 @@
   cursor: pointer;
 }
 
-.deck-page__deck-meta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  margin: 0;
-}
-
-/* Clamped to two lines: the text area above the cover has a fixed height (D-082). */
-.deck-page__deck-name {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  margin: 0;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--text-primary);
-  font: 600 0.95rem var(--font-ui);
-  text-align: center;
-}
-
-.deck-page__count {
-  flex: 0 0 auto;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--control-radius);
-  color: var(--text-accent);
-  background: color-mix(in srgb, var(--text-accent) 10%, var(--bg-card));
-  font: 700 0.72rem var(--font-ui);
-  white-space: nowrap;
-}
-
 /* D-082: card name (with the checkbox), set line and price pills above each
    entry; in All cards, also the deck name. */
 .deck-page__entries {
