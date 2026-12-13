@@ -24,7 +24,8 @@
     "imageUnavailable": "Kaartafbeelding niet beschikbaar",
     "binderCopy": "$t(glossary:binder)-exemplaar",
     "flip": "Kaart omdraaien",
-    "show": "{{name}} tonen"
+    "show": "{{name}} tonen",
+    "loadingPopover": "Laden…"
   },
   "notices": {
     "signIn": "Aanmelden",

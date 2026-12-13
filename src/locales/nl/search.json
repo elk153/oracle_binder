@@ -49,5 +49,6 @@
     "selectedFormats": "Gekozen formats",
     "remove": "{{entry}} verwijderen",
     "listsUnavailable": "Sommige lijsten zijn niet beschikbaar: {{messages}}"
-  }
+  },
+  "loadingForm": "Geavanceerd zoeken wordt geladen…"
 }

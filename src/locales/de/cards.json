@@ -24,7 +24,8 @@
     "imageUnavailable": "Kartenbild nicht verfügbar",
     "binderCopy": "$t(glossary:binder)-Exemplar",
     "flip": "Karte umdrehen",
-    "show": "{{name}} zeigen"
+    "show": "{{name}} zeigen",
+    "loadingPopover": "Wird geladen…"
   },
   "notices": {
     "signIn": "Anmelden",
