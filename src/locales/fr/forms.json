@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "priceInvalid": "Saisissez un prix de 0 ou plus.",
+    "deckNeedsOwned": "Seuls les exemplaires possédés peuvent être rangés dans un $t(glossary:deck).",
+    "unknownSet": "Extension inconnue « {{set}} ». Choisissez-en une parmi les suggestions."
+  },
+  "sheet": {
+    "handle": "Glisser vers le bas pour fermer"
+  }
+}

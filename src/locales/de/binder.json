@@ -120,8 +120,6 @@
     "selectFinish": "Ausführung wählen",
     "language": "Sprache",
     "selectLanguage": "Sprache wählen",
-    "priceInvalid": "Gib einen Preis von 0 oder mehr ein.",
-    "deckNeedsOwned": "Nur Exemplare im Besitz können in einem $t(glossary:deck) liegen.",
     "price": "Kaufpreis (EUR)",
     "acquired": "Erworben am",
     "location": "Ort",

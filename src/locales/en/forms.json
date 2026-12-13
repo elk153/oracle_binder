@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "priceInvalid": "Enter a price of 0 or more.",
+    "deckNeedsOwned": "Only owned copies can be stored in a $t(glossary:deck).",
+    "unknownSet": "Unknown set “{{set}}”. Pick one from the suggestions."
+  },
+  "sheet": {
+    "handle": "Drag down to close"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "priceInvalid": "Gib einen Preis von 0 oder mehr ein.",
+    "deckNeedsOwned": "Nur Exemplare im Besitz können in einem $t(glossary:deck) liegen.",
+    "unknownSet": "Unbekannte Edition „{{set}}“. Wähle eine aus den Vorschlägen."
+  },
+  "sheet": {
+    "handle": "Nach unten ziehen zum Schließen"
+  }
+}

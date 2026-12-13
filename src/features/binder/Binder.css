@@ -126,53 +126,6 @@
   background: color-mix(in srgb, var(--bg-header) 96%, transparent);
 }
 
-/* D-096: a field's message under its input (price, deck storage). */
-.binder-copy-form__error {
-  display: block;
-  margin-top: 0.3rem;
-  color: var(--text-accent);
-  font: 0.8rem var(--font-ui);
-}
-
-.binder-copy-form__price {
-  position: relative;
-  display: block;
-}
-
-.binder-copy-form__price-input {
-  padding-right: 3.5rem;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.binder-copy-form__price-input::-webkit-inner-spin-button,
-.binder-copy-form__price-input::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-.binder-copy-form__price-unit {
-  position: absolute;
-  top: 50%;
-  right: 0.75rem;
-  color: var(--text-secondary);
-  font: 0.8rem var(--font-ui);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.binder-copy-form__date {
-  color-scheme: light dark;
-}
-
-:root[data-theme="dark"] .binder-copy-form__date {
-  color-scheme: dark;
-}
-
-:root[data-theme="light"] .binder-copy-form__date {
-  color-scheme: light;
-}
-
 .binder-copy-form__notes {
   min-height: 5rem;
   resize: vertical;
