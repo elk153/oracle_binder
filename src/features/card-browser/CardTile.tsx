@@ -8,7 +8,6 @@ import IconTurnAround from "../../assets/icons/IconTurnAround.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Binder } from "../binder/useBinders.ts";
 import type { CopyFormValues } from "../binder/BinderCopyForm.tsx";
-import CardPopover from "./CardPopover.tsx";
 import type { DeckActions, DeckCard } from "../decks/useDeckManagement.ts";
 import type { DeckEntryActions } from "../decks/deckEntryActions.ts";
 import type { CardAction, CardBrowserCard } from "./types.ts";
@@ -47,6 +46,11 @@ type CardTileProps = {
 
 // Keep hover-to-flip available for future reconsideration; the flip button is click-only for now.
 const ENABLE_CARD_ACTION_HOVER = false;
+
+// D-097: the popover itself (Radix Popover with its positioning) loads when
+// a tile with a popover renders, so only signed-in users download it; until
+// then the button shows alone.
+const CardPopover = lazy(() => import("./CardPopover.tsx"));
 
 // D-097: the popovers' contents (with the form kit, TanStack Form and their
 // strings) load when a popover first opens, or when the pointer or focus
@@ -230,9 +234,14 @@ export default function CardTile({
                 }
                 disabled={isActionPending}
                 aria-busy={isActionPending || undefined}
-                // A popover button opens its popover (Popover.Trigger);
-                // the others, and these when signed out, call onAction.
-                onClick={hasPopover ? undefined : () => onAction?.(action, card)}
+                // A popover button opens its popover: also while the popover
+                // code still loads (D-097), then Popover.Trigger toggles it
+                // after this. The others, and these when signed out, call onAction.
+                onClick={() => {
+                  if (!hasPopover) onAction?.(action, card);
+                  else if (isBinderAction) setIsBinderPopoverOpen(true);
+                  else setIsDeckPopoverOpen(true);
+                }}
                 onPointerEnter={popoverLoader ? () => preload(popoverLoader) : undefined}
                 onFocus={popoverLoader ? () => preload(popoverLoader) : undefined}
               >
@@ -252,38 +261,42 @@ export default function CardTile({
             return (
               <span key={action} className="browser-card__action-wrap">
                 {isBinderAction && hasPopover ? (
-                  <CardPopover open={isBinderPopoverOpen} onOpenChange={setIsBinderPopoverOpen} trigger={button}>
-                    <Suspense fallback={popoverFallback}>
-                      <BinderCopiesPopover
-                        card={card}
-                        copies={binderCopies}
-                        binders={binders}
-                        deckCards={deckActions?.deckCards ?? []}
-                        decks={deckActions?.decks ?? []}
-                        isBusy={isBinderPending}
-                        onAdd={() => onAddBinderCopy?.(card)}
-                        onUpdate={(copy, values) =>
-                          onUpdateBinderCopy?.(copy, values) ?? Promise.resolve(false)
-                        }
-                        onDispose={(copy, status) => onDisposeBinderCopy?.(copy, status)}
-                        onRestore={(copy) => onRestoreBinderCopy?.(copy)}
-                        onDelete={(copy) => onDeleteBinderCopy?.(copy)}
-                        onClose={() => setIsBinderPopoverOpen(false)}
-                      />
-                    </Suspense>
-                  </CardPopover>
+                  <Suspense fallback={button}>
+                    <CardPopover open={isBinderPopoverOpen} onOpenChange={setIsBinderPopoverOpen} trigger={button}>
+                      <Suspense fallback={popoverFallback}>
+                        <BinderCopiesPopover
+                          card={card}
+                          copies={binderCopies}
+                          binders={binders}
+                          deckCards={deckActions?.deckCards ?? []}
+                          decks={deckActions?.decks ?? []}
+                          isBusy={isBinderPending}
+                          onAdd={() => onAddBinderCopy?.(card)}
+                          onUpdate={(copy, values) =>
+                            onUpdateBinderCopy?.(copy, values) ?? Promise.resolve(false)
+                          }
+                          onDispose={(copy, status) => onDisposeBinderCopy?.(copy, status)}
+                          onRestore={(copy) => onRestoreBinderCopy?.(copy)}
+                          onDelete={(copy) => onDeleteBinderCopy?.(copy)}
+                          onClose={() => setIsBinderPopoverOpen(false)}
+                        />
+                      </Suspense>
+                    </CardPopover>
+                  </Suspense>
                 ) : isDeckAction && hasPopover && deckActions ? (
-                  <CardPopover open={isDeckPopoverOpen} onOpenChange={setIsDeckPopoverOpen} trigger={button}>
-                    <Suspense fallback={popoverFallback}>
-                      <DeckCardPopover
-                        card={card}
-                        copies={binderCopies}
-                        actions={deckActions}
-                        entryActions={deckEntryActions}
-                        onClose={() => setIsDeckPopoverOpen(false)}
-                      />
-                    </Suspense>
-                  </CardPopover>
+                  <Suspense fallback={button}>
+                    <CardPopover open={isDeckPopoverOpen} onOpenChange={setIsDeckPopoverOpen} trigger={button}>
+                      <Suspense fallback={popoverFallback}>
+                        <DeckCardPopover
+                          card={card}
+                          copies={binderCopies}
+                          actions={deckActions}
+                          entryActions={deckEntryActions}
+                          onClose={() => setIsDeckPopoverOpen(false)}
+                        />
+                      </Suspense>
+                    </CardPopover>
+                  </Suspense>
                 ) : (
                   button
                 )}
