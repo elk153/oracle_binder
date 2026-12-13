@@ -120,6 +120,8 @@
     "selectFinish": "Choisir une finition",
     "language": "Langue",
     "selectLanguage": "Choisir une langue",
+    "priceInvalid": "Saisissez un prix de 0 ou plus.",
+    "deckNeedsOwned": "Seuls les exemplaires possédés peuvent être rangés dans un $t(glossary:deck).",
     "price": "Prix d’achat (EUR)",
     "acquired": "Acquis le",
     "location": "Lieu",

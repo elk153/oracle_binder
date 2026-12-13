@@ -120,6 +120,8 @@
     "selectFinish": "Kies een afwerking",
     "language": "Taal",
     "selectLanguage": "Kies een taal",
+    "priceInvalid": "Vul een prijs van 0 of meer in.",
+    "deckNeedsOwned": "Alleen exemplaren in bezit kunnen in een $t(glossary:deck) staan.",
     "price": "Aankoopprijs (EUR)",
     "acquired": "Verkregen op",
     "location": "Locatie",

@@ -120,6 +120,8 @@
     "selectFinish": "Select finish",
     "language": "Language",
     "selectLanguage": "Select language",
+    "priceInvalid": "Enter a price of 0 or more.",
+    "deckNeedsOwned": "Only owned copies can be stored in a $t(glossary:deck).",
     "price": "Purchase price (EUR)",
     "acquired": "Acquired",
     "location": "Location",

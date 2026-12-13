@@ -420,12 +420,15 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
 
 ## D-096: A form library for the large forms
 
-- Status: Evaluating
+- Status: Implemented (2026-12-13), TanStack Form without a schema library
 - Date: 2026-12-12
 - Decision: Move `AdvancedSearchForm` (616 lines) and `BinderCopyForm` (302 lines) to **TanStack Form** or **React Hook Form**, validated with the same schemas as D-090 step 2 (Valibot or Zod).
 - Why: Shared validation and less hand-written state code.
-- Alternatives considered: Keep the manual forms.
-- Consequences: Depends on the schema library chosen in D-090. The nuqs URL state of advanced search (D-050 to D-055) must stay as it is.
+- Chosen (2026-12-13): **TanStack Form** (`@tanstack/react-form` 1.33, same project as TanStack Query), with plain validator functions; no Valibot or Zod yet, since D-090 step 2 has not chosen one (TanStack Form accepts either later as it is). Asked on 2026-12-13 what it adds: per-field touched, changed and error state, validation on change, blur or submit, typed field names, list fields and submit state. It does not make the forms shorter (each input sits in a `form.Field`), and the URL part of advanced search stays nuqs.
+  - `BinderCopyForm`: one `useForm` replaces 11 `useState`; in edit mode Save stays off until a field differs from the saved copy; a negative or invalid price shows `copyForm.priceInvalid` under the field; a deck as storage with a status other than owned shows `copyForm.deckNeedsOwned`, re-checked when the status changes (the database refuses it anyway). Draft, rules and draft-to-row mapping in `src/features/binder/copyFormValues.ts`.
+  - `AdvancedSearchForm`: `useForm` replaces the `draft` state, formats are an array field; the unknown-set check runs when the Set field loses focus (once the set list is loaded) and on Search, with the message under the field, shown only while the field still holds that text. The draft follows the URL until a field is edited (TanStack Form's default-value update); Search writes the URL through nuqs and Reset clears both, as before (D-050 to D-055). Draft, rules and URL mapping in `src/features/search/advancedSearchDraft.ts`; `NameAutocomplete` gained optional `onBlur` and `invalid`.
+- Alternatives considered: Keep the manual forms (recommended on 2026-12-13, because the forms are long from their fields and have two rules). React Hook Form.
+- Consequences: A new dependency (approved 2026-12-13). The main bundle grows by about 56 kB (14 kB gzip: 276 to 290 kB). 13 new node tests (`tests/binder/copyFormValues.test.ts`, `tests/search/advancedSearchDraft.test.ts`). Checked in a production build with Playwright (Chromium) on 2026-12-13: advanced search starts from the URL (set code shown as its name, colours, price, format chips), an unknown set shows its message on blur and blocks Search, the message disappears once the field changes, adding and removing format chips and Search write the expected `s_` parameters, and Reset clears the URL and the fields. `BinderCopyForm` needs a signed-in user and was not browser-tested. The nuqs URL state of advanced search is unchanged.
 - Source: "[Review] Code review of 8 Dec 2026" (`docs/reviews/2026-12-08-code-review.md`)
 
 ## D-097: Main bundle size regression

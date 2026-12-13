@@ -126,6 +126,14 @@
   background: color-mix(in srgb, var(--bg-header) 96%, transparent);
 }
 
+/* D-096: a field's message under its input (price, deck storage). */
+.binder-copy-form__error {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-accent);
+  font: 0.8rem var(--font-ui);
+}
+
 .binder-copy-form__price {
   position: relative;
   display: block;
