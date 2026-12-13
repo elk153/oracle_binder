@@ -5,12 +5,14 @@ import { useSearchParams } from "react-router";
 import SearchSourceToggle from "./SearchSourceToggle.tsx";
 import NameAutocomplete from "./NameAutocomplete.tsx";
 import type { SearchMode, SearchSource } from "./types.ts";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./SearchControls.css";
 import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
-// D-097: the advanced search form (form kit, TanStack Form) loads when the
-// advanced mode is first shown, so Home and the simple search start without it.
-const AdvancedSearchForm = lazy(() => import("./AdvancedSearchForm.tsx"));
+// D-097: the advanced search form (form kit, TanStack Form) loads in idle
+// time after the first screen (preloadLikelyCode), or when the advanced mode
+// is first shown, so Home and the simple search start without it.
+const AdvancedSearchForm = lazy(lazyParts.advancedSearch);
 
 type SearchControlsProps = {
   query: string;

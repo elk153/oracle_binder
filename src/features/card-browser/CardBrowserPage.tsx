@@ -23,10 +23,12 @@ import useCardBrowserResults from "./useCardBrowserResults.ts";
 import SearchControls from "../search/SearchControls.tsx";
 import type { CardPlaceEntry, CardPlaces } from "../card-filters/types.ts";
 import HomeValueDashboard from "../value/HomeValueDashboard.tsx";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./CardBrowserPage.css";
 
-// D-097: the add-copy pop-up (form kit, TanStack Form) loads when first opened.
-const BinderCopyDialog = lazy(() => import("../binder/BinderCopyDialog.tsx"));
+// D-097: the add-copy pop-up (form kit, TanStack Form) loads in idle time
+// after the first screen (preloadLikelyCode), or when first opened.
+const BinderCopyDialog = lazy(lazyParts.binderCopyDialog);
 
 type DeckEntryKind = "binder" | "proxy" | "virtual";
 

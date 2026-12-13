@@ -11,6 +11,7 @@ import type { CopyFormValues } from "../binder/BinderCopyForm.tsx";
 import type { DeckActions, DeckCard } from "../decks/useDeckManagement.ts";
 import type { DeckEntryActions } from "../decks/deckEntryActions.ts";
 import type { CardAction, CardBrowserCard } from "./types.ts";
+import { lazyParts } from "../../app/lazyPages.ts";
 import "./CardTile.css";
 
 type CardTileProps = {
@@ -47,18 +48,16 @@ type CardTileProps = {
 // Keep hover-to-flip available for future reconsideration; the flip button is click-only for now.
 const ENABLE_CARD_ACTION_HOVER = false;
 
-// D-097: the popover itself (Radix Popover with its positioning) loads when
-// a tile with a popover renders, so only signed-in users download it; until
-// then the button shows alone.
-const CardPopover = lazy(() => import("./CardPopover.tsx"));
+// D-097: the popover itself (Radix Popover with its positioning) loads in
+// idle time after the first screen for signed-in users (preloadLikelyCode),
+// or when a tile with a popover renders; until then the button shows alone.
+const CardPopover = lazy(lazyParts.cardPopover);
 
 // D-097: the popovers' contents (with the form kit, TanStack Form and their
-// strings) load when a popover first opens, or when the pointer or focus
-// reaches its button, so Home starts without them.
-const loadBinderPopover = () => import("../binder/BinderCopiesPopover.tsx");
-const loadDeckPopover = () => import("../decks/DeckCardPopover.tsx");
-const BinderCopiesPopover = lazy(loadBinderPopover);
-const DeckCardPopover = lazy(loadDeckPopover);
+// strings) load in idle time after the first screen (preloadLikelyCode), or
+// earlier when the pointer or focus reaches the button or the popover opens.
+const BinderCopiesPopover = lazy(lazyParts.binderPopover);
+const DeckCardPopover = lazy(lazyParts.deckPopover);
 
 /** Starts loading a popover's code; a failure is retried when it opens. */
 function preload(load: () => Promise<unknown>) {
@@ -192,8 +191,8 @@ export default function CardTile({
             const popoverLoader = !hasPopover
               ? undefined
               : isBinderAction
-                ? loadBinderPopover
-                : loadDeckPopover;
+                ? lazyParts.binderPopover
+                : lazyParts.deckPopover;
             const popoverFallback = (
               <p className="binder-copy-popover__empty" role="status">
                 {t("tile.loadingPopover")}
