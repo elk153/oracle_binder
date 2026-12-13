@@ -1,4 +1,3 @@
-import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import "../../locales/cards.ts";
@@ -8,7 +7,6 @@ import ModalDialog from "../dialog/ModalDialog.tsx";
 import PriceHistoryChart from "./PriceHistoryChart.tsx";
 import { dayToIsoDate, summarizeHistory, type PriceSeries } from "./priceHistory.ts";
 import usePriceHistory from "./usePriceHistory.ts";
-import "../binder/Binder.css";
 import "./PriceHistoryDialog.css";
 
 type PriceHistoryDialogProps = {
@@ -30,8 +28,6 @@ const SERIES: Record<PriceHistoryDialogProps["finish"], PriceSeries> = {
 export default function PriceHistoryDialog({ card, finish, onClose }: PriceHistoryDialogProps) {
   const { t, i18n } = useTranslation("cards");
   const language = i18n.language;
-  const titleId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
   const history = usePriceHistory(card.id, SERIES[finish], true);
 
   const formatPrice = (cents: number) => formatEur(String(cents / 100), language) ?? "—";
@@ -124,31 +120,17 @@ export default function PriceHistoryDialog({ card, finish, onClose }: PriceHisto
 
   return createPortal(
     <ModalDialog
-      className="binder-dialog price-history"
-      labelledBy={titleId}
+      className="price-history"
+      title={t("priceHistory.title", { name: card.name })}
+      subtitle={
+        <>
+          {card.set?.toUpperCase() ?? "—"} / {card.collector_number ?? "—"} · {finishLabel} ·{" "}
+          {t("priceHistory.period")}
+        </>
+      }
+      closeLabel={t("priceHistory.close")}
       onClose={onClose}
-      initialFocusRef={closeRef}
     >
-      <header className="binder-dialog__header">
-        <div className="price-history__heading">
-          <h2 id={titleId} className="binder-dialog__title">
-            {t("priceHistory.title", { name: card.name })}
-          </h2>
-          <p className="price-history__subtitle">
-            {card.set?.toUpperCase() ?? "—"} / {card.collector_number ?? "—"} · {finishLabel} ·{" "}
-            {t("priceHistory.period")}
-          </p>
-        </div>
-        <button
-          ref={closeRef}
-          type="button"
-          className="binder-dialog__close"
-          aria-label={t("priceHistory.close")}
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </header>
       <div className="price-history__body">{body}</div>
     </ModalDialog>,
     document.body,

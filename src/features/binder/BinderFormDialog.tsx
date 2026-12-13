@@ -47,7 +47,6 @@ export default function BinderFormDialog({
     const key = `colors.${name}`;
     return i18n.exists(key, { ns: "binder" }) ? t(key as "colors.Navy") : t("dialog.current");
   };
-  const titleId = useId();
   const colorGroupName = useId();
 
   // A color that is not in today's palette (for example after a palette
@@ -78,27 +77,13 @@ export default function BinderFormDialog({
   return (
     // The name field gets focus (and its text selected) on open.
     <ModalDialog
-      className="binder-dialog binder-dialog--form"
-      labelledBy={titleId}
+      className="binder-form-dialog"
+      title={mode === "create" ? t("dialog.create") : t("dialog.modify")}
+      closeLabel={t("dialog.close")}
       onClose={onClose}
       canClose={!isSaving}
       initialFocusRef={nameRef}
     >
-      <header className="binder-dialog__header">
-        <h2 id={titleId} className="binder-dialog__title">
-          {mode === "create" ? t("dialog.create") : t("dialog.modify")}
-        </h2>
-        <button
-          type="button"
-          className="binder-dialog__close"
-          aria-label={t("dialog.close")}
-          onClick={onClose}
-          disabled={isSaving}
-        >
-          ×
-        </button>
-      </header>
-
       <form.AppForm>
         <form.Form look="soft" className="binder-fields binder-form">
           <form.AppField

@@ -1,11 +1,31 @@
 /*
- * D-095: native <dialog> reset. The box itself is styled by the dialog's own
- * classes (binder-dialog); the backdrop is the browser's ::backdrop.
+ * D-095 and D-096: the frame of every pop-up (ModalDialog). A centered box
+ * that always fits the window: the header stays, the body scrolls. Each
+ * dialog sets its width with --modal-width. At 640 px wide or less it is a
+ * full-width bottom sheet with a grip, swiped down to close
+ * (useSheetSwipe.ts, SHEET_QUERY).
  */
+
 .modal-dialog {
+  --modal-width: 40rem;
+  --modal-gap: 1rem;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 2 * var(--modal-gap), var(--modal-width));
   max-width: none;
+  max-height: calc(100dvh - 2 * var(--modal-gap));
   margin: auto;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
+  box-shadow: var(--eerie-glow);
+  /* Some dialogs are rendered in <body>, outside .AppV2. */
+  font-family: var(--font-ui);
 }
 
 .modal-dialog:not([open]) {
@@ -16,4 +36,113 @@
   background: color-mix(in srgb, var(--bg-main) 74%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+
+.modal-dialog__grip {
+  display: none;
+}
+
+.modal-dialog__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--surface-border);
+  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
+}
+
+.modal-dialog__heading {
+  min-width: 0;
+}
+
+.modal-dialog__title {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.modal-dialog__subtitle {
+  margin: 0.15rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+/* Round × button. */
+.modal-dialog__close {
+  box-sizing: border-box;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 50%;
+  color: var(--btn-gold);
+  background: var(--bg-card);
+  font: 0.85rem var(--font-ui);
+  cursor: pointer;
+}
+
+/* The scrolling part. Sticky action rows inside it stay at its bottom. */
+.modal-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 1rem 1rem;
+}
+
+@media (max-width: 640px) {
+  .modal-dialog {
+    --modal-gap: 0;
+
+    width: 100%;
+    max-height: calc(100dvh - 2.5rem);
+    margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transition: transform 180ms ease-out;
+  }
+
+  .modal-dialog[open] {
+    animation: modal-sheet-in 200ms ease-out;
+  }
+
+  /* While the finger moves the sheet, it follows without delay. */
+  .modal-dialog--dragging {
+    transition: none;
+  }
+
+  .modal-dialog__grip {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 1.1rem;
+    background:
+      radial-gradient(closest-side, var(--text-secondary) 92%, transparent)
+      center / 2.8rem 0.35rem no-repeat;
+    opacity: 0.85;
+    cursor: grab;
+  }
+
+  /* The grip and the header take the swipe, not a page scroll. */
+  .modal-dialog__grip,
+  .modal-dialog__header {
+    touch-action: none;
+  }
+
+  .modal-dialog__header {
+    padding-top: 0.25rem;
+  }
+}
+
+@keyframes modal-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
 }

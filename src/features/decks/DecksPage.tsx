@@ -18,7 +18,7 @@ import { useCardsTable } from "../card-filters/useCardsTable.ts";
 import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useScryfallCardsForIds from "../../hooks/useScryfallCardsForIds.ts";
 import useBinderManagement from "../binder/useBinderManagement.ts";
-import AddBinderCopyDialog from "../binder/AddBinderCopyDialog.tsx";
+import BinderCopyDialog from "../binder/BinderCopyDialog.tsx";
 import type { BinderCopy } from "../binder/useBinderCopies.ts";
 import type { Deck, DeckCard } from "./useDeckManagement.ts";
 import useDeckManagement from "./useDeckManagement.ts";
@@ -758,7 +758,7 @@ export default function DecksPage() {
       )}
 
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
+        <BinderCopyDialog
           card={binder.cardToAdd}
           binders={binder.binders}
           decks={decks.decks}

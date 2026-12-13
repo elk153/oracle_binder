@@ -6,8 +6,5 @@
     "nameRequired": "Vul een naam in.",
     "deckRequired": "Kies eerst een $t(glossary:deck).",
     "copyRequired": "Kies een eigen $t(glossary:binder)-exemplaar."
-  },
-  "sheet": {
-    "handle": "Sleep omlaag om te sluiten"
   }
 }

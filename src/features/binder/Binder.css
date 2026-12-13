@@ -1,25 +1,11 @@
 /*
- * Binder dialogs (add copy, create/modify binder), the copy form and the two
- * card popovers (Binder copies, deck entries). Fields use .field--soft and
+ * Binder dialog contents (add and edit copy, create/modify binder; the frame
+ * is ModalDialog), the copy form and the two card popovers (Binder copies,
+ * deck entries). Fields use .field--soft and
  * .field__input--soft from src/styles/forms.css; .binder-fields, .binder-button
  * and .binder-actions are shared by every form and popover of the feature.
  */
 
-.binder-dialog {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: min(100% - 2rem, 40rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: hidden;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-lg);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-  box-shadow: var(--eerie-glow);
-}
-
-.binder-dialog__header,
 .binder-copy-popover__header,
 .binder-copy-popover__copy-heading {
   display: flex;
@@ -28,23 +14,7 @@
   gap: 0.75rem;
 }
 
-.binder-dialog__header {
-  flex: 0 0 auto;
-  min-width: 0;
-  padding: 0.65rem 0.9rem;
-  border-bottom: 1px solid var(--surface-border);
-  background: color-mix(in srgb, var(--bg-header) 94%, transparent);
-}
-
-.binder-dialog__title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  margin: 0;
-  font-size: 1rem;
-}
-
-/* Round × button in a dialog or popover header. */
-.binder-dialog__close,
+/* Round × button in a popover header. */
 .binder-copy-popover__close {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -56,15 +26,6 @@
   background: var(--bg-card);
   font: 0.85rem var(--font-ui);
   cursor: pointer;
-}
-
-.binder-dialog__close {
-  width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0.35rem;
-}
-
-.binder-copy-popover__close {
   width: 2rem;
   min-height: 2rem;
   padding: 0.25rem;
@@ -75,14 +36,6 @@
   display: grid;
   gap: 0.7rem;
   min-width: 0;
-}
-
-/* A form that is the scrolling body of a dialog. */
-.binder-dialog > .binder-fields {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.85rem 1rem 1rem;
 }
 
 .binder-button {
@@ -115,8 +68,26 @@
   gap: 0.4rem;
 }
 
+/* D-096: the copy form in a dialog (add or edit a copy). Wide enough for two
+   columns, so the whole form fits a laptop screen without scrolling; one
+   column in the phone sheet. */
+.binder-copy-dialog {
+  --modal-width: 46rem;
+}
+
+@media (min-width: 641px) {
+  .binder-copy-dialog .binder-copy-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .binder-copy-dialog .binder-copy-form__wide,
+  .binder-copy-dialog .binder-copy-form > .binder-actions {
+    grid-column: 1 / -1;
+  }
+}
+
 /* In a dialog the action row stays visible at the bottom while the form scrolls. */
-.binder-dialog > .binder-fields .binder-actions {
+.modal-dialog__body > .binder-fields > .binder-actions {
   position: sticky;
   bottom: -1rem;
   z-index: 1;
@@ -197,11 +168,6 @@
 }
 
 @media (max-width: 860px) {
-  .binder-dialog {
-    width: min(100% - 1.5rem, 40rem);
-    max-height: calc(100dvh - 1.5rem);
-  }
-
   .binder-copy-popover {
     position: fixed;
     top: auto;

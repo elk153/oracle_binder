@@ -6,8 +6,5 @@
     "nameRequired": "Saisissez un nom.",
     "deckRequired": "Choisissez d’abord un $t(glossary:deck).",
     "copyRequired": "Choisissez un exemplaire possédé du $t(glossary:binder)."
-  },
-  "sheet": {
-    "handle": "Glisser vers le bas pour fermer"
   }
 }

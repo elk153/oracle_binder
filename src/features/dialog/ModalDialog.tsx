@@ -1,44 +1,58 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
-  type MouseEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
+import useSheetSwipe from "./useSheetSwipe.ts";
 import "./ModalDialog.css";
 
 type ModalDialogProps = {
-  /** Classes of the dialog box (for example `binder-dialog`). */
-  className: string;
-  /** Id of the element that names the dialog. */
-  labelledBy: string;
+  /** Extra classes of the dialog box: its width and content styles. */
+  className?: string;
+  title: ReactNode;
+  /** A line under the title (for example the printing of a card). */
+  subtitle?: ReactNode;
+  /** Accessible name of the × button. */
+  closeLabel: string;
   onClose: () => void;
-  /** False while saving: Escape and a backdrop click do nothing. */
+  /** False while saving: Escape, the backdrop, the swipe and × do nothing. */
   canClose?: boolean;
-  /** Focused on open; otherwise the browser focuses the first control. */
+  /** Focused on open; otherwise the × button. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** The dialog's content, in a body that scrolls when it is too tall. */
   children: ReactNode;
 };
 
 /**
- * D-095: a modal on the native `<dialog>` with `showModal()`. The browser
- * keeps focus inside, makes the rest of the page inert and shows it above
- * every other layer (also the card details overlay). React decides when it
- * closes: Escape and a click on the backdrop call `onClose`, and unmounting
- * closes it and gives focus back to the element that opened it.
+ * D-095 and D-096: every pop-up of the app. A native `<dialog>` opened with
+ * `showModal()`: the browser keeps focus inside, makes the rest of the page
+ * inert and shows it above every other layer (also the card details
+ * overlay). It always fits the window: the header stays, the body scrolls.
+ * On a phone (640 px wide or less, ModalDialog.css) it is a bottom sheet
+ * that can be swiped down. React decides when it closes: Escape, a click on
+ * the backdrop, the swipe and × call `onClose`; unmounting closes it and
+ * gives focus back to the element that opened it.
  */
 export default function ModalDialog({
   className,
-  labelledBy,
+  title,
+  subtitle,
+  closeLabel,
   onClose,
   canClose = true,
   initialFocusRef,
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
   const latest = useRef({ onClose, canClose });
+  const swipe = useSheetSwipe(dialogRef, { canClose, onDismiss: onClose });
 
   useLayoutEffect(() => {
     latest.current = { onClose, canClose };
@@ -80,7 +94,7 @@ export default function ModalDialog({
   }, []);
 
   useEffect(() => {
-    const target = initialFocusRef?.current;
+    const target = initialFocusRef?.current ?? closeRef.current;
     target?.focus();
     if (target instanceof HTMLInputElement) target.select();
   }, [initialFocusRef]);
@@ -100,8 +114,8 @@ export default function ModalDialog({
     onClose();
   };
 
-  // The card details overlay listens for Escape and Tab on window; a dialog
-  // opened above it keeps those keys to itself.
+  // The card details overlay and the card popovers listen for Escape and Tab
+  // on window or document; a dialog opened above them keeps those keys.
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key === "Escape" || event.key === "Tab") event.stopPropagation();
   };
@@ -109,12 +123,31 @@ export default function ModalDialog({
   return (
     <dialog
       ref={dialogRef}
-      className={`modal-dialog ${className}`}
-      aria-labelledby={labelledBy}
+      className={className ? `modal-dialog ${className}` : "modal-dialog"}
+      aria-labelledby={titleId}
       onMouseDown={handleMouseDown}
       onKeyDown={handleKeyDown}
     >
-      {children}
+      <div className="modal-dialog__grip" aria-hidden="true" {...swipe} />
+      <header className="modal-dialog__header" {...swipe}>
+        <div className="modal-dialog__heading">
+          <h2 id={titleId} className="modal-dialog__title">
+            {title}
+          </h2>
+          {subtitle && <p className="modal-dialog__subtitle">{subtitle}</p>}
+        </div>
+        <button
+          ref={closeRef}
+          type="button"
+          className="modal-dialog__close"
+          aria-label={closeLabel}
+          onClick={onClose}
+          disabled={!canClose}
+        >
+          ×
+        </button>
+      </header>
+      <div className="modal-dialog__body">{children}</div>
     </dialog>
   );
 }

@@ -20,7 +20,7 @@ import { useAuth } from "../../app/AppProviders/AuthContext.ts";
 import useFavoriteCardAction from "../favorites/useFavoriteCardAction.ts";
 import useScryfallCardsForIds from "../../hooks/useScryfallCardsForIds.ts";
 import useBinderManagement from "./useBinderManagement.ts";
-import AddBinderCopyDialog from "./AddBinderCopyDialog.tsx";
+import BinderCopyDialog from "./BinderCopyDialog.tsx";
 import BinderCover from "./BinderCover.tsx";
 import BinderFormDialog from "./BinderFormDialog.tsx";
 import { LOOSE_BINDER_COLOR } from "./binderColors.ts";
@@ -674,7 +674,7 @@ export default function BinderPage() {
       )}
 
       {binder.cardToAdd && (
-        <AddBinderCopyDialog
+        <BinderCopyDialog
           card={binder.cardToAdd}
           binders={binder.binders}
           decks={decks.decks}
