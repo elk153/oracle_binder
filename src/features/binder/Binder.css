@@ -102,17 +102,24 @@
   resize: vertical;
 }
 
-/* The contents of a card popover; the box is .card-popover (CardPopover.css). */
+/*
+ * The contents of a card popover; the box is .card-popover (CardPopover.css).
+ * They scroll as one, under a header that stays: an inner scrolling list
+ * under the deck forms was only a few lines high.
+ */
 .binder-copy-popover {
-  display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .binder-copy-popover__header {
-  flex: 0 0 auto;
-  margin-bottom: 0.65rem;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-bottom: 0.65rem;
+  background: var(--bg-header);
 }
 
 .binder-copy-popover__heading {
@@ -131,12 +138,9 @@
 
 .binder-copy-popover__list {
   display: grid;
-  min-height: 0;
   gap: 0.6rem;
   margin: 0.7rem 0 0;
   padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
 }
 
