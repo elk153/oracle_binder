@@ -442,7 +442,7 @@ export default function DecksPage() {
                 maxLength={100}
               />
             </label>
-            <button type="submit" className="page__control page__button" disabled={!newDeckName.trim() || decks.isPending}>
+            <button type="submit" className="page__control page__button" disabled={!newDeckName.trim() || decks.isPending} aria-busy={decks.isPending || undefined}>
               {t("page.create")}
             </button>
           </form>
@@ -477,6 +477,7 @@ export default function DecksPage() {
                         type="button"
                         className="page__control page__button page__card-action"
                         disabled={decks.isPending}
+                        aria-busy={decks.isPending || undefined}
                         onClick={() => void renameDeck(deck)}
                       >
                         {t("page.rename")}
@@ -485,6 +486,7 @@ export default function DecksPage() {
                         type="button"
                         className="page__control page__button page__card-action"
                         disabled={decks.isPending}
+                        aria-busy={decks.isPending || undefined}
                         onClick={() => void deleteDeck(deck)}
                       >
                         {tCommon("actions.delete")}

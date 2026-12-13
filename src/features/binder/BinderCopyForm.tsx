@@ -287,6 +287,7 @@ export default function BinderCopyForm({
           type="submit"
           className="binder-button binder-button--primary"
           disabled={isSaving || !canSubmit || (initialCopy !== undefined && isUnchanged)}
+          aria-busy={isSaving || undefined}
         >
           {isSaving ? tCommon("actions.saving") : t("copyForm.save")}
         </button>

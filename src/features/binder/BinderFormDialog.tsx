@@ -151,6 +151,7 @@ export default function BinderFormDialog({
             type="submit"
             className="binder-button binder-button--primary"
             disabled={!trimmedName || isSaving || isUnchanged}
+            aria-busy={isSaving || undefined}
           >
             {isSaving
               ? tCommon("actions.saving")

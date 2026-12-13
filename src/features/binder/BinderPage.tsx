@@ -527,6 +527,7 @@ export default function BinderPage() {
                   className="page__control page__button"
                   onClick={() => void moveSelectedCopies()}
                   disabled={!moveDestination || binder.isPending}
+                  aria-busy={binder.isPending || undefined}
                 >
                   {t("page.move")}
                 </button>

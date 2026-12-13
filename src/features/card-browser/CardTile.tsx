@@ -370,6 +370,10 @@ export default function CardTile({
             const isFavoriteAction = action === "favorite";
             const isBinderAction = action === "binder";
             const isDeckAction = action === "deck";
+            const isActionPending =
+              (isFavoriteAction && isFavoritePending) ||
+              (isBinderAction && isBinderPending) ||
+              (isDeckAction && Boolean(deckActions?.isPending));
             const ownedBinderCount = binderCopies.filter(
               (copy) => copy.status === "owned",
             ).length;
@@ -504,11 +508,8 @@ export default function CardTile({
                       ? t("actions.updating", { label: actionLabel })
                       : actionLabel
                   }
-                  disabled={
-                    (isFavoriteAction && isFavoritePending) ||
-                    (isBinderAction && isBinderPending) ||
-                    (isDeckAction && Boolean(deckActions?.isPending))
-                  }
+                  disabled={isActionPending}
+                  aria-busy={isActionPending || undefined}
                   onClick={() => {
                     if (isBinderAction && canManageBinder) {
                       setBinderPopoverMode((mode) =>

@@ -176,6 +176,7 @@ export default function PreferencesPage() {
               className="preferences-page__logout"
               onClick={() => void signOut.signOut()}
               disabled={signOut.isSigningOut}
+              aria-busy={signOut.isSigningOut || undefined}
             >
               <LogoutIcon />
               <span>{signOut.isSigningOut ? t("loggingOut") : t("logOut")}</span>

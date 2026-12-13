@@ -54,6 +54,7 @@ export default function SignInOptions({ nextPath }: SignInOptionsProps) {
             className="auth-provider"
             onClick={() => void handleProviderSignIn(provider.id)}
             disabled={isSubmitting}
+            aria-busy={isSubmitting || undefined}
           >
             {t("continueWith", { provider: provider.label })}
           </button>
