@@ -57,8 +57,11 @@ export default function ModalDialog({
     };
     // The browser may still close it (a repeated Escape without a user
     // gesture skips `cancel`); keep it open while it cannot close.
+    // `close` is queued, not sent at once: in development StrictMode runs
+    // this effect twice, and the first run's close() arrives after the
+    // second showModal(). An open dialog means the event is stale.
     const handleClose = () => {
-      if (unmounting) return;
+      if (unmounting || dialog.open) return;
       if (latest.current.canClose) latest.current.onClose();
       else dialog.showModal();
     };
