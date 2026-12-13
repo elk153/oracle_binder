@@ -40,6 +40,7 @@ import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
 import { getDeckCover } from "./deckCover.ts";
 import "./DecksPage.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
 const DECK_VIEWS = ["all", "decks"] as const;
 export default function DecksPage() {
@@ -362,24 +363,17 @@ export default function DecksPage() {
     <section className="page deck-page">
       <header className="page__heading">
         <h1 className="page__title">{tGlossary("decks")}</h1>
-        <div className="deck-page__view-switch" role="group" aria-label={t("page.viewGroup")}>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "all"}
-            onClick={() => void setView("all")}
-          >
-            {t("page.allCards")}
-          </button>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "decks"}
-            onClick={() => void setView("decks")}
-          >
-            {t("page.decks")}
-          </button>
-        </div>
+        <SinglePillGroup
+          className="deck-page__view-switch"
+          pillClassName="page__control page__button"
+          label={t("page.viewGroup")}
+          value={view}
+          onChange={(next) => void setView(next)}
+          pills={[
+            { value: "all", label: t("page.allCards") },
+            { value: "decks", label: t("page.decks") },
+          ]}
+        />
       </header>
 
       {decks.error && (

@@ -28,6 +28,7 @@ import type { DeckEntryActions } from "../decks/deckEntryActions.ts";
 import type { CardAction, CardBrowserCard, CardBrowserFace } from "./types.ts";
 import { isCardBrowserCard } from "./types.ts";
 import "./CardDetailsOverlay.css";
+import { MultiPillGroup } from "../controls/PillGroup.tsx";
 
 type CardDetailsOverlayProps = {
   cardId: string;
@@ -357,40 +358,31 @@ export default function CardDetailsOverlay({
 
           <section className="card-detail-overlay__prints" aria-label={t("details.prints")}>
             {languages.length > 0 && (
-              <div
-                className="card-detail__languages"
-                role="group"
-                aria-labelledby="card-detail-languages-title"
-              >
+              <div className="card-detail__languages">
                 <h3 id="card-detail-languages-title" className="card-detail__languages-title">
                   {t("details.languages")}
                 </h3>
-                {/* Toggle buttons (aria-pressed): the code on the pill, the
-                    full name in the tooltip and for screen readers. */}
-                {languages.map((language) => {
-                  const selected = selectedLanguages.has(language.code);
-                  const label = t("details.languagePrintings", {
-                    language: languageName(language.code) ?? language.name,
-                    count: language.count,
-                  });
-                  return (
-                    <button
-                      key={language.code}
-                      type="button"
-                      className={`card-detail__language${
-                        selected ? " card-detail__language--selected" : ""
-                      }`}
-                      aria-pressed={selected}
-                      aria-label={label}
-                      title={label}
-                      onClick={() =>
-                        setChosenLanguages(toggleLanguage(selectedLanguages, language.code))
-                      }
-                    >
-                      {language.code.toUpperCase()}
-                    </button>
-                  );
-                })}
+                {/* The code on the pill, the full name in the tooltip and for
+                    screen readers. */}
+                <MultiPillGroup
+                  className="card-detail__language-pills"
+                  pillClassName="card-detail__language"
+                  labelledBy="card-detail-languages-title"
+                  values={[...selectedLanguages]}
+                  onToggle={(code) => setChosenLanguages(toggleLanguage(selectedLanguages, code))}
+                  pills={languages.map((language) => {
+                    const label = t("details.languagePrintings", {
+                      language: languageName(language.code) ?? language.name,
+                      count: language.count,
+                    });
+                    return {
+                      value: language.code,
+                      label: language.code.toUpperCase(),
+                      ariaLabel: label,
+                      title: label,
+                    };
+                  })}
+                />
               </div>
             )}
             {printings.truncated && (

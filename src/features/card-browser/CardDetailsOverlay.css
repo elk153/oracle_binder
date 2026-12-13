@@ -445,16 +445,18 @@
 
 /* D-074: one pill per language the card has printings in; each shows or hides them. */
 .card-detail__languages {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.card-detail__language-pills {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
-  margin: 0.25rem 0 0.75rem;
 }
 
 .card-detail__languages-title {
-  flex-basis: 100%;
-  margin: 0 0 0.1rem;
+  margin: 0 0 0.45rem;
   color: var(--text-accent);
   font-size: 0.8rem;
 }
@@ -472,7 +474,7 @@
   cursor: pointer;
 }
 
-.card-detail__language--selected {
+.card-detail__language[data-state="on"] {
   border-color: var(--text-accent);
   color: var(--bg-header);
   background: var(--text-accent);

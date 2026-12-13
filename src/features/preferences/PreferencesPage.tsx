@@ -20,6 +20,7 @@ import {
 import "../../locales/auth.ts";
 import "../../locales/preferences.ts";
 import "./PreferencesPage.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
 /**
  * D-075: the user preferences page (/v2/preferences), opened from the last
@@ -66,22 +67,14 @@ export default function PreferencesPage() {
         </h2>
         {/* Toggle buttons in a group; each language is written in its own
             name, so it can be found whatever language is showing. */}
-        <div className="preferences-page__choices" role="group" aria-labelledby="preferences-language">
-          {UI_LANGUAGES.map((code) => (
-            <button
-              key={code}
-              type="button"
-              lang={code}
-              className={`preferences-page__choice${
-                language === code ? " preferences-page__choice--selected" : ""
-              }`}
-              aria-pressed={language === code}
-              onClick={() => setLanguage(code)}
-            >
-              {UI_LANGUAGE_NAMES[code]}
-            </button>
-          ))}
-        </div>
+        <SinglePillGroup
+          className="preferences-page__choices"
+          pillClassName="preferences-page__choice"
+          labelledBy="preferences-language"
+          value={language}
+          onChange={setLanguage}
+          pills={UI_LANGUAGES.map((code) => ({ value: code, label: UI_LANGUAGE_NAMES[code], lang: code }))}
+        />
       </section>
 
       <section className="preferences-page__section" aria-labelledby="preferences-theme">
@@ -100,22 +93,18 @@ export default function PreferencesPage() {
         <h2 id="preferences-hand-layout" className="preferences-page__section-title">
           {t("handLayout")}
         </h2>
-        <div className="preferences-page__choices" role="group" aria-labelledby="preferences-hand-layout">
-          {HAND_LAYOUTS.map((layout) => (
-            <button
-              key={layout}
-              type="button"
-              className={`preferences-page__choice${
-                handLayout === layout ? " preferences-page__choice--selected" : ""
-              }`}
-              aria-pressed={handLayout === layout}
-              aria-describedby="preferences-hand-layout-hint"
-              onClick={() => setHandLayout(layout)}
-            >
-              {t(layout === "carousel" ? "handLayoutCarousel" : "handLayoutSpotlight")}
-            </button>
-          ))}
-        </div>
+        <SinglePillGroup
+          className="preferences-page__choices"
+          pillClassName="preferences-page__choice"
+          labelledBy="preferences-hand-layout"
+          value={handLayout}
+          onChange={setHandLayout}
+          pills={HAND_LAYOUTS.map((layout) => ({
+            value: layout,
+            label: t(layout === "carousel" ? "handLayoutCarousel" : "handLayoutSpotlight"),
+            describedBy: "preferences-hand-layout-hint",
+          }))}
+        />
         <p id="preferences-hand-layout-hint" className="preferences-page__text">
           {t(handLayout === "carousel" ? "handLayoutCarouselHint" : "handLayoutSpotlightHint")}
         </p>

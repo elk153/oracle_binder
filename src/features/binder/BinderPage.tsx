@@ -42,6 +42,7 @@ import {
 import { summarizeValue } from "../value/collectionValue.ts";
 import ValueSummary from "../value/ValueSummary.tsx";
 import "./BinderPage.css";
+import { SinglePillGroup } from "../controls/PillGroup.tsx";
 
 const BINDER_VIEWS = ["all", "binders"] as const;
 const HISTORY_FILTER = "history";
@@ -333,24 +334,17 @@ export default function BinderPage() {
     <section className="page binder-page">
       <header className="page__heading">
         <h1 className="page__title">{tGlossary("binder")}</h1>
-        <div className="binder-page__view-switch" role="group" aria-label={t("page.viewGroup")}>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "all"}
-            onClick={() => void setView("all")}
-          >
-            {t("page.allCards")}
-          </button>
-          <button
-            type="button"
-            className="page__control page__button"
-            aria-pressed={view === "binders"}
-            onClick={() => void setView("binders")}
-          >
-            {t("page.binders")}
-          </button>
-        </div>
+        <SinglePillGroup
+          className="binder-page__view-switch"
+          pillClassName="page__control page__button"
+          label={t("page.viewGroup")}
+          value={view}
+          onChange={(next) => void setView(next)}
+          pills={[
+            { value: "all", label: t("page.allCards") },
+            { value: "binders", label: t("page.binders") },
+          ]}
+        />
       </header>
 
       {binder.copies.error && (

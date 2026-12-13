@@ -86,7 +86,7 @@
   cursor: pointer;
 }
 
-.page__button[aria-pressed="true"] {
+.page__button[data-state="on"] {
   border-color: var(--text-accent);
   color: var(--text-accent);
 }
