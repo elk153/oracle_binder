@@ -513,3 +513,42 @@ Check: the Keycloak provider shows as enabled. The full sign-in test happens in 
   - Forms and dialogs are touched by D-095 (dialogs) and D-096 (forms); those choices decide how the short create form and the import dialog are built.
   - Touches more than two files: each step is planned and approved separately, on its own feature branch.
 - Source: conversation of 2026-12-12 (creating binders and decks, adding cards to decks)
+
+## D-100: Review the content and logic of the binder and deck forms
+
+- Status: Evaluating
+- Date: 2026-12-13
+- Decision: Review every form that records or changes binders, copies, decks and deck entries, one form at a time, on two levels:
+  - **Content:** which fields it shows, their order and grouping, labels and help text, defaults, which are required, and what can be folded away.
+  - **Logic:** validation rules and their messages, fields that depend on each other, when Save is allowed, what one save changes (copy, deck entry, storage), and how errors and Undo (D-080) are reported.
+
+  The review produces one table per form (field, today, proposal) and a list of the inconsistencies between forms. Each change then gets its own step.
+
+  **Forms in scope:**
+
+  | Form | Where | Today |
+  | --- | --- | --- |
+  | Create / modify binder | `BinderFormDialog` (Binder page) | Name and color; on the form kit (D-096) |
+  | Add / edit copy | `BinderCopyForm` in `BinderCopyDialog` (binder icon, Binder copies popover) | Status, storage (binder, deck or Loose), condition, finish, language, acquisition, price, date, location, notes; on the form kit |
+  | Copy actions | `BinderCopiesPopover` | Sold, Lost, Given away, Restore, Delete; buttons, no form |
+  | Move selected copies | Binder page selection bar | "Move to" list (Loose or a binder); plain state |
+  | New deck | `NewDeckForm` (Decks page, deck popover) | Name only; on the form kit |
+  | Add to deck | `DeckCardPopover` add form | Deck, kind (binder copy, proxy, virtual), owned copy; on the form kit |
+  | Edit a deck entry | `DeckCardPopover` entry rows | Deck, kind, owned copy, Save, deck cover; take-out: destination, Remove, Sold / Lost / Given away, Delete; plain state, not on the form kit |
+  | Remove selected entries | Decks page selection bar | "Owned copies go to" list; plain state |
+  | Scan session setup | `AddSessionSetup` (target binder or deck, copy details for the session) | On the form kit |
+
+  **Questions the review answers:**
+  1. **Same field, same rules.** Storage, condition, finish, language and kind should have the same options, labels and order wherever they appear (copy form, deck popover, scan setup, selection bars).
+  2. **Dependent fields.** A deck as storage needs status owned; the "Binder copy" kind needs a free owned copy; a copy disposed while in a deck; what happens to an entry when its copy moves.
+  3. **Overlapping paths.** A copy can be put in a deck from the copy form (storage) and from the deck popover (kind "Binder copy"). The review decides whether both stay, and how each explains the other.
+  4. **What a save does.** Every form says, before or after saving, what changed (copy, entry, folder), and one Undo covers it.
+  5. **Required and optional.** Which fields are needed to save, and which are folded under "More" (D-099 step 3).
+  6. **Deck entry rows on the form kit.** The entry rows and the take-out actions are the last binder and deck forms on plain state; they move to the kit (D-096) with their rules as `FormMessage`s, or the review records why not.
+- Why: D-096 moved the forms to one kit and made them fit the screen, but kept their fields and rules as they were. They grew one at a time (D-036, D-071, D-079, D-082), so the same field can differ between forms. Adding a copy straight into a deck is also confusing today (D-099).
+- Relation to other decisions: D-099 adds new paths (create from the pickers, quantity, bulk and pasted lists). This review settles the existing forms first, so those additions follow the same rules. It changes no database rules; a change that needs one (for example, a copy and its entry saved together) is planned under D-099.
+- Consequences:
+  - The review itself only changes documentation. Each change it proposes is planned and approved separately, on its own feature branch.
+  - Changed strings in all four languages (D-075).
+  - Browser checks need a signed-in user.
+- Source: conversation of 2026-12-13 (after D-096: review all forms for binders and decks)
