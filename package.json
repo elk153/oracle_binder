@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "lint:css": "stylelint \"src/**/*.css\"",
     "preview": "vite preview",
+    "size": "node --experimental-strip-types scripts/check-bundle-size.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
