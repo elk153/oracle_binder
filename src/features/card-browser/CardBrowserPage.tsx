@@ -340,8 +340,16 @@ export default function CardBrowserPage({ mode = "search" }: CardBrowserPageProp
 
       {isRandomRoute && (
         <header className="page__heading hand__heading">
-          <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
-          {mulliganSet && <p className="hand__set">{mulliganSet.name}</p>}
+          {/* The set's name is the title, under a "Hand of the day" label;
+              until the set is known, "Hand of the day" is the title. */}
+          {mulliganSet ? (
+            <>
+              <p className="hand__label">{tGlossary("handOfTheDay")}</p>
+              <h1 className="page__title">{mulliganSet.name}</h1>
+            </>
+          ) : (
+            <h1 className="page__title">{tGlossary("handOfTheDay")}</h1>
+          )}
         </header>
       )}
 
